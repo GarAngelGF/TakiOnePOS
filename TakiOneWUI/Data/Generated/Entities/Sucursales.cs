@@ -24,6 +24,8 @@ public partial class Sucursales
 
     public DateTime FechaActualizacionUtc { get; set; }
 
+    public virtual ICollection<AuditoriaEventos> AuditoriaEventos { get; set; } = new List<AuditoriaEventos>();
+
     public virtual ICollection<Cajas> Cajas { get; set; } = new List<Cajas>();
 
     public virtual ICollection<Compras> Compras { get; set; } = new List<Compras>();
@@ -43,6 +45,8 @@ public partial class Sucursales
     public virtual ICollection<OrdenesCompra> OrdenesCompra { get; set; } = new List<OrdenesCompra>();
 
     public virtual ICollection<PedidosClientes> PedidosClientes { get; set; } = new List<PedidosClientes>();
+
+    public virtual ICollection<SucursalesMp> SucursalesMp { get; set; } = new List<SucursalesMp>();
 
     public virtual ICollection<TerminalesPoint> TerminalesPoint { get; set; } = new List<TerminalesPoint>();
 

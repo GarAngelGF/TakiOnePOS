@@ -6,5 +6,52 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
-    <Grid />
+
+    <ScrollViewer>
+        <StackPanel Spacing="10" MaxWidth="580" HorizontalAlignment="Left">
+            <TextBlock Text="Editor de Promoción / Descuento" FontSize="22" FontWeight="SemiBold" />
+            <InfoBar x:Name="StatusBar" IsOpen="False" />
+
+            <TextBox x:Name="NombreBox" Header="Nombre *" PlaceholderText="Ej. 25% en compras > $200 / 2x1 Cable" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <ComboBox x:Name="TipoBox" Header="Tipo" SelectedIndex="0" Width="200">
+                    <ComboBoxItem Content="PORCENTAJE" />
+                    <ComboBoxItem Content="MONTO_FIJO" />
+                    <ComboBoxItem Content="NXM" />
+                    <ComboBoxItem Content="REGALO_COMPRA" />
+                </ComboBox>
+                <ComboBox x:Name="AlcanceBox" Header="Alcance" SelectedIndex="0" Width="240">
+                    <ComboBoxItem Content="COMPRA_GENERAL" />
+                    <ComboBoxItem Content="PRODUCTOS_ESPECIFICOS" />
+                </ComboBox>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBox x:Name="ValorDescBox" Header="Valor (% o $)" Text="10" Width="150" />
+                <TextBox x:Name="NCompraBox" Header="NxM: Compra N" Width="130" />
+                <TextBox x:Name="MPagaBox" Header="NxM: Paga M" Width="130" />
+                <TextBox x:Name="MontoMinBox" Header="Monto mín. ($)" Width="140" />
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBox x:Name="CodigoCondBox" Header="Código prod. condición (opc.)" Width="220" />
+                <TextBox x:Name="CantCondBox" Header="Cant. req." Text="1" Width="100" />
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBox x:Name="CodigoBenBox" Header="Código prod. beneficio/regalo (opc.)" Width="240" />
+                <TextBox x:Name="CantBenBox" Header="Cant. ben." Text="1" Width="100" />
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <DatePicker x:Name="InicioPicker" Header="Fecha Inicio" />
+                <DatePicker x:Name="FinPicker" Header="Fecha Vencimiento" />
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Content="Guardar Promoción" Click="OnGuardarClick" MinHeight="48" />
+                <Button Content="Volver a Promociones" Click="OnVolverClick" MinHeight="48" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
 </Page>

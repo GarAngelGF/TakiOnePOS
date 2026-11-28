@@ -22,5 +22,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\TakiOneWUI\TakiOneWUI.csproj" />
+    <ProjectReference Include="..\..\src\TakiOne.MpGateway.Api\TakiOne.MpGateway.Api.csproj" />
   </ItemGroup>
 </Project>

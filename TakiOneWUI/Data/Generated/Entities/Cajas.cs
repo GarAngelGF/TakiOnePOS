@@ -26,6 +26,8 @@ public partial class Cajas
 
     public bool Activo { get; set; }
 
+    public virtual ICollection<CajasPosMp> CajasPosMp { get; set; } = new List<CajasPosMp>();
+
     public virtual ICollection<SesionesCaja> SesionesCaja { get; set; } = new List<SesionesCaja>();
 
     public virtual Sucursales Sucursal { get; set; } = null!;

@@ -6,5 +6,66 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
-    <Grid />
+
+    <Grid RowSpacing="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Orientation="Horizontal" Spacing="12">
+            <TextBlock Text="Pedidos Pendientes de Entrega / Pago" FontSize="22" FontWeight="SemiBold" />
+            <Button Content="Recargar" Click="OnReloadClick" />
+            <Button Content="Ver Historial" Click="OnGoHistoryClick" />
+        </StackPanel>
+
+        <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" />
+
+        <ListView x:Name="OrdersList" Grid.Row="2" SelectionMode="Single" SelectionChanged="OnOrderSelected">
+            <ListView.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel Padding="4" Spacing="2">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock Text="{Binding FolioPedido}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding ClienteNombre}" />
+                            <TextBlock Text="{Binding ClienteTelefono}" />
+                            <TextBlock Text="{Binding Estado}" FontWeight="SemiBold" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <TextBlock Text="Total:" FontSize="12" />
+                            <TextBlock Text="{Binding TotalPedido}" FontSize="12" />
+                            <TextBlock Text="Abonado:" FontSize="12" />
+                            <TextBlock Text="{Binding TotalAbonado}" FontSize="12" />
+                            <TextBlock Text="Saldo:" FontSize="12" />
+                            <TextBlock Text="{Binding SaldoPendiente}" FontSize="12" FontWeight="SemiBold" />
+                            <TextBlock Text="Entrega:" FontSize="12" />
+                            <TextBlock Text="{Binding FechaEstimadaEntrega}" FontSize="12" />
+                        </StackPanel>
+                    </StackPanel>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+
+        <StackPanel Grid.Row="3" Spacing="8" Padding="0,8,0,0">
+            <TextBlock x:Name="SelectedOrderText" Text="Selecciona un pedido para abonar, entregar o cancelar." FontWeight="SemiBold" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBox x:Name="MontoAbonoBox" Header="Monto Abono ($)" Width="150" />
+                <ComboBox x:Name="MetodoBox" Header="Método" SelectedIndex="0" Width="150">
+                    <ComboBoxItem Content="EFECTIVO" />
+                    <ComboBoxItem Content="TARJETA_MP" />
+                    <ComboBoxItem Content="TRANSFERENCIA" />
+                </ComboBox>
+                <TextBox x:Name="EfectivoBox" Header="Efectivo recibido ($)" Width="160" />
+                <Button Content="Registrar Abono" Click="OnAbonarClick" VerticalAlignment="Bottom" />
+                <Button Content="Entregar Pedido" Click="OnEntregarClick" VerticalAlignment="Bottom" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBox x:Name="MotivoCancelBox" Header="Motivo cancelación" Width="260" />
+                <CheckBox x:Name="ReembolsarCheck" Content="Reembolsar abonos en efectivo" VerticalAlignment="Bottom" />
+                <Button Content="Cancelar Pedido" Click="OnCancelarClick" VerticalAlignment="Bottom" />
+            </StackPanel>
+        </StackPanel>
+    </Grid>
 </Page>

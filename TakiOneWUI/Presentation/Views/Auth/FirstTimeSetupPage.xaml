@@ -6,5 +6,54 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
-    <Grid />
+
+    <ScrollViewer>
+        <StackPanel Spacing="10" MaxWidth="620" HorizontalAlignment="Left">
+            <TextBlock Text="Configuración Inicial (First-Time Setup)" FontSize="22" FontWeight="SemiBold" />
+            <Button Content="Ya tengo cuenta — Iniciar sesión con Correo (Admin)" Click="OnGoAdminLoginClick" />
+
+            <InfoBar x:Name="StatusBar" IsOpen="False" />
+
+            <TextBlock Text="1. Datos del Negocio y Sucursal" FontWeight="SemiBold" Margin="0,8,0,0" />
+            <TextBox x:Name="NombreComercialBox" Header="Nombre del Negocio *" PlaceholderText="Ej. Ferretería TakiOne" />
+            <TextBox x:Name="GiroBox" Header="Giro *" PlaceholderText="Ej. Material Eléctrico / Ferretería" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBox x:Name="RfcBox" Header="RFC (opcional, 12-13 chars)" Width="240" />
+                <TextBox x:Name="MargenBox" Header="Margen Ganancia Default (%)" Text="30" Width="200" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBox x:Name="SucursalNombreBox" Header="Sucursal" Text="Sucursal Principal" Width="220" />
+                <TextBox x:Name="SucursalCodigoBox" Header="Código" Text="MATRIZ" Width="120" />
+                <TextBox x:Name="CajaNombreBox" Header="Caja Local" Text="Caja Principal" Width="180" />
+            </StackPanel>
+            <ComboBox x:Name="AnchoPapelBox" Header="Ancho Impresora Térmica" SelectedIndex="1" Width="180">
+                <ComboBoxItem Content="58 mm" Tag="58" />
+                <ComboBoxItem Content="80 mm" Tag="80" />
+            </ComboBox>
+
+            <TextBlock Text="2. Administrador Principal (App POS + futura App Móvil)" FontWeight="SemiBold" Margin="0,8,0,0" />
+            <TextBox x:Name="AdminNombreBox" Header="Nombre a mostrar *" PlaceholderText="Ej. Ángel García" />
+            <TextBox x:Name="AdminCorreoBox" Header="Correo electrónico *" PlaceholderText="admin@negocio.com" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <PasswordBox x:Name="AdminPasswordBox" Header="Contraseña * (mín. 8 chars, letra+número)" Width="300" />
+                <PasswordBox x:Name="AdminPinBox" Header="PIN táctil * (4-8 dígitos)" MaxLength="8" Width="200" />
+            </StackPanel>
+
+            <CheckBox x:Name="AgregarExtraCheck" Content="Agregar un usuario extra ahora (opcional)" Checked="OnToggleExtra" Unchecked="OnToggleExtra" />
+            <StackPanel x:Name="ExtraUserPanel" Visibility="Collapsed" Spacing="8" Padding="12,0,0,0">
+                <TextBox x:Name="ExtraNombreBox" Header="Nombre usuario extra *" PlaceholderText="Ej. Cajero 1" />
+                <ComboBox x:Name="ExtraRolBox" Header="Rol" SelectedIndex="0" Width="180" SelectionChanged="OnExtraRolChanged">
+                    <ComboBoxItem Content="VENDEDOR" />
+                    <ComboBoxItem Content="ADMIN" />
+                </ComboBox>
+                <PasswordBox x:Name="ExtraPinBox" Header="PIN táctil * (4-8 dígitos)" MaxLength="8" Width="200" HorizontalAlignment="Left" />
+                <StackPanel x:Name="ExtraAdminCredsPanel" Visibility="Collapsed" Spacing="8">
+                    <TextBox x:Name="ExtraCorreoBox" Header="Correo (requerido para ADMIN)" />
+                    <PasswordBox x:Name="ExtraPasswordBox" Header="Contraseña (requerida para ADMIN)" />
+                </StackPanel>
+            </StackPanel>
+
+            <Button x:Name="GuardarBtn" Content="Guardar Configuración y Entrar" Click="OnGuardarClick" Margin="0,12,0,24" />
+        </StackPanel>
+    </ScrollViewer>
 </Page>

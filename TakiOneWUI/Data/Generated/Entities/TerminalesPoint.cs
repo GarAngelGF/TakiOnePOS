@@ -18,7 +18,17 @@ public partial class TerminalesPoint
 
     public string? PosIdMp { get; set; }
 
+    public string? ExternalId { get; set; }
+
+    public string? NumeroSerie { get; set; }
+
+    public string? ModeloDispositivo { get; set; }
+
+    public string EstadoOnboarding { get; set; } = null!;
+
     public bool Activo { get; set; }
+
+    public DateTime FechaVinculacionUtc { get; set; }
 
     public DateTime UltimaVerificacionUtc { get; set; }
 
@@ -27,6 +37,8 @@ public partial class TerminalesPoint
     public virtual ICollection<IntencionesPago> IntencionesPago { get; set; } = new List<IntencionesPago>();
 
     public virtual CuentasVinculadas MpUser { get; set; } = null!;
+
+    public virtual CajasPosMp? PosIdMpNavigation { get; set; }
 
     public virtual Sucursales Sucursal { get; set; } = null!;
 }

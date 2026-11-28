@@ -6,5 +6,56 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
-    <Grid />
+
+    <Grid RowSpacing="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="160" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Text="Descuentos y Promociones" FontSize="22" FontWeight="SemiBold" />
+            <Button Content="+ Nueva Promoción" Click="OnNuevaClick" />
+            <Button Content="Editar Seleccionada" Click="OnEditarClick" />
+            <Button Content="Reactivar (+30 días)" Click="OnReactivarClick" />
+            <Button Content="Desactivar" Click="OnDesactivarClick" />
+        </StackPanel>
+
+        <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" />
+
+        <ListView x:Name="PromosList" Grid.Row="2" SelectionMode="Single">
+            <ListView.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel Padding="4">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding TipoPromocion}" />
+                            <TextBlock Text="{Binding Alcance}" />
+                            <TextBlock Text="Activa:" FontSize="12" />
+                            <TextBlock Text="{Binding Activa}" FontSize="12" />
+                            <TextBlock Text="Reactivaciones:" FontSize="12" />
+                            <TextBlock Text="{Binding VecesReactivada}" FontSize="12" />
+                        </StackPanel>
+                    </StackPanel>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+
+        <TextBlock Grid.Row="3" Text="Historial Auditable de Promociones Aplicadas" FontWeight="SemiBold" />
+        <ListView x:Name="HistorialList" Grid.Row="4" SelectionMode="None">
+            <ListView.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock Text="{Binding NombrePromocionSnapshot}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding TipoPromocionSnapshot}" />
+                        <TextBlock Text="{Binding MontoDescontado}" />
+                        <TextBlock Text="{Binding FechaAplicacionUtc}" FontSize="12" />
+                    </StackPanel>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+    </Grid>
 </Page>

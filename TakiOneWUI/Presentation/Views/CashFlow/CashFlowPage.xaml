@@ -6,5 +6,58 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
-    <Grid />
+
+    <Grid RowSpacing="10" ColumnSpacing="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="420" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <TextBlock Grid.ColumnSpan="2" Text="Flujo de Efectivo (Gastos, Retiros e Ingresos)" FontSize="22" FontWeight="SemiBold" />
+        <InfoBar x:Name="StatusBar" Grid.Row="1" Grid.ColumnSpan="2" IsOpen="False" />
+
+        <StackPanel Grid.Row="2" Grid.Column="0" Spacing="10">
+            <ComboBox x:Name="NaturalezaBox" Header="Naturaleza contable fija" SelectedIndex="0" HorizontalAlignment="Stretch" SelectionChanged="OnNaturalezaChanged">
+                <ComboBoxItem Content="Gasto Operativo (afecta utilidad)" Tag="GASTO_OPERATIVO" />
+                <ComboBoxItem Content="Retiro / Sangría (no afecta utilidad)" Tag="RETIRO_CAJA" />
+                <ComboBoxItem Content="Ingreso Extraordinario" Tag="INGRESO_EXTRA" />
+            </ComboBox>
+
+            <ComboBox x:Name="CategoriaBox" Header="Categoría activa" DisplayMemberPath="Nombre" HorizontalAlignment="Stretch" />
+            <TextBox x:Name="MontoBox" Header="Monto ($)" PlaceholderText="Ej. 120.50" />
+            <TextBox x:Name="ConceptoBox" Header="Concepto / Nota (mín. 3 chars)" PlaceholderText="Ej. Pago de luz / Retiro caja fuerte" />
+
+            <Button Content="Registrar Movimiento en Caja" Click="OnRegistrarClick" MinHeight="48" HorizontalAlignment="Stretch" />
+            <Button Content="Recargar" Click="OnReloadClick" HorizontalAlignment="Stretch" />
+        </StackPanel>
+
+        <Grid Grid.Row="2" Grid.Column="1" RowSpacing="6">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <TextBlock Text="Libro de Movimientos del Turno Actual" FontWeight="SemiBold" />
+            <ListView x:Name="MovimientosList" Grid.Row="1" SelectionMode="None">
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Padding="4">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="{Binding NaturalezaCodigo}" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding CategoriaNombre}" />
+                                <TextBlock Text="{Binding MontoNeto}" FontWeight="SemiBold" />
+                                <TextBlock Text="-> Saldo:" />
+                                <TextBlock Text="{Binding SaldoPosterior}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding Concepto}" FontSize="12" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </Grid>
+    </Grid>
 </Page>

@@ -16,7 +16,13 @@ public partial class IntencionesPago
 
     public string? MpPaymentIntentId { get; set; }
 
+    public string? MpOrderId { get; set; }
+
     public long? MpPaymentId { get; set; }
+
+    public string? MpOrderPaymentId { get; set; }
+
+    public string ApiVersion { get; set; } = null!;
 
     public decimal Monto { get; set; }
 

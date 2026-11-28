@@ -6,6 +6,7 @@
   </Configurations>
   <Folder Name="/database/">
     <File Path="database/TakiOneBD.sql" />
+    <File Path="database/migrations/20261128_01_mp_oauth_pkce_point.sql" />
   </Folder>
   <Project Path="TakiOneWUI/TakiOneWUI.csproj">
     <Platform Solution="*|ARM64" Project="ARM64" />
@@ -13,6 +14,13 @@
     <Platform Solution="*|x86" Project="x86" />
     <Deploy />
   </Project>
+  <Folder Name="/src/">
+    <Project Path="src/TakiOne.MpGateway.Api/TakiOne.MpGateway.Api.csproj">
+      <Platform Solution="*|ARM64" Project="ARM64" />
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/TakiOne.Tests.Unit/TakiOne.Tests.Unit.csproj">
       <Platform Solution="*|ARM64" Project="ARM64" />

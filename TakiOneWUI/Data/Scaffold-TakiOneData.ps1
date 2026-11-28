@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$ConnectionString = "Server=(localdb)\MSSQLLocalDB;Database=TakiOneBD;Trusted_Connection=True;TrustServerCertificate=True;"
+    [string]$ConnectionString = "Server=localhost;Database=TakiOneBD;Trusted_Connection=True;TrustServerCertificate=True;"
 )
 
 $ErrorActionPreference = "Stop"

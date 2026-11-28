@@ -53,12 +53,24 @@ public static class EstadosConstants
         public const string Creada = "CREADA";
         public const string Open = "OPEN";
         public const string OnTerminal = "ON_TERMINAL";
+        public const string AtTerminal = "AT_TERMINAL";
+        public const string ActionRequired = "ACTION_REQUIRED";
         public const string Processing = "PROCESSING";
         public const string Processed = "PROCESSED";
         public const string Finished = "FINISHED";
         public const string Canceled = "CANCELED";
         public const string Abandoned = "ABANDONED";
+        public const string Expired = "EXPIRED";
+        public const string Failed = "FAILED";
+        public const string Refunded = "REFUNDED";
         public const string Error = "ERROR";
         public const string Timeout = "TIMEOUT";
+    }
+
+    public static class ModoOperacionPoint
+    {
+        public const string Pdv = "PDV";
+        public const string SelfService = "SELF_SERVICE";
+        public const string Standalone = "STANDALONE";
     }
 }

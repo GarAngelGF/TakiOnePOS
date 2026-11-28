@@ -1,5 +1,73 @@
+using TakiOneWUI.Modules.Inventory.Calculators;
+using TakiOneWUI.Modules.Inventory.DTOs;
+using TakiOneWUI.Modules.Inventory.Services;
+using TakiOneWUI.Shared.Abstractions;
+using TakiOneWUI.Shared.Context;
+using TakiOneWUI.Shared.Results;
+
 namespace TakiOneWUI.Presentation.ViewModels.Inventory;
 
 public sealed class ProductEditorViewModel : ViewModelBase
 {
+    private readonly ProductoService _productoService;
+    private readonly DepartamentoService _departamentoService;
+    private readonly CalculadoraMargenService _margenService;
+    private readonly IBarcodeGeneratorService _barcodeGenerator;
+    private readonly ISessionContext _session;
+
+    public ProductEditorViewModel(
+        ProductoService productoService,
+        DepartamentoService departamentoService,
+        CalculadoraMargenService margenService,
+        IBarcodeGeneratorService barcodeGenerator,
+        ISessionContext session)
+    {
+        _productoService = productoService;
+        _departamentoService = departamentoService;
+        _margenService = margenService;
+        _barcodeGenerator = barcodeGenerator;
+        _session = session;
+    }
+
+    public Task<Result<IReadOnlyList<DepartamentoDto>>> ListarDepartamentosAsync() =>
+        _departamentoService.ListarAsync(_session.NegocioId ?? 0);
+
+    public Task<Result<decimal>> ObtenerMargenDefaultAsync() =>
+        _margenService.ObtenerMargenDefaultNegocioAsync(_session.NegocioId ?? 0);
+
+    public Result<MargenCalculadoDto> CalcularPrecio(decimal costo, decimal margen) =>
+        _margenService.CalcularPrecioSugerido(costo, margen);
+
+    public string GenerarCodigo(string formato) =>
+        formato == "CODE128" ? _barcodeGenerator.GenerarCodigoCode128() : _barcodeGenerator.GenerarCodigoEan13();
+
+    public Task<Result<ProductoDto>> GuardarAsync(
+        string? codigo,
+        int departamentoId,
+        string nombre,
+        string? descripcion,
+        string tipoCodigo,
+        bool esServicio,
+        string unidad,
+        decimal costo,
+        decimal precioVenta,
+        decimal stockInicial,
+        decimal stockMinimo) =>
+        _productoService.GuardarAsync(new GuardarProductoRequestDto(
+            string.IsNullOrWhiteSpace(codigo) ? null : codigo.Trim(),
+            _session.NegocioId ?? 0,
+            _session.SucursalId ?? 0,
+            departamentoId,
+            nombre,
+            descripcion,
+            tipoCodigo,
+            esServicio,
+            ControlaStock: !esServicio,
+            unidad,
+            costo,
+            precioVenta,
+            StockInicial: stockInicial,
+            StockMinimo: stockMinimo,
+            Activo: true,
+            UsuarioId: _session.UsuarioId));
 }

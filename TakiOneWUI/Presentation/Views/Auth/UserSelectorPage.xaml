@@ -6,5 +6,26 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
-    <Grid />
+
+    <StackPanel Spacing="12" MaxWidth="720" HorizontalAlignment="Left">
+        <TextBlock Text="Acceso Táctil — Paso 1: Selecciona tu Usuario" FontSize="22" FontWeight="SemiBold" />
+
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Recargar usuarios" Click="OnReloadClick" />
+            <Button Content="Iniciar sesión con Correo y Contraseña (Admin)" Click="OnGoAdminLoginClick" />
+        </StackPanel>
+
+        <InfoBar x:Name="StatusBar" IsOpen="False" />
+
+        <ListView x:Name="UsersList" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnUserCardClick">
+            <ListView.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel Padding="8" Spacing="2">
+                        <TextBlock Text="{Binding NombreMostrar}" FontSize="18" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding RolCodigo}" FontSize="12" />
+                    </StackPanel>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+    </StackPanel>
 </Page>

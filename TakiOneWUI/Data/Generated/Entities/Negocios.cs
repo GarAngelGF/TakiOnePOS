@@ -22,6 +22,8 @@ public partial class Negocios
 
     public DateTime FechaActualizacionUtc { get; set; }
 
+    public virtual ICollection<AuditoriaEventos> AuditoriaEventos { get; set; } = new List<AuditoriaEventos>();
+
     public virtual ICollection<CategoriasMovimientoCaja> CategoriasMovimientoCaja { get; set; } = new List<CategoriasMovimientoCaja>();
 
     public virtual ICollection<Clientes> Clientes { get; set; } = new List<Clientes>();

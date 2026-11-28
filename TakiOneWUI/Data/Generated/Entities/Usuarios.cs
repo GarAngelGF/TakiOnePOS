@@ -38,6 +38,8 @@ public partial class Usuarios
 
     public virtual ICollection<AperturasCajon> AperturasCajon { get; set; } = new List<AperturasCajon>();
 
+    public virtual ICollection<AuditoriaEventos> AuditoriaEventos { get; set; } = new List<AuditoriaEventos>();
+
     public virtual ICollection<Compras> Compras { get; set; } = new List<Compras>();
 
     public virtual ICollection<CuentasVinculadas> CuentasVinculadas { get; set; } = new List<CuentasVinculadas>();

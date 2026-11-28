@@ -6,5 +6,74 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
-    <Grid />
+
+    <ScrollViewer>
+        <StackPanel Spacing="14">
+            <TextBlock Text="Compras a Proveedores y Devoluciones" FontSize="22" FontWeight="SemiBold" />
+            <InfoBar x:Name="StatusBar" IsOpen="False" />
+
+            <!-- Sección Compras -->
+            <TextBlock Text="1. Registrar Compra de Mercancía" FontSize="17" FontWeight="SemiBold" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <ComboBox x:Name="ProveedorBox" Header="Proveedor *" DisplayMemberPath="NombreComercial" Width="220" />
+                <TextBox x:Name="CompraCodigoBox" Header="Código Producto *" Width="160" />
+                <TextBox x:Name="CompraCantBox" Header="Cantidad" Text="5" Width="100" />
+                <TextBox x:Name="CompraCostoBox" Header="Costo Unit. ($)" Text="50" Width="120" />
+                <TextBox x:Name="CompraFolioBox" Header="Folio Factura (opc.)" Width="140" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <CheckBox x:Name="PagadaCajaCheck" Content="Pagada con efectivo de la caja actual" />
+                <Button Content="Registrar Compra" Click="OnRegistrarCompraClick" />
+            </StackPanel>
+
+            <ListView x:Name="ComprasList" MaxHeight="140" SelectionMode="None">
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock Text="Compra #" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding CompraId}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding ProveedorNombre}" />
+                            <TextBlock Text="{Binding TotalCompra}" />
+                            <TextBlock Text="Caja:" FontSize="12" />
+                            <TextBlock Text="{Binding PagadaDesdeCaja}" FontSize="12" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+
+            <!-- Sección Devoluciones -->
+            <TextBlock Text="2. Registrar Devolución (Cliente o Proveedor)" FontSize="17" FontWeight="SemiBold" Margin="0,8,0,0" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <ComboBox x:Name="TipoDevBox" Header="Tipo Devolución" SelectedIndex="0" Width="170">
+                    <ComboBoxItem Content="CLIENTE_VENTA" />
+                    <ComboBoxItem Content="CLIENTE_PEDIDO" />
+                    <ComboBoxItem Content="PROVEEDOR" />
+                </ComboBox>
+                <TextBox x:Name="DevDocIdBox" Header="ID Venta/Pedido/Compra *" Width="160" />
+                <TextBox x:Name="DevCodigoBox" Header="Código Producto *" Width="150" />
+                <TextBox x:Name="DevCantBox" Header="Cant." Text="1" Width="80" />
+                <TextBox x:Name="DevMontoBox" Header="Monto Unit. ($)" Text="50" Width="120" />
+            </StackPanel>
+            <TextBox x:Name="DevMotivoBox" Header="Motivo *" MaxWidth="520" HorizontalAlignment="Left" />
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <CheckBox x:Name="ReingresaCheck" Content="Reingresa a inventario" IsChecked="True" />
+                <CheckBox x:Name="AfectaCajaCheck" Content="Afecta efectivo de caja" IsChecked="True" />
+                <Button Content="Registrar Devolución" Click="OnRegistrarDevolucionClick" />
+            </StackPanel>
+
+            <ListView x:Name="DevolucionesList" MaxHeight="140" SelectionMode="None">
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock Text="Dev #" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding DevolucionId}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding TipoDevolucion}" />
+                            <TextBlock Text="{Binding MontoReembolsado}" />
+                            <TextBlock Text="{Binding Motivo}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </StackPanel>
+    </ScrollViewer>
 </Page>

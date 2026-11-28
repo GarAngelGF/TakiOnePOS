@@ -6,5 +6,34 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
-    <Grid />
+
+    <Grid RowSpacing="8" ColumnSpacing="8" Width="260">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Button Grid.Row="0" Grid.Column="0" Content="1" MinHeight="52" HorizontalAlignment="Stretch" Click="OnDigitClick" />
+        <Button Grid.Row="0" Grid.Column="1" Content="2" MinHeight="52" HorizontalAlignment="Stretch" Click="OnDigitClick" />
+        <Button Grid.Row="0" Grid.Column="2" Content="3" MinHeight="52" HorizontalAlignment="Stretch" Click="OnDigitClick" />
+
+        <Button Grid.Row="1" Grid.Column="0" Content="4" MinHeight="52" HorizontalAlignment="Stretch" Click="OnDigitClick" />
+        <Button Grid.Row="1" Grid.Column="1" Content="5" MinHeight="52" HorizontalAlignment="Stretch" Click="OnDigitClick" />
+        <Button Grid.Row="1" Grid.Column="2" Content="6" MinHeight="52" HorizontalAlignment="Stretch" Click="OnDigitClick" />
+
+        <Button Grid.Row="2" Grid.Column="0" Content="7" MinHeight="52" HorizontalAlignment="Stretch" Click="OnDigitClick" />
+        <Button Grid.Row="2" Grid.Column="1" Content="8" MinHeight="52" HorizontalAlignment="Stretch" Click="OnDigitClick" />
+        <Button Grid.Row="2" Grid.Column="2" Content="9" MinHeight="52" HorizontalAlignment="Stretch" Click="OnDigitClick" />
+
+        <Button Grid.Row="3" Grid.Column="0" Content="Limpiar" MinHeight="52" HorizontalAlignment="Stretch" Click="OnClearClick" />
+        <Button Grid.Row="3" Grid.Column="1" Content="0" MinHeight="52" HorizontalAlignment="Stretch" Click="OnDigitClick" />
+        <Button Grid.Row="3" Grid.Column="2" Content="Borrar" MinHeight="52" HorizontalAlignment="Stretch" Click="OnBackspaceClick" />
+    </Grid>
 </UserControl>

@@ -5,6 +5,102 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Loaded="OnPageLoaded"
     mc:Ignorable="d">
-    <Grid />
+
+    <ScrollViewer>
+        <StackPanel Spacing="14" MaxWidth="760" HorizontalAlignment="Left">
+            <TextBlock Text="Mercado Pago Point — Vinculación Segura (OAuth 2.0 + PKCE + Orders API)" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <InfoBar x:Name="StatusBar" IsOpen="False" />
+
+            <!-- PASO 1: VINCULACIÓN OAUTH AUTOMÁTICA (SIN SECRETOS NI CÓDIGO MANUAL) -->
+            <StackPanel Spacing="8" Padding="12" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" CornerRadius="6">
+                <TextBlock Text="Paso 1: Cuenta de Mercado Pago del comercio" FontSize="16" FontWeight="SemiBold" />
+                <TextBlock x:Name="AccountSummaryText" Text="Consultando estado de vinculación..." TextWrapping="Wrap" />
+
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button x:Name="ConnectButton" Content="Conectar con Mercado Pago" Click="OnConectarClick" />
+                    <Button x:Name="CancelOAuthButton" Content="Cancelar espera" Visibility="Collapsed" Click="OnCancelarOAuthClick" />
+                    <Button x:Name="RefreshStatusButton" Content="Actualizar estado" Click="OnActualizarEstadoClick" />
+                    <Button x:Name="RefreshTokenButton" Content="Renovar token" Visibility="Collapsed" Click="OnRenovarTokenClick" />
+                    <Button x:Name="RevokeButton" Content="Desvincular cuenta" Visibility="Collapsed" Click="OnDesvincularClick" />
+                </StackPanel>
+
+                <StackPanel x:Name="WaitingPanel" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
+                    <ProgressRing IsActive="True" Width="20" Height="20" />
+                    <TextBlock Text="Navegador abierto. Autoriza tu cuenta en Mercado Pago; TakiOne recibirá la confirmación automáticamente." VerticalAlignment="Center" TextWrapping="Wrap" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- RECORDATORIO POST-OAUTH -->
+            <InfoBar
+                IsOpen="True"
+                IsClosable="False"
+                Severity="Informational"
+                Title="Importante después de autorizar OAuth"
+                Message="Conectar tu cuenta con OAuth NO vincula automáticamente la terminal física Point. A continuación debes: (1) crear o seleccionar tu Sucursal y Caja (Store/POS), (2) abrir la app de Mercado Pago en tu celular y asociar la terminal física a esa caja (escaneando el QR si aplica), y (3) detectar la terminal aquí y activar el modo PDV o SELF_SERVICE." />
+
+            <!-- PASO 2: SUCURSAL (STORE) Y CAJA (POS) -->
+            <StackPanel x:Name="PointOnboardingPanel" Spacing="12" Visibility="Collapsed">
+                <StackPanel Spacing="8" Padding="12" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" CornerRadius="6">
+                    <TextBlock Text="Paso 2: Sucursal (Store) y Caja (POS) en Mercado Pago" FontSize="16" FontWeight="SemiBold" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Cargar Sucursales/Cajas de MP" Click="OnCargarStoresPosClick" />
+                    </StackPanel>
+
+                    <TextBlock Text="Crear o vincular Sucursal (Store)" FontWeight="SemiBold" />
+                    <ComboBox x:Name="ExistingStoreCombo" Header="Reutilizar Store existente (opcional)" Width="420" DisplayMemberPath="Nombre" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBox x:Name="StoreNameBox" Header="Nombre Sucursal" Width="220" />
+                        <TextBox x:Name="StreetNameBox" Header="Calle" Width="200" Text="Av. Reforma" />
+                        <TextBox x:Name="StreetNumberBox" Header="Número" Width="100" Text="100" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBox x:Name="CityNameBox" Header="Ciudad" Width="220" Text="Ciudad de México" />
+                        <TextBox x:Name="StateNameBox" Header="Estado" Width="220" Text="Ciudad de México" />
+                        <Button Content="Crear / Vincular Store" VerticalAlignment="Bottom" Click="OnCrearVincularStoreClick" />
+                    </StackPanel>
+                    <TextBlock x:Name="SelectedStoreText" Text="Store activa: (ninguna)" TextWrapping="Wrap" />
+
+                    <TextBlock Text="Crear o vincular Caja (POS) para la caja actual" FontWeight="SemiBold" Margin="0,8,0,0" />
+                    <ComboBox x:Name="ExistingPosCombo" Header="Reutilizar POS existente (opcional)" Width="420" DisplayMemberPath="Nombre" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBox x:Name="PosNameBox" Header="Nombre Caja POS" Width="260" />
+                        <Button Content="Crear / Vincular POS" VerticalAlignment="Bottom" Click="OnCrearVincularPosClick" />
+                    </StackPanel>
+                    <TextBlock x:Name="PosQrInfoText" Text="POS activo / QR: (sin configurar)" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                </StackPanel>
+
+                <!-- PASO 3 Y 4: ASOCIAR TERMINAL EN APP MP, DETECTAR Y ACTIVAR MODO -->
+                <StackPanel Spacing="8" Padding="12" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" CornerRadius="6">
+                    <TextBlock Text="Paso 3 y 4: Asociar terminal Point y activar modo integrado" FontSize="16" FontWeight="SemiBold" />
+                    <TextBlock Text="1) En la app de Mercado Pago entra a Tu negocio &gt; Sucursales y cajas y asocia tu lector Point a la caja creada (o escanea el QR de la caja).&#x0a;2) Pulsa 'Detectar terminales Point' para descubrir el dispositivo, asignarlo a esta caja y activar modo PDV o SELF_SERVICE." TextWrapping="Wrap" />
+
+                    <Button Content="Detectar terminales Point" Click="OnDetectarTerminalesClick" />
+
+                    <ListView x:Name="TerminalsListView" SelectionMode="Single" MaxHeight="200">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Padding="4">
+                                    <TextBlock Text="{Binding DeviceId}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding ModoOperacion}" FontSize="12" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBox x:Name="TerminalAliasBox" Header="Alias de la terminal" Width="220" PlaceholderText="Point Caja 1" />
+                        <ComboBox x:Name="OperatingModeCombo" Header="Modo de operación" Width="180" SelectedIndex="0">
+                            <ComboBoxItem Content="PDV" />
+                            <ComboBoxItem Content="SELF_SERVICE" />
+                            <ComboBoxItem Content="STANDALONE" />
+                        </ComboBox>
+                        <Button Content="Asignar a esta Caja" VerticalAlignment="Bottom" Click="OnAsignarTerminalClick" />
+                        <Button Content="Aplicar Modo" VerticalAlignment="Bottom" Click="OnCambiarModoClick" />
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
 </Page>

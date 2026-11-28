@@ -972,52 +972,121 @@ CREATE TABLE [pos].[DetalleDevoluciones] (
 GO
 
 /* ============================================================================
-   6. ESQUEMA [mp]: Integración Mercado Pago Point Smart (Flujo Self-Service)
+   6. ESQUEMA [mp]: Integración Mercado Pago Point Smart (OAuth 2.0 + PKCE + Orders API)
    ============================================================================ */
 
 -- 6.1 Sesiones temporales OAuth 2.0 + PKCE (PK Natural: StateToken)
 CREATE TABLE [mp].[OAuthSesiones] (
-    [StateToken]          CHAR(64)       NOT NULL,
-    [NegocioId]           INT            NOT NULL,
-    [SucursalId]          INT            NOT NULL,
-    [UsuarioId]           INT            NOT NULL,
-    [CodeVerifierCifrado] VARBINARY(MAX) NOT NULL,
-    [Estado]              VARCHAR(15)    NOT NULL CONSTRAINT [DF_MpOAuth_Estado] DEFAULT ('PENDIENTE'),
-    [FechaCreacionUtc]    DATETIME2(0)   NOT NULL CONSTRAINT [DF_MpOAuth_Cre] DEFAULT (SYSUTCDATETIME()),
-    [FechaExpiracionUtc]  DATETIME2(0)   NOT NULL,
-    [FechaCompletadoUtc]  DATETIME2(0)   NULL,
+    [StateToken]          CHAR(64)         NOT NULL,
+    [SessionId]           UNIQUEIDENTIFIER NOT NULL CONSTRAINT [DF_MpOAuth_SessionId] DEFAULT (NEWSEQUENTIALID()),
+    [NegocioId]           INT              NOT NULL,
+    [SucursalId]          INT              NOT NULL,
+    [UsuarioId]           INT              NOT NULL,
+    [RedirectUri]         NVARCHAR(500)    NOT NULL CONSTRAINT [DF_MpOAuth_RedirectUri] DEFAULT (N''),
+    [CodeVerifierCifrado] VARBINARY(MAX)   NOT NULL,
+    [AlgoritmoCifrado]    VARCHAR(30)      NOT NULL CONSTRAINT [DF_MpOAuth_Alg] DEFAULT ('AES256-GCM'),
+    [KeyVersion]          VARCHAR(40)      NOT NULL CONSTRAINT [DF_MpOAuth_KeyVer] DEFAULT ('v1'),
+    [EquipoOrigen]        NVARCHAR(100)    NULL,
+    [MpUserIdResultado]   BIGINT           NULL,
+    [CodigoError]         VARCHAR(60)      NULL,
+    [MensajeError]        NVARCHAR(300)    NULL,
+    [Estado]              VARCHAR(15)      NOT NULL CONSTRAINT [DF_MpOAuth_Estado] DEFAULT ('PENDIENTE'),
+    [FechaCreacionUtc]    DATETIME2(0)     NOT NULL CONSTRAINT [DF_MpOAuth_Cre] DEFAULT (SYSUTCDATETIME()),
+    [FechaExpiracionUtc]  DATETIME2(0)     NOT NULL,
+    [FechaCompletadoUtc]  DATETIME2(0)     NULL,
     CONSTRAINT [PK_MpOAuthSesiones] PRIMARY KEY CLUSTERED ([StateToken]),
     CONSTRAINT [FK_MpOAuth_Negocio] FOREIGN KEY ([NegocioId]) REFERENCES [core].[Negocios]([NegocioId]),
     CONSTRAINT [FK_MpOAuth_Sucursal] FOREIGN KEY ([SucursalId]) REFERENCES [core].[Sucursales]([SucursalId]),
     CONSTRAINT [FK_MpOAuth_Usuario] FOREIGN KEY ([UsuarioId]) REFERENCES [core].[Usuarios]([UsuarioId]),
-    CONSTRAINT [CK_MpOAuth_Estado] CHECK ([Estado] IN ('PENDIENTE', 'COMPLETADA', 'EXPIRADA', 'ERROR')),
+    CONSTRAINT [CK_MpOAuth_Estado] CHECK ([Estado] IN ('PENDIENTE', 'PROCESANDO', 'COMPLETADA', 'EXPIRADA', 'CANCELADA', 'ERROR')),
     CONSTRAINT [CK_MpOAuth_Vigencia] CHECK ([FechaExpiracionUtc] > [FechaCreacionUtc])
 );
 GO
 
+CREATE UNIQUE NONCLUSTERED INDEX [UQ_MpOAuthSesiones_SessionId]
+    ON [mp].[OAuthSesiones] ([SessionId]);
+GO
+
 -- 6.2 Cuentas Mercado Pago Vinculadas (PK Natural: MpUserId)
 CREATE TABLE [mp].[CuentasVinculadas] (
-    [MpUserId]              BIGINT         NOT NULL,
-    [NegocioId]             INT            NOT NULL,
-    [VinculadoPorUsuarioId] INT            NOT NULL,
-    [CorreoCuentaMp]        NVARCHAR(150)  NULL,
-    [NombreTitularMp]       NVARCHAR(150)  NULL,
-    [AccessTokenCifrado]    VARBINARY(MAX) NOT NULL,
-    [RefreshTokenCifrado]   VARBINARY(MAX) NOT NULL,
-    [TokenExpiraEnUtc]      DATETIME2(0)   NOT NULL,
-    [ScopeAutorizado]       NVARCHAR(250)  NULL,
-    [EstadoVinculacion]     VARCHAR(20)    NOT NULL CONSTRAINT [DF_MpCta_Estado] DEFAULT ('ACTIVA'),
-    [UltimoRefreshUtc]      DATETIME2(0)   NULL,
-    [FechaVinculacionUtc]   DATETIME2(0)   NOT NULL CONSTRAINT [DF_MpCta_Fecha] DEFAULT (SYSUTCDATETIME()),
+    [MpUserId]                BIGINT         NOT NULL,
+    [NegocioId]               INT            NOT NULL,
+    [VinculadoPorUsuarioId]   INT            NOT NULL,
+    [CorreoCuentaMp]          NVARCHAR(150)  NULL,
+    [NombreTitularMp]         NVARCHAR(150)  NULL,
+    [SiteId]                  VARCHAR(10)    NULL,
+    [PublicKey]               VARCHAR(120)   NULL,
+    [LiveMode]                BIT            NOT NULL CONSTRAINT [DF_MpCta_LiveMode] DEFAULT (0),
+    [AccessTokenCifrado]      VARBINARY(MAX) NOT NULL,
+    [RefreshTokenCifrado]     VARBINARY(MAX) NOT NULL,
+    [AlgoritmoCifrado]        VARCHAR(30)    NOT NULL CONSTRAINT [DF_MpCta_Alg] DEFAULT ('AES256-GCM'),
+    [KeyVersion]              VARCHAR(40)    NOT NULL CONSTRAINT [DF_MpCta_KeyVer] DEFAULT ('v1'),
+    [TokenExpiraEnUtc]        DATETIME2(0)   NOT NULL,
+    [RefreshTokenExpiraEnUtc] DATETIME2(0)   NULL,
+    [ScopeAutorizado]         NVARCHAR(250)  NULL,
+    [EstadoVinculacion]       VARCHAR(30)    NOT NULL CONSTRAINT [DF_MpCta_Estado] DEFAULT ('ACTIVA'),
+    [FechaAutorizacionUtc]    DATETIME2(0)   NOT NULL CONSTRAINT [DF_MpCta_FecAut] DEFAULT (SYSUTCDATETIME()),
+    [UltimoRefreshUtc]        DATETIME2(0)   NULL,
+    [FechaRevocacionUtc]      DATETIME2(0)   NULL,
+    [IntentosRefreshFallidos] TINYINT        NOT NULL CONSTRAINT [DF_MpCta_RefFail] DEFAULT (0),
+    [UltimoErrorRefresh]      NVARCHAR(300)  NULL,
+    [FechaVinculacionUtc]     DATETIME2(0)   NOT NULL CONSTRAINT [DF_MpCta_Fecha] DEFAULT (SYSUTCDATETIME()),
     CONSTRAINT [PK_MpCuentasVinculadas] PRIMARY KEY CLUSTERED ([MpUserId]),
     CONSTRAINT [FK_MpCta_Negocio] FOREIGN KEY ([NegocioId]) REFERENCES [core].[Negocios]([NegocioId]),
     CONSTRAINT [FK_MpCta_Usuario] FOREIGN KEY ([VinculadoPorUsuarioId]) REFERENCES [core].[Usuarios]([UsuarioId]),
-    CONSTRAINT [CK_MpCta_Estado] CHECK ([EstadoVinculacion] IN ('ACTIVA', 'TOKEN_EXPIRADO', 'REVOCADA', 'ERROR')),
+    CONSTRAINT [CK_MpCta_Estado] CHECK ([EstadoVinculacion] IN (
+        'ACTIVA', 'POR_EXPIRAR', 'TOKEN_EXPIRADO',
+        'PENDIENTE_REAUTORIZACION', 'REVOCADA', 'DESVINCULADA', 'ERROR'
+    )),
     CONSTRAINT [CK_MpCta_TokensNoVacios] CHECK (DATALENGTH([AccessTokenCifrado]) > 0 AND DATALENGTH([RefreshTokenCifrado]) > 0)
 );
 GO
 
--- 6.3 Terminales Point Smart Descubiertas y Asignadas a Caja (PK Natural: DeviceId)
+CREATE UNIQUE NONCLUSTERED INDEX [UX_MpCuentasVinculadas_UnaActivaPorNegocio]
+    ON [mp].[CuentasVinculadas] ([NegocioId])
+    WHERE [EstadoVinculacion] = 'ACTIVA';
+GO
+
+-- 6.3 Sucursales de Mercado Pago (Stores - 3FN)
+CREATE TABLE [mp].[SucursalesMp] (
+    [StoreIdMp]             VARCHAR(64)   NOT NULL,
+    [MpUserId]              BIGINT        NOT NULL,
+    [SucursalId]            INT           NOT NULL,
+    [ExternalStoreId]       VARCHAR(64)   NOT NULL,
+    [NombreStoreMp]         NVARCHAR(120) NOT NULL,
+    [Activo]                BIT           NOT NULL CONSTRAINT [DF_MpStore_Activo] DEFAULT (1),
+    [FechaCreacionUtc]      DATETIME2(0)  NOT NULL CONSTRAINT [DF_MpStore_Cre] DEFAULT (SYSUTCDATETIME()),
+    [FechaActualizacionUtc] DATETIME2(0)  NOT NULL CONSTRAINT [DF_MpStore_Act] DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT [PK_MpSucursalesMp] PRIMARY KEY CLUSTERED ([StoreIdMp]),
+    CONSTRAINT [FK_MpStore_Cuenta] FOREIGN KEY ([MpUserId]) REFERENCES [mp].[CuentasVinculadas]([MpUserId]),
+    CONSTRAINT [FK_MpStore_Sucursal] FOREIGN KEY ([SucursalId]) REFERENCES [core].[Sucursales]([SucursalId]),
+    CONSTRAINT [UQ_MpStore_CuentaExternal] UNIQUE ([MpUserId], [ExternalStoreId]),
+    CONSTRAINT [UQ_MpStore_CuentaSucursal] UNIQUE ([MpUserId], [SucursalId])
+);
+GO
+
+-- 6.4 Cajas / Puntos de Venta de Mercado Pago (POS - 3FN con QR)
+CREATE TABLE [mp].[CajasPosMp] (
+    [PosIdMp]               VARCHAR(64)   NOT NULL,
+    [StoreIdMp]             VARCHAR(64)   NOT NULL,
+    [CajaId]                INT           NOT NULL,
+    [ExternalPosId]         VARCHAR(64)   NOT NULL,
+    [NombrePosMp]           NVARCHAR(120) NOT NULL,
+    [FixedAmount]           BIT           NOT NULL CONSTRAINT [DF_MpPos_Fixed] DEFAULT (0),
+    [QrData]                NVARCHAR(500) NULL,
+    [QrImageUrl]            NVARCHAR(500) NULL,
+    [Activo]                BIT           NOT NULL CONSTRAINT [DF_MpPos_Activo] DEFAULT (1),
+    [FechaCreacionUtc]      DATETIME2(0)  NOT NULL CONSTRAINT [DF_MpPos_Cre] DEFAULT (SYSUTCDATETIME()),
+    [FechaActualizacionUtc] DATETIME2(0)  NOT NULL CONSTRAINT [DF_MpPos_Act] DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT [PK_MpCajasPosMp] PRIMARY KEY CLUSTERED ([PosIdMp]),
+    CONSTRAINT [FK_MpPos_Store] FOREIGN KEY ([StoreIdMp]) REFERENCES [mp].[SucursalesMp]([StoreIdMp]),
+    CONSTRAINT [FK_MpPos_Caja] FOREIGN KEY ([CajaId]) REFERENCES [core].[Cajas]([CajaId]),
+    CONSTRAINT [UQ_MpPos_StoreExternal] UNIQUE ([StoreIdMp], [ExternalPosId]),
+    CONSTRAINT [UQ_MpPos_StoreCaja] UNIQUE ([StoreIdMp], [CajaId])
+);
+GO
+
+-- 6.5 Terminales Point Smart Descubiertas y Asignadas a Caja (PK Natural: DeviceId)
 CREATE TABLE [mp].[TerminalesPoint] (
     [DeviceId]              VARCHAR(100) NOT NULL,
     [MpUserId]              BIGINT       NOT NULL,
@@ -1027,13 +1096,20 @@ CREATE TABLE [mp].[TerminalesPoint] (
     [ModoOperacion]         VARCHAR(15)  NOT NULL CONSTRAINT [DF_MpTerm_Modo] DEFAULT ('PDV'),
     [StoreIdMp]             VARCHAR(64)  NULL,
     [PosIdMp]               VARCHAR(64)  NULL,
+    [ExternalId]            VARCHAR(64)  NULL,
+    [NumeroSerie]           VARCHAR(80)  NULL,
+    [ModeloDispositivo]     VARCHAR(60)  NULL,
+    [EstadoOnboarding]      VARCHAR(25)  NOT NULL CONSTRAINT [DF_MpTerm_Onb] DEFAULT ('PENDIENTE_APP_MP'),
     [Activo]                BIT          NOT NULL CONSTRAINT [DF_MpTerm_Act] DEFAULT (1),
+    [FechaVinculacionUtc]   DATETIME2(0) NOT NULL CONSTRAINT [DF_MpTerm_FecVinc] DEFAULT (SYSUTCDATETIME()),
     [UltimaVerificacionUtc] DATETIME2(0) NOT NULL CONSTRAINT [DF_MpTerm_Verif] DEFAULT (SYSUTCDATETIME()),
     CONSTRAINT [PK_MpTerminalesPoint] PRIMARY KEY CLUSTERED ([DeviceId]),
     CONSTRAINT [FK_MpTerm_Cuenta] FOREIGN KEY ([MpUserId]) REFERENCES [mp].[CuentasVinculadas]([MpUserId]),
     CONSTRAINT [FK_MpTerm_Sucursal] FOREIGN KEY ([SucursalId]) REFERENCES [core].[Sucursales]([SucursalId]),
     CONSTRAINT [FK_MpTerm_Caja] FOREIGN KEY ([CajaId]) REFERENCES [core].[Cajas]([CajaId]),
-    CONSTRAINT [CK_MpTerm_Modo] CHECK ([ModoOperacion] IN ('PDV', 'STANDALONE'))
+    CONSTRAINT [FK_MpTerm_PosMp] FOREIGN KEY ([PosIdMp]) REFERENCES [mp].[CajasPosMp]([PosIdMp]),
+    CONSTRAINT [CK_MpTerm_Modo] CHECK ([ModoOperacion] IN ('PDV', 'SELF_SERVICE', 'STANDALONE')),
+    CONSTRAINT [CK_MpTerm_EstadoOnboarding] CHECK ([EstadoOnboarding] IN ('PENDIENTE_APP_MP', 'VINCULADA_POS', 'MODO_INTEGRADO_ACTIVO', 'INACTIVA'))
 );
 GO
 
@@ -1042,7 +1118,7 @@ CREATE UNIQUE NONCLUSTERED INDEX [UX_MpTerminalesPoint_UnaActivaPorCaja]
     WHERE [CajaId] IS NOT NULL AND [Activo] = 1;
 GO
 
--- 6.4 Intenciones de Pago Point Smart (Idempotencia y tolerancia a fallos)
+-- 6.6 Intenciones / Órdenes de Pago Point Smart (Orders API + Compatibilidad)
 CREATE TABLE [mp].[IntencionesPago] (
     [IntencionPagoId]       UNIQUEIDENTIFIER NOT NULL CONSTRAINT [DF_MpInt_Id] DEFAULT (NEWSEQUENTIALID()),
     [DeviceId]              VARCHAR(100)     NOT NULL,
@@ -1051,7 +1127,10 @@ CREATE TABLE [mp].[IntencionesPago] (
     [PagoVentaId]           BIGINT           NULL,
     [AbonoPedidoId]         BIGINT           NULL,
     [MpPaymentIntentId]     VARCHAR(80)      NULL,
+    [MpOrderId]             VARCHAR(80)      NULL,
     [MpPaymentId]           BIGINT           NULL,
+    [MpOrderPaymentId]      VARCHAR(80)      NULL,
+    [ApiVersion]            VARCHAR(20)      NOT NULL CONSTRAINT [DF_MpInt_ApiVer] DEFAULT ('ORDERS_V1'),
     [Monto]                 DECIMAL(12,2)    NOT NULL,
     [Estado]                VARCHAR(20)      NOT NULL CONSTRAINT [DF_MpInt_Estado] DEFAULT ('CREADA'),
     [TipoTarjeta]           VARCHAR(20)      NULL,
@@ -1068,14 +1147,15 @@ CREATE TABLE [mp].[IntencionesPago] (
     CONSTRAINT [CK_MpInt_Monto] CHECK ([Monto] > 0.00),
     CONSTRAINT [CK_MpInt_Origen] CHECK ([OrigenTipo] IN ('VENTA', 'ABONO_PEDIDO')),
     CONSTRAINT [CK_MpInt_Estado] CHECK ([Estado] IN (
-        'CREADA', 'OPEN', 'ON_TERMINAL', 'PROCESSING', 'PROCESSED',
-        'FINISHED', 'CANCELED', 'ABANDONED', 'ERROR', 'TIMEOUT'
+        'CREADA', 'OPEN', 'ON_TERMINAL', 'AT_TERMINAL', 'ACTION_REQUIRED',
+        'PROCESSING', 'PROCESSED', 'FINISHED', 'CANCELED', 'ABANDONED',
+        'EXPIRED', 'FAILED', 'REFUNDED', 'ERROR', 'TIMEOUT'
     )),
     CONSTRAINT [CK_MpInt_VinculoExclusivo] CHECK (
         ([OrigenTipo] = 'VENTA'        AND [AbonoPedidoId] IS NULL) OR
         ([OrigenTipo] = 'ABONO_PEDIDO' AND [PagoVentaId] IS NULL)
     ),
-    CONSTRAINT [CK_MpInt_AprobadoConPaymentId] CHECK ([Estado] <> 'FINISHED' OR [MpPaymentId] IS NOT NULL),
+    CONSTRAINT [CK_MpInt_AprobadoConPaymentId] CHECK ([Estado] <> 'FINISHED' OR [MpPaymentId] IS NOT NULL OR [MpOrderPaymentId] IS NOT NULL),
     CONSTRAINT [CK_MpInt_Ultimos4] CHECK ([Ultimos4Digitos] IS NULL OR [Ultimos4Digitos] LIKE '[0-9][0-9][0-9][0-9]')
 );
 GO
@@ -1083,6 +1163,44 @@ GO
 CREATE UNIQUE NONCLUSTERED INDEX [UX_MpIntencionesPago_MpIntentId]
     ON [mp].[IntencionesPago] ([MpPaymentIntentId])
     WHERE [MpPaymentIntentId] IS NOT NULL;
+GO
+
+CREATE UNIQUE NONCLUSTERED INDEX [UX_MpIntencionesPago_MpOrderId]
+    ON [mp].[IntencionesPago] ([MpOrderId])
+    WHERE [MpOrderId] IS NOT NULL;
+GO
+
+-- 6.7 Auditoría inmutable de OAuth y Point (sin secretos)
+CREATE TABLE [mp].[AuditoriaEventos] (
+    [AuditoriaEventoId] BIGINT           IDENTITY(1,1) NOT NULL,
+    [CorrelationId]     UNIQUEIDENTIFIER NOT NULL CONSTRAINT [DF_MpAud_Corr] DEFAULT (NEWSEQUENTIALID()),
+    [NegocioId]         INT              NOT NULL,
+    [SucursalId]        INT              NULL,
+    [UsuarioId]         INT              NULL,
+    [MpUserId]          BIGINT           NULL,
+    [DeviceId]          VARCHAR(100)     NULL,
+    [TipoEvento]        VARCHAR(40)      NOT NULL,
+    [Resultado]         VARCHAR(15)      NOT NULL,
+    [CodigoError]       VARCHAR(60)      NULL,
+    [DetalleJson]       NVARCHAR(1000)   NULL,
+    [EquipoOIp]         NVARCHAR(100)    NULL,
+    [FechaEventoUtc]    DATETIME2(3)     NOT NULL CONSTRAINT [DF_MpAud_Fecha] DEFAULT (SYSUTCDATETIME()),
+    CONSTRAINT [PK_MpAuditoriaEventos] PRIMARY KEY CLUSTERED ([AuditoriaEventoId]),
+    CONSTRAINT [FK_MpAud_Negocio] FOREIGN KEY ([NegocioId]) REFERENCES [core].[Negocios]([NegocioId]),
+    CONSTRAINT [FK_MpAud_Sucursal] FOREIGN KEY ([SucursalId]) REFERENCES [core].[Sucursales]([SucursalId]),
+    CONSTRAINT [FK_MpAud_Usuario] FOREIGN KEY ([UsuarioId]) REFERENCES [core].[Usuarios]([UsuarioId]),
+    CONSTRAINT [CK_MpAud_Resultado] CHECK ([Resultado] IN ('OK', 'ERROR', 'BLOQUEADO')),
+    CONSTRAINT [CK_MpAud_TipoEvento] CHECK ([TipoEvento] IN (
+        'OAUTH_INICIADO', 'OAUTH_CALLBACK_RECIBIDO', 'OAUTH_COMPLETADO', 'OAUTH_FALLIDO',
+        'TOKEN_REFRESCADO', 'TOKEN_REFRESH_FALLIDO', 'CUENTA_REVOCADA',
+        'STORE_CREADA', 'POS_CREADO', 'TERMINAL_DESCUBIERTA', 'TERMINAL_ASIGNADA',
+        'MODO_OPERACION_CAMBIADO', 'ORDER_CREADA', 'ORDER_CONSULTADA', 'ORDER_CANCELADA'
+    ))
+);
+GO
+
+CREATE NONCLUSTERED INDEX [IX_MpAuditoriaEventos_NegocioFecha]
+    ON [mp].[AuditoriaEventos] ([NegocioId], [FechaEventoUtc] DESC);
 GO
 
 /* ============================================================================

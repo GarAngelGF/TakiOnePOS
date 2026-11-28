@@ -3,8 +3,28 @@
     x:Class="TakiOneWUI.Presentation.Views.Auth.PinLoginPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:TakiOneWUI.Presentation.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
-    <Grid />
+
+    <StackPanel Spacing="12" MaxWidth="360" HorizontalAlignment="Left">
+        <TextBlock Text="Acceso Táctil — Paso 2: Ingresa tu PIN" FontSize="22" FontWeight="SemiBold" />
+        <TextBlock x:Name="SelectedUserText" FontSize="16" />
+
+        <InfoBar x:Name="StatusBar" IsOpen="False" />
+
+        <PasswordBox x:Name="PinBox" Header="PIN (4-8 dígitos)" MaxLength="8" KeyDown="OnPinKeyDown" />
+
+        <controls:TouchPinPad
+            x:Name="PinPad"
+            DigitPressed="OnPadDigitPressed"
+            BackspacePressed="OnPadBackspace"
+            ClearPressed="OnPadClear" />
+
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button x:Name="EntrarBtn" Content="Entrar" Click="OnEntrarClick" MinHeight="48" MinWidth="120" />
+            <Button Content="Cambiar Usuario" Click="OnVolverClick" MinHeight="48" />
+        </StackPanel>
+    </StackPanel>
 </Page>

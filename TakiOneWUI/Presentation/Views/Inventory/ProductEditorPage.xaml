@@ -6,5 +6,57 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
-    <Grid />
+
+    <ScrollViewer>
+        <StackPanel Spacing="10" MaxWidth="620" HorizontalAlignment="Left">
+            <TextBlock Text="Alta / Edición de Producto o Servicio" FontSize="22" FontWeight="SemiBold" />
+            <InfoBar x:Name="StatusBar" IsOpen="False" />
+
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBox x:Name="CodigoBox" Header="Código de Barras (vacío = autogenerar)" Width="260" />
+                <ComboBox x:Name="TipoCodigoBox" Header="Formato" SelectedIndex="0" Width="130">
+                    <ComboBoxItem Content="EAN13" />
+                    <ComboBoxItem Content="CODE128" />
+                    <ComboBoxItem Content="INTERNO" />
+                </ComboBox>
+                <Button Content="Generar Código" Click="OnGenerarCodigoClick" VerticalAlignment="Bottom" />
+            </StackPanel>
+
+            <ComboBox x:Name="DepartamentoBox" Header="Departamento *" DisplayMemberPath="Nombre" HorizontalAlignment="Stretch" />
+            <TextBox x:Name="NombreBox" Header="Nombre *" PlaceholderText="Ej. Cable calibre 12 / Instalación eléctrica" />
+            <TextBox x:Name="DescripcionBox" Header="Descripción (opcional)" />
+
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <CheckBox x:Name="EsServicioCheck" Content="Es Servicio / Intangible (omite validación de stock)" Checked="OnServicioToggled" Unchecked="OnServicioToggled" />
+                <ComboBox x:Name="UnidadBox" Header="Unidad" SelectedIndex="0" Width="120">
+                    <ComboBoxItem Content="PZA" />
+                    <ComboBoxItem Content="KG" />
+                    <ComboBoxItem Content="LT" />
+                    <ComboBoxItem Content="MT" />
+                    <ComboBoxItem Content="CAJA" />
+                    <ComboBoxItem Content="SRV" />
+                </ComboBox>
+            </StackPanel>
+
+            <TextBlock Text="Calculadora de Márgenes Embebida" FontWeight="SemiBold" Margin="0,6,0,0" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBox x:Name="CostoBox" Header="Costo Compra ($)" Text="0" Width="150" />
+                <TextBox x:Name="MargenBox" Header="Margen Ganancia (%)" Text="30" Width="160" />
+                <Button Content="Calcular Precio Sugerido" Click="OnCalcularMargenClick" VerticalAlignment="Bottom" />
+            </StackPanel>
+            <TextBlock x:Name="MargenInfoText" />
+
+            <TextBox x:Name="PrecioVentaBox" Header="Precio de Venta ($) *" Text="0" Width="200" HorizontalAlignment="Left" />
+
+            <StackPanel x:Name="StockPanel" Orientation="Horizontal" Spacing="8">
+                <TextBox x:Name="StockInicialBox" Header="Stock Inicial" Text="10" Width="150" />
+                <TextBox x:Name="StockMinimoBox" Header="Stock Mínimo (alerta)" Text="3" Width="180" />
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,16">
+                <Button Content="Guardar Producto" Click="OnGuardarClick" MinHeight="48" />
+                <Button Content="Volver a Inventario" Click="OnVolverClick" MinHeight="48" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
 </Page>

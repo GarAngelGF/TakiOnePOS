@@ -62,8 +62,11 @@ public partial class TakiOneDbContext : DbContext
     // [mp]
     public virtual DbSet<OAuthSesiones> OAuthSesiones { get; set; } = null!;
     public virtual DbSet<CuentasVinculadas> CuentasVinculadas { get; set; } = null!;
+    public virtual DbSet<SucursalesMp> SucursalesMp { get; set; } = null!;
+    public virtual DbSet<CajasPosMp> CajasPosMp { get; set; } = null!;
     public virtual DbSet<TerminalesPoint> TerminalesPoint { get; set; } = null!;
     public virtual DbSet<IntencionesPago> IntencionesPago { get; set; } = null!;
+    public virtual DbSet<AuditoriaEventos> AuditoriaEventos { get; set; } = null!;
 
     // Vistas Keyless (vw_*)
     public virtual DbSet<VwSesionesCajaResumen> VwSesionesCajaResumen { get; set; } = null!;
@@ -1069,7 +1072,16 @@ public partial class TakiOneDbContext : DbContext
             entity.HasKey(e => e.StateToken).HasName("PK_MpOAuthSesiones");
             entity.ToTable("OAuthSesiones", "mp");
 
+            entity.HasIndex(e => e.SessionId, "UQ_MpOAuthSesiones_SessionId").IsUnique();
+
             entity.Property(e => e.StateToken).HasMaxLength(64).IsUnicode(false).IsFixedLength();
+            entity.Property(e => e.SessionId).HasDefaultValueSql("(newsequentialid())", "DF_MpOAuth_SessionId");
+            entity.Property(e => e.RedirectUri).HasMaxLength(500).HasDefaultValue("", "DF_MpOAuth_RedirectUri");
+            entity.Property(e => e.AlgoritmoCifrado).HasMaxLength(30).IsUnicode(false).HasDefaultValue("AES256-GCM", "DF_MpOAuth_Alg");
+            entity.Property(e => e.KeyVersion).HasMaxLength(40).IsUnicode(false).HasDefaultValue("v1", "DF_MpOAuth_KeyVer");
+            entity.Property(e => e.EquipoOrigen).HasMaxLength(100);
+            entity.Property(e => e.CodigoError).HasMaxLength(60).IsUnicode(false);
+            entity.Property(e => e.MensajeError).HasMaxLength(300);
             entity.Property(e => e.Estado).HasMaxLength(15).IsUnicode(false).HasDefaultValue("PENDIENTE", "DF_MpOAuth_Estado");
             entity.Property(e => e.FechaCreacionUtc).HasPrecision(0).HasDefaultValueSql("(sysutcdatetime())", "DF_MpOAuth_Cre");
             entity.Property(e => e.FechaExpiracionUtc).HasPrecision(0);
@@ -1096,13 +1108,27 @@ public partial class TakiOneDbContext : DbContext
             entity.HasKey(e => e.MpUserId).HasName("PK_MpCuentasVinculadas");
             entity.ToTable("CuentasVinculadas", "mp");
 
+            entity.HasIndex(e => e.NegocioId, "UX_MpCuentasVinculadas_UnaActivaPorNegocio")
+                .IsUnique()
+                .HasFilter("([EstadoVinculacion]='ACTIVA')");
+
             entity.Property(e => e.MpUserId).ValueGeneratedNever();
             entity.Property(e => e.CorreoCuentaMp).HasMaxLength(150);
             entity.Property(e => e.NombreTitularMp).HasMaxLength(150);
+            entity.Property(e => e.SiteId).HasMaxLength(10).IsUnicode(false);
+            entity.Property(e => e.PublicKey).HasMaxLength(120).IsUnicode(false);
+            entity.Property(e => e.LiveMode).HasDefaultValue(false, "DF_MpCta_LiveMode");
+            entity.Property(e => e.AlgoritmoCifrado).HasMaxLength(30).IsUnicode(false).HasDefaultValue("AES256-GCM", "DF_MpCta_Alg");
+            entity.Property(e => e.KeyVersion).HasMaxLength(40).IsUnicode(false).HasDefaultValue("v1", "DF_MpCta_KeyVer");
             entity.Property(e => e.TokenExpiraEnUtc).HasPrecision(0);
+            entity.Property(e => e.RefreshTokenExpiraEnUtc).HasPrecision(0);
             entity.Property(e => e.ScopeAutorizado).HasMaxLength(250);
-            entity.Property(e => e.EstadoVinculacion).HasMaxLength(20).IsUnicode(false).HasDefaultValue("ACTIVA", "DF_MpCta_Estado");
+            entity.Property(e => e.EstadoVinculacion).HasMaxLength(30).IsUnicode(false).HasDefaultValue("ACTIVA", "DF_MpCta_Estado");
+            entity.Property(e => e.FechaAutorizacionUtc).HasPrecision(0).HasDefaultValueSql("(sysutcdatetime())", "DF_MpCta_FecAut");
             entity.Property(e => e.UltimoRefreshUtc).HasPrecision(0);
+            entity.Property(e => e.FechaRevocacionUtc).HasPrecision(0);
+            entity.Property(e => e.IntentosRefreshFallidos).HasDefaultValue((byte)0, "DF_MpCta_RefFail");
+            entity.Property(e => e.UltimoErrorRefresh).HasMaxLength(300);
             entity.Property(e => e.FechaVinculacionUtc).HasPrecision(0).HasDefaultValueSql("(sysutcdatetime())", "DF_MpCta_Fecha");
 
             entity.HasOne(d => d.Negocio).WithMany(p => p.CuentasVinculadas)
@@ -1114,6 +1140,62 @@ public partial class TakiOneDbContext : DbContext
                 .HasForeignKey(d => d.VinculadoPorUsuarioId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_MpCta_Usuario");
+        });
+
+        modelBuilder.Entity<SucursalesMp>(entity =>
+        {
+            entity.HasKey(e => e.StoreIdMp).HasName("PK_MpSucursalesMp");
+            entity.ToTable("SucursalesMp", "mp");
+
+            entity.HasIndex(e => new { e.MpUserId, e.ExternalStoreId }, "UQ_MpStore_CuentaExternal").IsUnique();
+            entity.HasIndex(e => new { e.MpUserId, e.SucursalId }, "UQ_MpStore_CuentaSucursal").IsUnique();
+
+            entity.Property(e => e.StoreIdMp).HasMaxLength(64).IsUnicode(false);
+            entity.Property(e => e.ExternalStoreId).HasMaxLength(64).IsUnicode(false);
+            entity.Property(e => e.NombreStoreMp).HasMaxLength(120);
+            entity.Property(e => e.Activo).HasDefaultValue(true, "DF_MpStore_Activo");
+            entity.Property(e => e.FechaCreacionUtc).HasPrecision(0).HasDefaultValueSql("(sysutcdatetime())", "DF_MpStore_Cre");
+            entity.Property(e => e.FechaActualizacionUtc).HasPrecision(0).HasDefaultValueSql("(sysutcdatetime())", "DF_MpStore_Act");
+
+            entity.HasOne(d => d.MpUser).WithMany(p => p.SucursalesMp)
+                .HasForeignKey(d => d.MpUserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_MpStore_Cuenta");
+
+            entity.HasOne(d => d.Sucursal).WithMany(p => p.SucursalesMp)
+                .HasForeignKey(d => d.SucursalId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_MpStore_Sucursal");
+        });
+
+        modelBuilder.Entity<CajasPosMp>(entity =>
+        {
+            entity.HasKey(e => e.PosIdMp).HasName("PK_MpCajasPosMp");
+            entity.ToTable("CajasPosMp", "mp");
+
+            entity.HasIndex(e => new { e.StoreIdMp, e.ExternalPosId }, "UQ_MpPos_StoreExternal").IsUnique();
+            entity.HasIndex(e => new { e.StoreIdMp, e.CajaId }, "UQ_MpPos_StoreCaja").IsUnique();
+
+            entity.Property(e => e.PosIdMp).HasMaxLength(64).IsUnicode(false);
+            entity.Property(e => e.StoreIdMp).HasMaxLength(64).IsUnicode(false);
+            entity.Property(e => e.ExternalPosId).HasMaxLength(64).IsUnicode(false);
+            entity.Property(e => e.NombrePosMp).HasMaxLength(120);
+            entity.Property(e => e.FixedAmount).HasDefaultValue(false, "DF_MpPos_Fixed");
+            entity.Property(e => e.QrData).HasMaxLength(500);
+            entity.Property(e => e.QrImageUrl).HasMaxLength(500);
+            entity.Property(e => e.Activo).HasDefaultValue(true, "DF_MpPos_Activo");
+            entity.Property(e => e.FechaCreacionUtc).HasPrecision(0).HasDefaultValueSql("(sysutcdatetime())", "DF_MpPos_Cre");
+            entity.Property(e => e.FechaActualizacionUtc).HasPrecision(0).HasDefaultValueSql("(sysutcdatetime())", "DF_MpPos_Act");
+
+            entity.HasOne(d => d.StoreIdMpNavigation).WithMany(p => p.CajasPosMp)
+                .HasForeignKey(d => d.StoreIdMp)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_MpPos_Store");
+
+            entity.HasOne(d => d.Caja).WithMany(p => p.CajasPosMp)
+                .HasForeignKey(d => d.CajaId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_MpPos_Caja");
         });
 
         modelBuilder.Entity<TerminalesPoint>(entity =>
@@ -1130,7 +1212,12 @@ public partial class TakiOneDbContext : DbContext
             entity.Property(e => e.ModoOperacion).HasMaxLength(15).IsUnicode(false).HasDefaultValue("PDV", "DF_MpTerm_Modo");
             entity.Property(e => e.StoreIdMp).HasMaxLength(64).IsUnicode(false);
             entity.Property(e => e.PosIdMp).HasMaxLength(64).IsUnicode(false);
+            entity.Property(e => e.ExternalId).HasMaxLength(64).IsUnicode(false);
+            entity.Property(e => e.NumeroSerie).HasMaxLength(80).IsUnicode(false);
+            entity.Property(e => e.ModeloDispositivo).HasMaxLength(60).IsUnicode(false);
+            entity.Property(e => e.EstadoOnboarding).HasMaxLength(25).IsUnicode(false).HasDefaultValue("PENDIENTE_APP_MP", "DF_MpTerm_Onb");
             entity.Property(e => e.Activo).HasDefaultValue(true, "DF_MpTerm_Act");
+            entity.Property(e => e.FechaVinculacionUtc).HasPrecision(0).HasDefaultValueSql("(sysutcdatetime())", "DF_MpTerm_FecVinc");
             entity.Property(e => e.UltimaVerificacionUtc).HasPrecision(0).HasDefaultValueSql("(sysutcdatetime())", "DF_MpTerm_Verif");
 
             entity.HasOne(d => d.MpUser).WithMany(p => p.TerminalesPoint)
@@ -1146,6 +1233,10 @@ public partial class TakiOneDbContext : DbContext
             entity.HasOne(d => d.Caja).WithMany(p => p.TerminalesPoint)
                 .HasForeignKey(d => d.CajaId)
                 .HasConstraintName("FK_MpTerm_Caja");
+
+            entity.HasOne(d => d.PosIdMpNavigation).WithMany(p => p.TerminalesPoint)
+                .HasForeignKey(d => d.PosIdMp)
+                .HasConstraintName("FK_MpTerm_PosMp");
         });
 
         modelBuilder.Entity<IntencionesPago>(entity =>
@@ -1157,10 +1248,17 @@ public partial class TakiOneDbContext : DbContext
                 .IsUnique()
                 .HasFilter("([MpPaymentIntentId] IS NOT NULL)");
 
+            entity.HasIndex(e => e.MpOrderId, "UX_MpIntencionesPago_MpOrderId")
+                .IsUnique()
+                .HasFilter("([MpOrderId] IS NOT NULL)");
+
             entity.Property(e => e.IntencionPagoId).HasDefaultValueSql("(newsequentialid())", "DF_MpInt_Id");
             entity.Property(e => e.DeviceId).HasMaxLength(100).IsUnicode(false);
             entity.Property(e => e.OrigenTipo).HasMaxLength(15).IsUnicode(false);
             entity.Property(e => e.MpPaymentIntentId).HasMaxLength(80).IsUnicode(false);
+            entity.Property(e => e.MpOrderId).HasMaxLength(80).IsUnicode(false);
+            entity.Property(e => e.MpOrderPaymentId).HasMaxLength(80).IsUnicode(false);
+            entity.Property(e => e.ApiVersion).HasMaxLength(20).IsUnicode(false).HasDefaultValue("ORDERS_V1", "DF_MpInt_ApiVer");
             entity.Property(e => e.Monto).HasColumnType("decimal(12, 2)");
             entity.Property(e => e.Estado).HasMaxLength(20).IsUnicode(false).HasDefaultValue("CREADA", "DF_MpInt_Estado");
             entity.Property(e => e.TipoTarjeta).HasMaxLength(20).IsUnicode(false);
@@ -1187,6 +1285,37 @@ public partial class TakiOneDbContext : DbContext
             entity.HasOne(d => d.AbonoPedido).WithMany(p => p.IntencionesPago)
                 .HasForeignKey(d => d.AbonoPedidoId)
                 .HasConstraintName("FK_MpInt_AbonoPedido");
+        });
+
+        modelBuilder.Entity<AuditoriaEventos>(entity =>
+        {
+            entity.HasKey(e => e.AuditoriaEventoId).HasName("PK_MpAuditoriaEventos");
+            entity.ToTable("AuditoriaEventos", "mp");
+
+            entity.HasIndex(e => new { e.NegocioId, e.FechaEventoUtc }, "IX_MpAuditoriaEventos_NegocioFecha")
+                .IsDescending(false, true);
+
+            entity.Property(e => e.CorrelationId).HasDefaultValueSql("(newsequentialid())", "DF_MpAud_Corr");
+            entity.Property(e => e.DeviceId).HasMaxLength(100).IsUnicode(false);
+            entity.Property(e => e.TipoEvento).HasMaxLength(40).IsUnicode(false);
+            entity.Property(e => e.Resultado).HasMaxLength(15).IsUnicode(false);
+            entity.Property(e => e.CodigoError).HasMaxLength(60).IsUnicode(false);
+            entity.Property(e => e.DetalleJson).HasMaxLength(1000);
+            entity.Property(e => e.EquipoOIp).HasMaxLength(100);
+            entity.Property(e => e.FechaEventoUtc).HasPrecision(3).HasDefaultValueSql("(sysutcdatetime())", "DF_MpAud_Fecha");
+
+            entity.HasOne(d => d.Negocio).WithMany(p => p.AuditoriaEventos)
+                .HasForeignKey(d => d.NegocioId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_MpAud_Negocio");
+
+            entity.HasOne(d => d.Sucursal).WithMany(p => p.AuditoriaEventos)
+                .HasForeignKey(d => d.SucursalId)
+                .HasConstraintName("FK_MpAud_Sucursal");
+
+            entity.HasOne(d => d.Usuario).WithMany(p => p.AuditoriaEventos)
+                .HasForeignKey(d => d.UsuarioId)
+                .HasConstraintName("FK_MpAud_Usuario");
         });
 
         // ====================================================================

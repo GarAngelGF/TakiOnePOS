@@ -1,5 +1,83 @@
+using System.Text;
+using TakiOneWUI.Modules.Reports.DTOs;
+using TakiOneWUI.Shared.Abstractions;
+using TakiOneWUI.Shared.Results;
+
 namespace TakiOneWUI.Modules.Reports.Exporters;
 
+/// <summary>
+/// Impresión directa de reportes térmicos compactos garantizando que NUNCA se dispare
+/// la secuencia de apertura del cajón de dinero (abrirCajon: false).
+/// </summary>
 public sealed class ReportDirectPrinter
 {
+    private readonly IPrinterService _printerService;
+
+    public ReportDirectPrinter(IPrinterService printerService)
+    {
+        _printerService = printerService;
+    }
+
+    public Task<Result> ImprimirReporteVentasAsync(
+        ReporteVentasSeparadoDto reporte,
+        PrinterSettings settings,
+        CancellationToken cancellationToken = default)
+    {
+        var ancho = settings.AnchoPapelMm == 58 ? 32 : 48;
+        var sep = new string('-', ancho);
+
+        var sb = new StringBuilder();
+        sb.AppendLine("REPORTE DE VENTAS SEPARADO");
+        sb.AppendLine($"Periodo: {reporte.Desde:dd/MM/yyyy} - {reporte.Hasta:dd/MM/yyyy}");
+        sb.AppendLine(sep);
+        sb.AppendLine("[VENTAS MOSTRADOR]");
+        sb.AppendLine($"Docs: {reporte.VentasMostrador.CantidadDocumentos}");
+        sb.AppendLine($"Ingresos: {reporte.VentasMostrador.TotalIngresos:C2}");
+        sb.AppendLine($"Ganancia: {reporte.VentasMostrador.GananciaBruta:C2}");
+        sb.AppendLine(sep);
+        sb.AppendLine("[PEDIDOS CON ANTICIPO]");
+        sb.AppendLine($"Docs: {reporte.PedidosConAnticipo.CantidadDocumentos}");
+        sb.AppendLine($"Cobrado:  {reporte.PedidosConAnticipo.TotalIngresos:C2}");
+        sb.AppendLine($"Ganancia: {reporte.PedidosConAnticipo.GananciaBruta:C2}");
+        sb.AppendLine(sep);
+        sb.AppendLine($"INGRESO TOTAL:  {reporte.IngresoTotalCombinado:C2}");
+        sb.AppendLine($"GANANCIA TOTAL: {reporte.GananciaBrutaCombinada:C2}");
+
+        // Siempre abrirCajon: false para reportes
+        return _printerService.ImprimirTextoAsync(sb.ToString(), settings, abrirCajon: false, cancellationToken);
+    }
+
+    public Task<Result> ImprimirCorteCajaAsync(
+        ReporteCorteCajaDto corte,
+        PrinterSettings settings,
+        CancellationToken cancellationToken = default)
+    {
+        var ancho = settings.AnchoPapelMm == 58 ? 32 : 48;
+        var sep = new string('-', ancho);
+
+        var sb = new StringBuilder();
+        sb.AppendLine($"CORTE DE CAJA #{corte.SesionCajaId}");
+        sb.AppendLine($"Caja: {corte.NombreCaja} ({corte.Estado})");
+        sb.AppendLine($"Apertura: {corte.FechaAperturaUtc:dd/MM/yy HH:mm}");
+        if (corte.FechaCierreUtc.HasValue)
+            sb.AppendLine($"Cierre:   {corte.FechaCierreUtc:dd/MM/yy HH:mm}");
+        sb.AppendLine(sep);
+        sb.AppendLine($"Fondo Inicial:  {corte.FondoInicial:C2}");
+        sb.AppendLine($"Ventas Efec.:   {corte.TotalVentasEfectivo:C2}");
+        sb.AppendLine($"Pedidos Efec.:  {corte.TotalAbonosPedidosEfectivo:C2}");
+        sb.AppendLine($"Ingresos Extra: {corte.TotalIngresosExtra:C2}");
+        sb.AppendLine($"Gastos Operat.: -{corte.TotalGastosOperativos:C2}");
+        sb.AppendLine($"Retiros/Sang.:  -{corte.TotalRetirosSangrias:C2}");
+        sb.AppendLine($"Devoluciones:   -{corte.TotalDevolucionesEfectivo:C2}");
+        sb.AppendLine($"Compras Caja:   -{corte.TotalComprasCaja:C2}");
+        sb.AppendLine(sep);
+        sb.AppendLine($"Esperado:       {corte.EfectivoEsperado:C2}");
+        if (corte.EfectivoContado.HasValue)
+            sb.AppendLine($"Contado:        {corte.EfectivoContado:C2}");
+        if (corte.Diferencia.HasValue)
+            sb.AppendLine($"Diferencia:     {corte.Diferencia:C2}");
+        sb.AppendLine($"Apert. Cajon:   {corte.TotalAperturasCajon} (Man: {corte.AperturasManualesSinVenta})");
+
+        return _printerService.ImprimirTextoAsync(sb.ToString(), settings, abrirCajon: false, cancellationToken);
+    }
 }

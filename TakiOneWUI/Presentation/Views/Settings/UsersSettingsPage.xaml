@@ -6,5 +6,55 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
-    <Grid />
+
+    <Grid RowSpacing="10" ColumnSpacing="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="380" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <TextBlock Grid.ColumnSpan="2" Text="Gestión de Usuarios (Solo Administrador)" FontSize="22" FontWeight="SemiBold" />
+        <InfoBar x:Name="StatusBar" Grid.Row="1" Grid.ColumnSpan="2" IsOpen="False" />
+
+        <StackPanel Grid.Row="2" Grid.Column="0" Spacing="8">
+            <TextBox x:Name="NombreBox" Header="Nombre a mostrar *" />
+            <ComboBox x:Name="RolBox" Header="Rol" SelectedIndex="0" HorizontalAlignment="Stretch">
+                <ComboBoxItem Content="VENDEDOR" />
+                <ComboBoxItem Content="ADMIN" />
+            </ComboBox>
+            <PasswordBox x:Name="PinBox" Header="PIN táctil * (4-8 dígitos)" MaxLength="8" />
+            <TextBox x:Name="CorreoBox" Header="Correo (obligatorio para ADMIN)" />
+            <PasswordBox x:Name="PasswordBox" Header="Contraseña (obligatoria para ADMIN)" />
+            <TextBox x:Name="ColorBox" Header="Color Tarjeta (#RRGGBB)" Text="#10B981" />
+
+            <Button Content="Crear Usuario" Click="OnCrearClick" MinHeight="44" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Content="Activar Seleccionado" Click="OnActivarClick" />
+                <Button Content="Desactivar Seleccionado" Click="OnDesactivarClick" />
+            </StackPanel>
+        </StackPanel>
+
+        <ListView x:Name="UsersList" Grid.Row="2" Grid.Column="1" SelectionMode="Single">
+            <ListView.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel Padding="4">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock Text="{Binding NombreMostrar}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding RolCodigo}" />
+                            <TextBlock Text="{Binding Correo}" FontSize="12" />
+                            <TextBlock Text="Activo:" FontSize="12" />
+                            <TextBlock Text="{Binding Activo}" FontSize="12" />
+                            <TextBlock Text="Principal:" FontSize="12" />
+                            <TextBlock Text="{Binding EsAdministradorPrincipal}" FontSize="12" />
+                        </StackPanel>
+                    </StackPanel>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+    </Grid>
 </Page>
