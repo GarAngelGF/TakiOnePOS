@@ -268,14 +268,6 @@ public sealed class AuthService
         if (caja is null)
             return Result.Fail<LoginResponseDto>(ErrorCodes.NotFound, "No existe una estación de caja activa configurada en la sucursal.");
 
-        // Buscar si la caja tiene una sesión abierta actualmente
-        var sesionAbiertaId = await db.SesionesCaja
-            .AsNoTracking()
-            .Where(s => s.CajaId == caja.CajaId && s.Estado == EstadosConstants.SesionCaja.Abierta)
-            .Select(s => (long?)s.SesionCajaId)
-            .FirstOrDefaultAsync(cancellationToken)
-            .ConfigureAwait(false);
-
         var ahora = DateTime.UtcNow;
         usuario.UltimoAccesoUtc = ahora;
         usuario.FechaActualizacionUtc = ahora;
@@ -289,13 +281,17 @@ public sealed class AuthService
             caja.CajaId,
             caja.NombreCaja);
 
+        _sessionContext.SetTouchLayoutConfig(
+            caja.TecladoVirtualModo,
+            caja.MostrarPadNumericoPos,
+            caja.MostrarCuadriculaRapidaPos,
+            caja.ColumnasCuadriculaPos);
+
         _sessionContext.SetUsuario(
             usuario.UsuarioId,
             usuario.NombreMostrar,
             usuario.RolCodigo,
             usuario.EsAdministradorPrincipal);
-
-        _sessionContext.SetSesionCaja(sesionAbiertaId);
 
         var usuarioDto = new UsuarioDto(
             usuario.UsuarioId,
@@ -321,6 +317,6 @@ public sealed class AuthService
             sucursal.Nombre,
             caja.CajaId,
             caja.NombreCaja,
-            sesionAbiertaId));
+            caja.TecladoVirtualModo));
     }
 }

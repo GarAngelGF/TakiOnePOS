@@ -28,11 +28,19 @@ public partial class Productos
 
     public decimal PrecioVenta { get; set; }
 
+    public string? ImagenRuta { get; set; }
+
+    public string ColorTarjetaHex { get; set; } = "#F8FAFC";
+
+    public bool PermiteVentaPorMonto { get; set; }
+
     public bool Activo { get; set; }
 
     public DateTime FechaCreacionUtc { get; set; }
 
     public DateTime FechaActualizacionUtc { get; set; }
+
+    public virtual ICollection<AccesosRapidosPos> AccesosRapidosPos { get; set; } = new List<AccesosRapidosPos>();
 
     public virtual Departamentos Departamento { get; set; } = null!;
 

@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="TakiOneWUI.Presentation.Controls.TouchKeyboardControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <Border
+        Background="{StaticResource SurfaceSubtleBrush}"
+        BorderBrush="{StaticResource BorderStrongBrush}"
+        BorderThickness="0,1,0,0"
+        Padding="10,8">
+        <StackPanel Spacing="6" MaxWidth="1120" HorizontalAlignment="Stretch">
+            <!-- Fila 0: Números / Acentos (conmutable) -->
+            <Grid x:Name="Row0Grid" ColumnSpacing="5">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Button x:Name="TopKey0" Grid.Column="0" Content="1" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button x:Name="TopKey1" Grid.Column="1" Content="2" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button x:Name="TopKey2" Grid.Column="2" Content="3" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button x:Name="TopKey3" Grid.Column="3" Content="4" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button x:Name="TopKey4" Grid.Column="4" Content="5" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button x:Name="TopKey5" Grid.Column="5" Content="6" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button x:Name="TopKey6" Grid.Column="6" Content="7" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button x:Name="TopKey7" Grid.Column="7" Content="8" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button x:Name="TopKey8" Grid.Column="8" Content="9" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button x:Name="TopKey9" Grid.Column="9" Content="0" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+            </Grid>
+
+            <!-- Fila 1: Q W E R T Y U I O P -->
+            <Grid x:Name="Row1Grid" ColumnSpacing="5">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Button Grid.Column="0" Content="Q" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button Grid.Column="1" Content="W" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button Grid.Column="2" Content="E" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button Grid.Column="3" Content="R" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button Grid.Column="4" Content="T" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button Grid.Column="5" Content="Y" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button Grid.Column="6" Content="U" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button Grid.Column="7" Content="I" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button Grid.Column="8" Content="O" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button Grid.Column="9" Content="P" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+            </Grid>
+
+            <!-- Fila 2: A S D F G H J K L Ñ -->
+            <Grid x:Name="Row2Grid" ColumnSpacing="5">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Button Grid.Column="0" Content="A" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button Grid.Column="1" Content="S" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button Grid.Column="2" Content="D" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button Grid.Column="3" Content="F" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button Grid.Column="4" Content="G" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button Grid.Column="5" Content="H" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button Grid.Column="6" Content="J" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button Grid.Column="7" Content="K" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button Grid.Column="8" Content="L" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button Grid.Column="9" Content="Ñ" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+            </Grid>
+
+            <!-- Fila 3: Shift Z X C V B N M . Borrar -->
+            <Grid x:Name="Row3Grid" ColumnSpacing="5">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.4*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="1.5*" />
+                </Grid.ColumnDefinitions>
+                <Button
+                    x:Name="ShiftBtn"
+                    Grid.Column="0"
+                    Content="⇧ Mayús"
+                    FontSize="13"
+                    Style="{StaticResource TouchQwertyKeyStyle}"
+                    Click="OnShiftClick" />
+                <Button Grid.Column="1" Content="Z" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button Grid.Column="2" Content="X" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button Grid.Column="3" Content="C" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button Grid.Column="4" Content="V" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button Grid.Column="5" Content="B" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button Grid.Column="6" Content="N" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button Grid.Column="7" Content="M" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button Grid.Column="8" Content="." Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button
+                    Grid.Column="9"
+                    Content="⌫ Borrar"
+                    FontSize="13"
+                    Style="{StaticResource TouchQwertyKeyStyle}"
+                    Background="{StaticResource DangerSoftBrush}"
+                    Foreground="{StaticResource DangerBrush}"
+                    BorderBrush="{StaticResource DangerBorderBrush}"
+                    Click="OnBackspaceClick" />
+            </Grid>
+
+            <!-- Fila 4: Acentos , Espacio - Enter Ocultar -->
+            <Grid ColumnSpacing="5">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.4*" />
+                    <ColumnDefinition Width="0.9*" />
+                    <ColumnDefinition Width="4.2*" />
+                    <ColumnDefinition Width="0.9*" />
+                    <ColumnDefinition Width="1.4*" />
+                    <ColumnDefinition Width="1.4*" />
+                </Grid.ColumnDefinitions>
+                <Button
+                    x:Name="AccentsBtn"
+                    Grid.Column="0"
+                    Content="áéí / 123"
+                    FontSize="13"
+                    Style="{StaticResource TouchQwertyKeyStyle}"
+                    Click="OnAccentsToggleClick" />
+                <Button Grid.Column="1" Content="," Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button Grid.Column="2" Content="Espacio" FontSize="14" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnSpaceClick" />
+                <Button Grid.Column="3" Content="-" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
+                <Button
+                    Grid.Column="4"
+                    Content="↵ Listo"
+                    FontSize="14"
+                    Style="{StaticResource TouchQwertyKeyStyle}"
+                    Background="{StaticResource AccentPrimaryBrush}"
+                    Foreground="White"
+                    BorderBrush="{StaticResource AccentPrimaryBrush}"
+                    Click="OnEnterClick" />
+                <Button
+                    Grid.Column="5"
+                    Content="Ocultar ⌄"
+                    FontSize="13"
+                    Style="{StaticResource TouchQwertyKeyStyle}"
+                    Background="{StaticResource SurfaceCardBrush}"
+                    Click="OnHideClick" />
+            </Grid>
+        </StackPanel>
+    </Border>
+</UserControl>

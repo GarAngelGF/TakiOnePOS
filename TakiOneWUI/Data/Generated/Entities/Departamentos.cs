@@ -12,7 +12,15 @@ public partial class Departamentos
 
     public string? Descripcion { get; set; }
 
+    public string? ImagenRuta { get; set; }
+
+    public string ColorTarjetaHex { get; set; } = "#EFF6FF";
+
+    public int OrdenVisual { get; set; }
+
     public bool Activo { get; set; }
+
+    public virtual ICollection<AccesosRapidosPos> AccesosRapidosPos { get; set; } = new List<AccesosRapidosPos>();
 
     public virtual Negocios Negocio { get; set; } = null!;
 

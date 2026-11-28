@@ -3,12 +3,15 @@ using TakiOneWUI.Data.Generated.Context;
 using TakiOneWUI.Data.Generated.Entities;
 using TakiOneWUI.Modules.Auth.DTOs;
 using TakiOneWUI.Modules.Auth.Security;
+using TakiOneWUI.Shared.Constants;
+using TakiOneWUI.Shared.Context;
 using TakiOneWUI.Shared.Results;
 
 namespace TakiOneWUI.Modules.Auth.Services;
 
 /// <summary>
-/// Gestión de cajas (configuración local de impresora térmica y cajón), sucursales y parámetros del negocio.
+/// Gestión de cajas (impresora térmica, cajón, teclado virtual integrado y cuadrícula táctil),
+/// sucursales y parámetros del negocio.
 /// </summary>
 public sealed class CajaConfigService
 {
@@ -17,16 +20,42 @@ public sealed class CajaConfigService
         "SPOOLER", "ESCPOS_USB", "ESCPOS_SERIAL", "ESCPOS_TCP"
     };
 
+    private static readonly HashSet<string> ModosTecladoValidos = new(StringComparer.OrdinalIgnoreCase)
+    {
+        EstadosConstants.TecladoVirtual.Completo,
+        EstadosConstants.TecladoVirtual.SoloNumerico,
+        EstadosConstants.TecladoVirtual.Desactivado
+    };
+
     private readonly IDbContextFactory<TakiOneDbContext> _dbFactory;
     private readonly AdminPinVerifier _adminPinVerifier;
+    private readonly ISessionContext _sessionContext;
 
     public CajaConfigService(
         IDbContextFactory<TakiOneDbContext> dbFactory,
-        AdminPinVerifier adminPinVerifier)
+        AdminPinVerifier adminPinVerifier,
+        ISessionContext sessionContext)
     {
         _dbFactory = dbFactory;
         _adminPinVerifier = adminPinVerifier;
+        _sessionContext = sessionContext;
     }
+
+    public static Result<string> ValidarTecladoVirtualModo(string? modo)
+    {
+        var norm = modo?.Trim().ToUpperInvariant() ?? string.Empty;
+        if (!ModosTecladoValidos.Contains(norm))
+            return Result.Fail<string>(ErrorCodes.ValidationError, "TecladoVirtualModo debe ser COMPLETO, SOLO_NUMERICO o DESACTIVADO.");
+        return Result.Ok(norm);
+    }
+
+    public static string SiguienteModoTeclado(string? modoActual) =>
+        modoActual?.Trim().ToUpperInvariant() switch
+        {
+            EstadosConstants.TecladoVirtual.Completo => EstadosConstants.TecladoVirtual.SoloNumerico,
+            EstadosConstants.TecladoVirtual.SoloNumerico => EstadosConstants.TecladoVirtual.Desactivado,
+            _ => EstadosConstants.TecladoVirtual.Completo
+        };
 
     public async Task<Result<CajaConfigDto>> ObtenerCajaLocalAsync(
         int sucursalId,
@@ -47,6 +76,35 @@ public sealed class CajaConfigService
             return Result.Fail<CajaConfigDto>(ErrorCodes.NotFound, "No se encontró una caja activa para la sucursal.");
 
         return Result.Ok(MapCaja(caja));
+    }
+
+    public async Task<Result<CajaConfigDto>> CambiarModoTecladoRapidoAsync(
+        int cajaId,
+        string nuevoModo,
+        CancellationToken cancellationToken = default)
+    {
+        var modoVal = ValidarTecladoVirtualModo(nuevoModo);
+        if (modoVal.IsFailure)
+            return Result.Fail<CajaConfigDto>(modoVal.ErrorCode!, modoVal.ErrorMessage!);
+
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        var entity = await db.Cajas.FirstOrDefaultAsync(c => c.CajaId == cajaId, cancellationToken).ConfigureAwait(false);
+        if (entity is null)
+            return Result.Fail<CajaConfigDto>(ErrorCodes.NotFound, "Caja no encontrada.");
+
+        entity.TecladoVirtualModo = modoVal.Value!;
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        if (_sessionContext.CajaId == entity.CajaId)
+        {
+            _sessionContext.SetTouchLayoutConfig(
+                entity.TecladoVirtualModo,
+                entity.MostrarPadNumericoPos,
+                entity.MostrarCuadriculaRapidaPos,
+                entity.ColumnasCuadriculaPos);
+        }
+
+        return Result.Ok(MapCaja(entity));
     }
 
     public async Task<Result<IReadOnlyList<CajaConfigDto>>> ListarCajasAsync(
@@ -70,7 +128,11 @@ public sealed class CajaConfigService
                 c.AnchoPapelMm,
                 c.ComandoAbrirCajonHex,
                 c.ImprimirTicketAutomatico,
-                c.Activo))
+                c.Activo,
+                c.TecladoVirtualModo,
+                c.MostrarPadNumericoPos,
+                c.MostrarCuadriculaRapidaPos,
+                c.ColumnasCuadriculaPos))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -91,6 +153,13 @@ public sealed class CajaConfigService
         var modo = dto.ImpresoraModo?.Trim().ToUpperInvariant() ?? string.Empty;
         if (!ModosImpresoraValidos.Contains(modo))
             return Result.Fail<CajaConfigDto>(ErrorCodes.ValidationError, "Modo de impresora no soportado.");
+
+        var tecladoModo = ValidarTecladoVirtualModo(dto.TecladoVirtualModo);
+        if (tecladoModo.IsFailure)
+            return Result.Fail<CajaConfigDto>(tecladoModo.ErrorCode!, tecladoModo.ErrorMessage!);
+
+        if (dto.ColumnasCuadriculaPos is < 3 or > 10)
+            return Result.Fail<CajaConfigDto>(ErrorCodes.ValidationError, "Las columnas de cuadrícula deben estar entre 3 y 10.");
 
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
 
@@ -142,9 +211,23 @@ public sealed class CajaConfigService
         entity.AnchoPapelMm = dto.AnchoPapelMm;
         entity.ComandoAbrirCajonHex = string.IsNullOrWhiteSpace(dto.ComandoAbrirCajonHex) ? "1B700019FA" : dto.ComandoAbrirCajonHex.Trim().ToUpperInvariant();
         entity.ImprimirTicketAutomatico = dto.ImprimirTicketAutomatico;
+        entity.TecladoVirtualModo = tecladoModo.Value!;
+        entity.MostrarPadNumericoPos = dto.MostrarPadNumericoPos;
+        entity.MostrarCuadriculaRapidaPos = dto.MostrarCuadriculaRapidaPos;
+        entity.ColumnasCuadriculaPos = dto.ColumnasCuadriculaPos;
         entity.Activo = dto.Activo;
 
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        if (_sessionContext.CajaId == entity.CajaId)
+        {
+            _sessionContext.SetTouchLayoutConfig(
+                entity.TecladoVirtualModo,
+                entity.MostrarPadNumericoPos,
+                entity.MostrarCuadriculaRapidaPos,
+                entity.ColumnasCuadriculaPos);
+        }
+
         return Result.Ok(MapCaja(entity));
     }
 
@@ -251,5 +334,9 @@ public sealed class CajaConfigService
         c.AnchoPapelMm,
         c.ComandoAbrirCajonHex,
         c.ImprimirTicketAutomatico,
-        c.Activo);
+        c.Activo,
+        c.TecladoVirtualModo,
+        c.MostrarPadNumericoPos,
+        c.MostrarCuadriculaRapidaPos,
+        c.ColumnasCuadriculaPos);
 }

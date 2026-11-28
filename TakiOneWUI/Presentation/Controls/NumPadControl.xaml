@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="TakiOneWUI.Presentation.Controls.NumPadControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <Grid RowSpacing="6" ColumnSpacing="6">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="1.15*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Fila 0: 7 8 9 Borrar -->
+        <Button Grid.Row="0" Grid.Column="0" Content="7" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
+        <Button Grid.Row="0" Grid.Column="1" Content="8" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
+        <Button Grid.Row="0" Grid.Column="2" Content="9" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
+        <Button
+            Grid.Row="0"
+            Grid.Column="3"
+            Content="⌫"
+            ToolTipService.ToolTip="Borrar último dígito"
+            Style="{StaticResource TouchNumPadKeyStyle}"
+            Background="{StaticResource SurfaceSubtleBrush}"
+            Click="OnBackspaceClick" />
+
+        <!-- Fila 1: 4 5 6 C -->
+        <Button Grid.Row="1" Grid.Column="0" Content="4" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
+        <Button Grid.Row="1" Grid.Column="1" Content="5" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
+        <Button Grid.Row="1" Grid.Column="2" Content="6" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
+        <Button
+            Grid.Row="1"
+            Grid.Column="3"
+            Content="C"
+            ToolTipService.ToolTip="Limpiar"
+            Style="{StaticResource TouchNumPadKeyStyle}"
+            Background="{StaticResource DangerSoftBrush}"
+            Foreground="{StaticResource DangerBrush}"
+            BorderBrush="{StaticResource DangerBorderBrush}"
+            Click="OnClearClick" />
+
+        <!-- Fila 2: 1 2 3 + -->
+        <Button Grid.Row="2" Grid.Column="0" Content="1" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
+        <Button Grid.Row="2" Grid.Column="1" Content="2" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
+        <Button Grid.Row="2" Grid.Column="2" Content="3" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
+        <Button
+            x:Name="PlusBtn"
+            Grid.Row="2"
+            Grid.Column="3"
+            Content="+"
+            ToolTipService.ToolTip="Sumar / Multiplicar cantidad"
+            Style="{StaticResource TouchNumPadKeyStyle}"
+            Background="{StaticResource AccentPrimarySoftBrush}"
+            Foreground="{StaticResource AccentPrimaryBrush}"
+            BorderBrush="{StaticResource AccentPrimaryBorderBrush}"
+            Click="OnPlusClick" />
+
+        <!-- Fila 3: 0 . Aceptar -->
+        <Button
+            x:Name="ZeroBtn"
+            Grid.Row="3"
+            Grid.Column="0"
+            Content="0"
+            Style="{StaticResource TouchNumPadKeyStyle}"
+            Click="OnDigitClick" />
+        <Button
+            x:Name="DecimalBtn"
+            Grid.Row="3"
+            Grid.Column="1"
+            Content="."
+            Style="{StaticResource TouchNumPadKeyStyle}"
+            Click="OnDigitClick" />
+        <Button
+            x:Name="EnterBtn"
+            Grid.Row="3"
+            Grid.Column="2"
+            Grid.ColumnSpan="2"
+            Content="Aceptar"
+            FontSize="16"
+            Style="{StaticResource TouchNumPadKeyStyle}"
+            Background="{StaticResource AccentPrimaryBrush}"
+            Foreground="White"
+            BorderBrush="{StaticResource AccentPrimaryBrush}"
+            Click="OnEnterClick" />
+    </Grid>
+</UserControl>

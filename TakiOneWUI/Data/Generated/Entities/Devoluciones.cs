@@ -8,7 +8,9 @@ public partial class Devoluciones
 
     public int SucursalId { get; set; }
 
-    public long? SesionCajaId { get; set; }
+    public int? CajaId { get; set; }
+
+    public long? CorteCajaId { get; set; }
 
     public int UsuarioId { get; set; }
 
@@ -28,13 +30,15 @@ public partial class Devoluciones
 
     public DateTime FechaDevolucionUtc { get; set; }
 
+    public virtual Cajas? Caja { get; set; }
+
     public virtual Compras? Compra { get; set; }
+
+    public virtual CortesCaja? CorteCaja { get; set; }
 
     public virtual ICollection<DetalleDevoluciones> DetalleDevoluciones { get; set; } = new List<DetalleDevoluciones>();
 
     public virtual PedidosClientes? PedidoCliente { get; set; }
-
-    public virtual SesionesCaja? SesionCaja { get; set; }
 
     public virtual Sucursales Sucursal { get; set; } = null!;
 

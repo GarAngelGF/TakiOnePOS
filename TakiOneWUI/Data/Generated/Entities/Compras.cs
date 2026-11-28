@@ -12,7 +12,9 @@ public partial class Compras
 
     public long? OrdenCompraId { get; set; }
 
-    public long? SesionCajaId { get; set; }
+    public int? CajaId { get; set; }
+
+    public long? CorteCajaId { get; set; }
 
     public int UsuarioId { get; set; }
 
@@ -28,6 +30,10 @@ public partial class Compras
 
     public string? Notas { get; set; }
 
+    public virtual Cajas? Caja { get; set; }
+
+    public virtual CortesCaja? CorteCaja { get; set; }
+
     public virtual ICollection<DetalleCompras> DetalleCompras { get; set; } = new List<DetalleCompras>();
 
     public virtual ICollection<Devoluciones> Devoluciones { get; set; } = new List<Devoluciones>();
@@ -35,8 +41,6 @@ public partial class Compras
     public virtual OrdenesCompra? OrdenCompra { get; set; }
 
     public virtual Proveedores Proveedor { get; set; } = null!;
-
-    public virtual SesionesCaja? SesionCaja { get; set; }
 
     public virtual Sucursales Sucursal { get; set; } = null!;
 

@@ -12,8 +12,8 @@ using TakiOneWUI.Modules.Inventory.Services;
 using TakiOneWUI.Modules.Promotions.Services;
 using TakiOneWUI.Modules.Reports.Exporters;
 using TakiOneWUI.Modules.Reports.Services;
+using TakiOneWUI.Modules.Sales.CashClosings;
 using TakiOneWUI.Modules.Sales.CashFlow;
-using TakiOneWUI.Modules.Sales.CashSessions;
 using TakiOneWUI.Modules.Sales.Orders;
 using TakiOneWUI.Modules.Sales.PurchasesReturns;
 using TakiOneWUI.Modules.Sales.Sales;
@@ -52,8 +52,10 @@ public sealed class TakiOneDbContextModelTests
 
         var model = context.Model;
 
-        // 43 tablas (incluye mp.SucursalesMp, mp.CajasPosMp, mp.AuditoriaEventos) + 5 vistas keyless = 48 tipos de entidad
-        Assert.Equal(48, model.GetEntityTypes().Count());
+        // 44 tablas (incluye pos.CortesCaja, pos.AccesosRapidosPos, mp.SucursalesMp, mp.CajasPosMp, mp.AuditoriaEventos) + 6 vistas keyless = 50 tipos de entidad
+        Assert.Equal(50, model.GetEntityTypes().Count());
+        Assert.NotNull(model.FindEntityType(typeof(CortesCaja)));
+        Assert.NotNull(model.FindEntityType(typeof(AccesosRapidosPos)));
         Assert.NotNull(model.FindEntityType(typeof(SucursalesMp)));
         Assert.NotNull(model.FindEntityType(typeof(CajasPosMp)));
         Assert.NotNull(model.FindEntityType(typeof(AuditoriaEventos)));
@@ -65,8 +67,9 @@ public sealed class TakiOneDbContextModelTests
         var abonosPedido = model.FindEntityType(typeof(AbonosPedidoCliente))!;
         Assert.Contains(abonosPedido.GetTriggers(), t => t.GetDatabaseName() == "TR_AbonosPedidoCliente_ValidarLimite");
 
-        // Verificar las 5 vistas keyless (Regla 4.3)
-        AssertKeylessView(model, typeof(VwSesionesCajaResumen), "vw_SesionesCajaResumen", "pos");
+        // Verificar las 6 vistas keyless (Regla 4.3)
+        AssertKeylessView(model, typeof(VwPendienteCorteCaja), "vw_PendienteCorteCaja", "pos");
+        AssertKeylessView(model, typeof(VwCortesCajaResumen), "vw_CortesCajaResumen", "pos");
         AssertKeylessView(model, typeof(VwPedidosClientesResumen), "vw_PedidosClientesResumen", "pos");
         AssertKeylessView(model, typeof(VwReporteVentasSeparado), "vw_ReporteVentasSeparado", "pos");
         AssertKeylessView(model, typeof(VwGastosRecurrentesPendientes), "vw_GastosRecurrentesPendientes", "pos");
@@ -103,9 +106,10 @@ public sealed class TakiOneDbContextModelTests
         Assert.NotNull(provider.GetRequiredService<PromocionService>());
         Assert.NotNull(provider.GetRequiredService<EvaluadorPromocionesService>());
 
-        // Sales, CashFlow, Orders, Purchases & Returns
-        Assert.NotNull(provider.GetRequiredService<SesionCajaService>());
+        // Sales, CashClosings, CashFlow, Orders, Purchases & Returns
+        Assert.NotNull(provider.GetRequiredService<CorteCajaService>());
         Assert.NotNull(provider.GetRequiredService<AperturaCajonService>());
+        Assert.NotNull(provider.GetRequiredService<AccesoRapidoPosService>());
         Assert.NotNull(provider.GetRequiredService<CategoriasMovimientoService>());
         Assert.NotNull(provider.GetRequiredService<FlujoEfectivoService>());
         Assert.NotNull(provider.GetRequiredService<GastosRecurrentesService>());
@@ -153,7 +157,7 @@ public sealed class TakiOneDbContextModelTests
         Assert.NotNull(provider.GetRequiredService<OrdersHistoryViewModel>());
         Assert.NotNull(provider.GetRequiredService<PosMainViewModel>());
         Assert.NotNull(provider.GetRequiredService<CheckoutAdvanceOrderViewModel>());
-        Assert.NotNull(provider.GetRequiredService<CashSessionViewModel>());
+        Assert.NotNull(provider.GetRequiredService<CashClosingViewModel>());
         Assert.NotNull(provider.GetRequiredService<PromotionsViewModel>());
         Assert.NotNull(provider.GetRequiredService<PromotionEditorViewModel>());
         Assert.NotNull(provider.GetRequiredService<PurchasesReturnsViewModel>());

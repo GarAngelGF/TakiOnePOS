@@ -11,7 +11,7 @@ public sealed record RegistrarCompraRequestDto(
     int UsuarioId,
     IReadOnlyList<ItemCompraRequestDto> Items,
     long? OrdenCompraId = null,
-    long? SesionCajaId = null,
+    int? CajaId = null,
     bool PagadaDesdeCaja = false,
     string? FolioDocumento = null,
     string? Notas = null);
@@ -22,7 +22,7 @@ public sealed record CompraDto(
     int ProveedorId,
     string ProveedorNombre,
     long? OrdenCompraId,
-    long? SesionCajaId,
+    int? CajaId,
     string? FolioDocumento,
     decimal TotalCompra,
     bool PagadaDesdeCaja,

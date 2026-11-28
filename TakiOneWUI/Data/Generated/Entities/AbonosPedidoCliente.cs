@@ -6,7 +6,9 @@ public partial class AbonosPedidoCliente
 
     public long PedidoClienteId { get; set; }
 
-    public long SesionCajaId { get; set; }
+    public int CajaId { get; set; }
+
+    public long? CorteCajaId { get; set; }
 
     public int UsuarioId { get; set; }
 
@@ -24,13 +26,15 @@ public partial class AbonosPedidoCliente
 
     public DateTime FechaAbonoUtc { get; set; }
 
+    public virtual Cajas Caja { get; set; } = null!;
+
+    public virtual CortesCaja? CorteCaja { get; set; }
+
     public virtual ICollection<IntencionesPago> IntencionesPago { get; set; } = new List<IntencionesPago>();
 
     public virtual MetodosPago MetodoPagoCodigoNavigation { get; set; } = null!;
 
     public virtual PedidosClientes PedidoCliente { get; set; } = null!;
-
-    public virtual SesionesCaja SesionCaja { get; set; } = null!;
 
     public virtual Usuarios Usuario { get; set; } = null!;
 }

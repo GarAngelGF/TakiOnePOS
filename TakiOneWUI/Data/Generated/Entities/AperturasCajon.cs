@@ -4,7 +4,9 @@ public partial class AperturasCajon
 {
     public long AperturaCajonId { get; set; }
 
-    public long SesionCajaId { get; set; }
+    public int CajaId { get; set; }
+
+    public long? CorteCajaId { get; set; }
 
     public int UsuarioId { get; set; }
 
@@ -18,7 +20,9 @@ public partial class AperturasCajon
 
     public DateTime FechaHoraUtc { get; set; }
 
-    public virtual SesionesCaja SesionCaja { get; set; } = null!;
+    public virtual Cajas Caja { get; set; } = null!;
+
+    public virtual CortesCaja? CorteCaja { get; set; }
 
     public virtual Usuarios Usuario { get; set; } = null!;
 }

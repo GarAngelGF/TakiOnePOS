@@ -5,11 +5,17 @@ public sealed record DepartamentoDto(
     int NegocioId,
     string Nombre,
     string? Descripcion,
-    bool Activo);
+    bool Activo,
+    string? ImagenRuta = null,
+    string ColorTarjetaHex = "#EFF6FF",
+    int OrdenVisual = 0);
 
 public sealed record GuardarDepartamentoRequestDto(
     int? DepartamentoId,
     int NegocioId,
     string Nombre,
     string? Descripcion = null,
-    bool Activo = true);
+    bool Activo = true,
+    string? ImagenRuta = null,
+    string ColorTarjetaHex = "#EFF6FF",
+    int OrdenVisual = 0);

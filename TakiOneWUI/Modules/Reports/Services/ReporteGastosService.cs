@@ -8,12 +8,12 @@ namespace TakiOneWUI.Modules.Reports.Services;
 
 public sealed class ReporteGastosService
 {
-    private static readonly string[] NaturalezasManuales =
-    [
+    private static readonly string[] NaturalezasManuales = new[]
+    {
         NaturalezasFlujoConstants.GastoOperativo,
         NaturalezasFlujoConstants.RetiroCaja,
         NaturalezasFlujoConstants.IngresoExtra
-    ];
+    };
 
     private readonly IDbContextFactory<TakiOneDbContext> _dbFactory;
 
@@ -35,12 +35,11 @@ public sealed class ReporteGastosService
 
         var rows = await db.MovimientosCaja
             .AsNoTracking()
-            .Include(m => m.SesionCaja)
-                .ThenInclude(s => s.Caja)
+            .Include(m => m.Caja)
             .Include(m => m.NaturalezaCodigoNavigation)
             .Include(m => m.CategoriaMovimiento)
             .Include(m => m.Usuario)
-            .Where(m => m.SesionCaja.Caja.SucursalId == sucursalId
+            .Where(m => m.Caja.SucursalId == sucursalId
                 && m.FechaHoraUtc >= desdeUtc
                 && m.FechaHoraUtc <= hastaUtc
                 && NaturalezasManuales.Contains(m.NaturalezaCodigo))

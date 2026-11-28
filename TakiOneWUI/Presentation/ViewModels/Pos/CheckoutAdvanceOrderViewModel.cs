@@ -34,8 +34,8 @@ public sealed class CheckoutAdvanceOrderViewModel : ViewModelBase
         string? referenciaExterna,
         string? observaciones)
     {
-        if (!_session.TieneSesionCajaAbierta)
-            return Result.Fail<PedidoClienteDto>(ErrorCodes.CashSessionClosed, "Abre un turno de caja antes de registrar un pedido con anticipo.");
+        if (!_session.CajaId.HasValue || _session.CajaId.Value <= 0)
+            return Result.Fail<PedidoClienteDto>(ErrorCodes.ValidationError, "No hay una estación de caja configurada.");
 
         var items = _cart.Items
             .Select(i => new ItemVentaRequestDto(i.CodigoProducto, i.Cantidad, i.PrecioUnitario, i.DescuentoRapidoItem))
@@ -44,8 +44,7 @@ public sealed class CheckoutAdvanceOrderViewModel : ViewModelBase
         var req = new CrearPedidoClienteRequestDto(
             _session.NegocioId ?? 0,
             _session.SucursalId ?? 0,
-            _session.CajaId ?? 0,
-            _session.SesionCajaId ?? 0,
+            _session.CajaId.Value,
             _session.UsuarioId ?? 0,
             clienteNombre,
             clienteTelefono,

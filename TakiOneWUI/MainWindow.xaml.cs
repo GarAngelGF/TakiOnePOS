@@ -1,17 +1,12 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Navigation;
 using TakiOneWUI.Modules.Auth.Services;
 using TakiOneWUI.Presentation.Services;
 using TakiOneWUI.Presentation.Views.Auth;
-using TakiOneWUI.Presentation.Views.CashFlow;
-using TakiOneWUI.Presentation.Views.Inventory;
-using TakiOneWUI.Presentation.Views.Orders;
+using TakiOneWUI.Presentation.Views.Navigation;
 using TakiOneWUI.Presentation.Views.Pos;
-using TakiOneWUI.Presentation.Views.Promotions;
-using TakiOneWUI.Presentation.Views.PurchasesReturns;
-using TakiOneWUI.Presentation.Views.Reports;
-using TakiOneWUI.Presentation.Views.Settings;
-using TakiOneWUI.Presentation.Views.Suppliers;
+using TakiOneWUI.Shared.Constants;
 using TakiOneWUI.Shared.Context;
 
 namespace TakiOneWUI;
@@ -20,9 +15,11 @@ public sealed partial class MainWindow : Window
 {
     private readonly INavigationService _navigation;
     private readonly IDialogService _dialogService;
+    private readonly IToastNotificationService _toastService;
     private readonly ISessionContext _sessionContext;
     private readonly SetupInicialService _setupService;
     private readonly AuthService _authService;
+    private readonly CajaConfigService _cajaConfigService;
 
     public MainWindow()
     {
@@ -34,14 +31,18 @@ public sealed partial class MainWindow : Window
 
         _navigation = App.GetRequiredService<INavigationService>();
         _dialogService = App.GetRequiredService<IDialogService>();
+        _toastService = App.GetRequiredService<IToastNotificationService>();
         _sessionContext = App.GetRequiredService<ISessionContext>();
         _setupService = App.GetRequiredService<SetupInicialService>();
         _authService = App.GetRequiredService<AuthService>();
+        _cajaConfigService = App.GetRequiredService<CajaConfigService>();
 
         _navigation.Initialize(RootFrame);
-        ToastHost.Attach(App.GetRequiredService<IToastNotificationService>());
+        ToastHost.Attach(_toastService);
 
         _sessionContext.SessionChanged += (_, _) => DispatcherQueue.TryEnqueue(ActualizarEstadoShell);
+        RootFrame.Navigated += OnRootFrameNavigated;
+        RootFrame.GotFocus += OnRootFrameGotFocus;
         RootGrid.Loaded += OnRootGridLoaded;
     }
 
@@ -85,6 +86,25 @@ public sealed partial class MainWindow : Window
                         estado.NombreSucursalDefault ?? "Principal",
                         estado.CajaDefaultId.Value,
                         estado.NombreCajaDefault ?? "Caja 1");
+
+                    var cajaRes = await _cajaConfigService.ObtenerCajaLocalAsync(estado.SucursalDefaultId.Value);
+                    if (cajaRes.IsSuccess && cajaRes.Value is not null)
+                    {
+                        var c = cajaRes.Value;
+                        _sessionContext.SetTerminalContext(
+                            estado.NegocioId.Value,
+                            estado.NombreComercial ?? "TakiOne",
+                            estado.SucursalDefaultId.Value,
+                            estado.NombreSucursalDefault ?? "Principal",
+                            c.CajaId,
+                            c.NombreCaja);
+
+                        _sessionContext.SetTouchLayoutConfig(
+                            c.TecladoVirtualModo,
+                            c.MostrarPadNumericoPos,
+                            c.MostrarCuadriculaRapidaPos,
+                            c.ColumnasCuadriculaPos);
+                    }
                 }
 
                 _navigation.Navigate<UserSelectorPage>();
@@ -98,70 +118,118 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void ActualizarEstadoShell()
+    private void OnRootFrameNavigated(object sender, NavigationEventArgs e)
     {
-        var autenticado = _sessionContext.EstaAutenticado;
-        MainNav.IsPaneVisible = autenticado;
-        SessionBar.Visibility = autenticado ? Visibility.Visible : Visibility.Collapsed;
+        GlobalTouchKeyboard.Hide();
+        ActualizarBotonesNavegacion(e.SourcePageType);
+    }
 
-        var soloAdmin = _sessionContext.EsAdministrador ? Visibility.Visible : Visibility.Collapsed;
-        NavUsers.Visibility = soloAdmin;
-        NavCashCategories.Visibility = soloAdmin;
-        NavMercadoPago.Visibility = soloAdmin;
-
-        if (autenticado)
+    private void OnRootFrameGotFocus(object sender, RoutedEventArgs e)
+    {
+        if (!_sessionContext.DebeMostrarTecladoQwerty)
         {
-            var cajaTurno = _sessionContext.TieneSesionCajaAbierta
-                ? $"Turno #{_sessionContext.SesionCajaId} (ABIERTA)"
-                : "Sin turno abierto";
+            if (GlobalTouchKeyboard.Visibility == Visibility.Visible)
+                GlobalTouchKeyboard.Hide();
+            return;
+        }
 
-            SessionStatusText.Text =
-                $"{_sessionContext.NombreNegocio} | {_sessionContext.NombreSucursal} | {_sessionContext.NombreCaja} | " +
-                $"Usuario: {_sessionContext.NombreUsuario} ({_sessionContext.RolCodigo}) | Caja: {cajaTurno}";
+        if (e.OriginalSource is TextBox tb)
+        {
+            if (tb.IsReadOnly || string.Equals(tb.Tag?.ToString(), "NoQwerty", StringComparison.OrdinalIgnoreCase))
+            {
+                GlobalTouchKeyboard.Hide();
+                return;
+            }
+
+            GlobalTouchKeyboard.ShowFor(tb);
+            tb.StartBringIntoView();
+        }
+        else if (e.OriginalSource is PasswordBox pb)
+        {
+            if (string.Equals(pb.Tag?.ToString(), "NoQwerty", StringComparison.OrdinalIgnoreCase))
+            {
+                GlobalTouchKeyboard.Hide();
+                return;
+            }
+
+            GlobalTouchKeyboard.ShowFor(pb);
+            pb.StartBringIntoView();
         }
     }
 
-    private void OnNavItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
+    private void ActualizarEstadoShell()
     {
-        if (args.InvokedItemContainer?.Tag is not string tag)
+        var autenticado = _sessionContext.EstaAutenticado;
+        SessionBar.Visibility = autenticado ? Visibility.Visible : Visibility.Collapsed;
+
+        if (!_sessionContext.DebeMostrarTecladoQwerty && GlobalTouchKeyboard.Visibility == Visibility.Visible)
+            GlobalTouchKeyboard.Hide();
+
+        if (autenticado)
+        {
+            SessionStatusText.Text = $"{_sessionContext.NombreNegocio} · {_sessionContext.NombreSucursal} · {_sessionContext.NombreCaja}";
+            SessionSubText.Text = $"Usuario activo: {_sessionContext.NombreUsuario} ({_sessionContext.RolCodigo})";
+            KeyboardModeToggleBtn.Content = _sessionContext.TecladoVirtualModo switch
+            {
+                EstadosConstants.TecladoVirtual.Completo => "⌨ Teclado: Completo",
+                EstadosConstants.TecladoVirtual.SoloNumerico => "⌨ Teclado: Numérico",
+                _ => "⌨ Teclado: Desactivado"
+            };
+        }
+
+        ActualizarBotonesNavegacion(RootFrame.CurrentSourcePageType);
+    }
+
+    private void ActualizarBotonesNavegacion(Type? currentPageType)
+    {
+        if (!_sessionContext.EstaAutenticado)
             return;
 
-        Type? target = tag switch
-        {
-            "PosMain" => typeof(PosMainPage),
-            "CheckoutAdvance" => typeof(CheckoutAdvanceOrderPage),
-            "CashSession" => typeof(CashSessionPage),
-            "PendingOrders" => typeof(PendingOrdersPage),
-            "OrdersHistory" => typeof(OrdersHistoryPage),
-            "CashFlow" => typeof(CashFlowPage),
-            "CashCategories" => typeof(CashCategoriesPage),
-            "RecurringExpenses" => typeof(RecurringExpensesPage),
-            "Inventory" => typeof(InventoryPage),
-            "ProductEditor" => typeof(ProductEditorPage),
-            "Promotions" => typeof(PromotionsPage),
-            "PurchasesReturns" => typeof(PurchasesReturnsPage),
-            "Suppliers" => typeof(SuppliersPage),
-            "PurchaseOrders" => typeof(PurchaseOrdersPage),
-            "SalesReport" => typeof(SalesReportPage),
-            "CashCutReport" => typeof(CashCutReportPage),
-            "UsersSettings" => typeof(UsersSettingsPage),
-            "HardwareSettings" => typeof(HardwareSettingsPage),
-            "MercadoPagoLink" => typeof(MercadoPagoLinkPage),
-            _ => null
-        };
+        var enPos = currentPageType == typeof(PosMainPage);
+        var enMenu = currentPageType == typeof(MenuHubPage);
 
-        if (target is not null)
-            _navigation.Navigate(target);
+        GoToPosBtn.Visibility = enPos ? Visibility.Collapsed : Visibility.Visible;
+        GoToMenuBtn.Visibility = enMenu ? Visibility.Collapsed : Visibility.Visible;
     }
+
+    private async void OnToggleKeyboardModeClick(object sender, RoutedEventArgs e)
+    {
+        if (!_sessionContext.CajaId.HasValue)
+            return;
+
+        var siguiente = CajaConfigService.SiguienteModoTeclado(_sessionContext.TecladoVirtualModo);
+        var res = await _cajaConfigService.CambiarModoTecladoRapidoAsync(_sessionContext.CajaId.Value, siguiente);
+        if (res.IsFailure)
+        {
+            _toastService.Show("Teclado Virtual", res.ErrorMessage ?? "No se pudo cambiar el modo.", ToastSeverity.Error);
+            return;
+        }
+
+        var etiqueta = siguiente switch
+        {
+            EstadosConstants.TecladoVirtual.Completo => "Completo (NumPad + QWERTY táctil)",
+            EstadosConstants.TecladoVirtual.SoloNumerico => "Solo Numérico (QWERTY desactivado)",
+            _ => "Desactivado (teclado físico / reflow 100%)"
+        };
+        _toastService.Show("Teclado Virtual", etiqueta, ToastSeverity.Info);
+    }
+
+    private void OnGoToPosClick(object sender, RoutedEventArgs e) =>
+        _navigation.Navigate<PosMainPage>();
+
+    private void OnGoToMenuClick(object sender, RoutedEventArgs e) =>
+        _navigation.Navigate<MenuHubPage>();
 
     private void OnSwitchUserClick(object sender, RoutedEventArgs e)
     {
+        GlobalTouchKeyboard.Hide();
         _authService.CerrarSesionUsuario();
         _navigation.Navigate<UserSelectorPage>();
     }
 
     private void OnLogoutClick(object sender, RoutedEventArgs e)
     {
+        GlobalTouchKeyboard.Hide();
         _authService.CerrarSesionUsuario();
         _navigation.Navigate<AdminLoginPage>();
     }

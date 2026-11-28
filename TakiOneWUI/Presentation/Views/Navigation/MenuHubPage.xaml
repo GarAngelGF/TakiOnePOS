@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="TakiOneWUI.Presentation.Views.Navigation.MenuHubPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="{StaticResource SurfaceCanvasBrush}"
+    mc:Ignorable="d">
+
+    <ScrollViewer Padding="20">
+        <StackPanel Spacing="18" MaxWidth="1360">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="2">
+                    <TextBlock Text="Menú Principal" Style="{StaticResource PageTitleTextStyle}" />
+                    <TextBlock x:Name="SubtitleText" Style="{StaticResource BodySecondaryTextStyle}" />
+                </StackPanel>
+                <Button
+                    Grid.Column="1"
+                    Content="← Volver al Punto de Venta"
+                    Style="{StaticResource TouchCobrarButtonStyle}"
+                    MinHeight="52"
+                    FontSize="16"
+                    Click="OnTileClick"
+                    Tag="PosMain" />
+            </Grid>
+
+            <!-- 4 Columnas limpias (Regla de máximo 2 toques, ocultando opciones sin permiso para VENDEDOR) -->
+            <Grid ColumnSpacing="16" RowSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition x:Name="ColReportsDef" Width="*" />
+                    <ColumnDefinition x:Name="ColSettingsDef" Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Columna 1: Operación y Caja -->
+                <Border Grid.Column="0" Style="{StaticResource TouchCardBorderStyle}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Operación y Caja" Style="{StaticResource SectionTitleTextStyle}" />
+                        <Button Style="{StaticResource TouchHubTileStyle}" Tag="PosMain" Click="OnTileClick">
+                            <StackPanel>
+                                <TextBlock Text="Punto de Venta" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Venta de mostrador y catálogo rápido" Style="{StaticResource CaptionMutedTextStyle}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource TouchHubTileStyle}" Tag="CashClosing" Click="OnTileClick">
+                            <StackPanel>
+                                <TextBlock Text="Cierre / Corte de Caja" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Conteo de efectivo y cierre de periodo" Style="{StaticResource CaptionMutedTextStyle}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource TouchHubTileStyle}" Tag="CashFlow" Click="OnTileClick">
+                            <StackPanel>
+                                <TextBlock Text="Flujo de Efectivo" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Gastos operativos, retiros e ingresos" Style="{StaticResource CaptionMutedTextStyle}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource TouchHubTileStyle}" Tag="CheckoutAdvance" Click="OnTileClick">
+                            <StackPanel>
+                                <TextBlock Text="Anticipo / Contra Entrega" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Registrar pedido con anticipo parcial" Style="{StaticResource CaptionMutedTextStyle}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource TouchHubTileStyle}" Tag="PendingOrders" Click="OnTileClick">
+                            <StackPanel>
+                                <TextBlock Text="Pedidos Pendientes" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Abonos, liquidación y entrega" Style="{StaticResource CaptionMutedTextStyle}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource TouchHubTileStyle}" Tag="OrdersHistory" Click="OnTileClick">
+                            <StackPanel>
+                                <TextBlock Text="Historial de Pedidos" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Consulta por día, semana o mes" Style="{StaticResource CaptionMutedTextStyle}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <!-- Columna 2: Catálogo e Inventario -->
+                <Border Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Catálogo e Inventario" Style="{StaticResource SectionTitleTextStyle}" />
+                        <Button Style="{StaticResource TouchHubTileStyle}" Tag="Inventory" Click="OnTileClick">
+                            <StackPanel>
+                                <TextBlock Text="Inventario y Productos" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Existencias, alertas y departamentos" Style="{StaticResource CaptionMutedTextStyle}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="TileProductEditor" Style="{StaticResource TouchHubTileStyle}" Tag="ProductEditor" Click="OnTileClick">
+                            <StackPanel>
+                                <TextBlock Text="Alta / Edición Producto" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Precios, venta por monto y tarjetas" Style="{StaticResource CaptionMutedTextStyle}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="TilePromotions" Style="{StaticResource TouchHubTileStyle}" Tag="Promotions" Click="OnTileClick">
+                            <StackPanel>
+                                <TextBlock Text="Promociones" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Combos, 2x1 y descuentos automáticos" Style="{StaticResource CaptionMutedTextStyle}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="TilePurchasesReturns" Style="{StaticResource TouchHubTileStyle}" Tag="PurchasesReturns" Click="OnTileClick">
+                            <StackPanel>
+                                <TextBlock Text="Compras y Devoluciones" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Entradas de mercancía y reembolsos" Style="{StaticResource CaptionMutedTextStyle}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="TileSuppliers" Style="{StaticResource TouchHubTileStyle}" Tag="Suppliers" Click="OnTileClick">
+                            <StackPanel>
+                                <TextBlock Text="Proveedores" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Directorio y condiciones comerciales" Style="{StaticResource CaptionMutedTextStyle}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="TilePurchaseOrders" Style="{StaticResource TouchHubTileStyle}" Tag="PurchaseOrders" Click="OnTileClick">
+                            <StackPanel>
+                                <TextBlock Text="Órdenes de Compra" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Solicitudes a proveedores" Style="{StaticResource CaptionMutedTextStyle}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <!-- Columna 3: Reportes y Auditoría (Solo ADMIN) -->
+                <Border x:Name="ReportsColumnCard" Grid.Column="2" Style="{StaticResource TouchCardBorderStyle}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Reportes y Auditoría" Style="{StaticResource SectionTitleTextStyle}" />
+                        <Button Style="{StaticResource TouchHubTileStyle}" Tag="SalesReport" Click="OnTileClick">
+                            <StackPanel>
+                                <TextBlock Text="Ventas, Utilidad y Productos" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Mostrador, pedidos y top productos" Style="{StaticResource CaptionMutedTextStyle}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource TouchHubTileStyle}" Tag="CashCutReport" Click="OnTileClick">
+                            <StackPanel>
+                                <TextBlock Text="Cortes de Caja y Flujo" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Historial de cortes, gastos y retiros" Style="{StaticResource CaptionMutedTextStyle}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource TouchHubTileStyle}" Tag="RecurringExpenses" Click="OnTileClick">
+                            <StackPanel>
+                                <TextBlock Text="Gastos Recurrentes" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Vencimientos de renta, luz e internet" Style="{StaticResource CaptionMutedTextStyle}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <!-- Columna 4: Configuración (Solo ADMIN) -->
+                <Border x:Name="SettingsColumnCard" Grid.Column="3" Style="{StaticResource TouchCardBorderStyle}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Configuración" Style="{StaticResource SectionTitleTextStyle}" />
+                        <Button Style="{StaticResource TouchHubTileStyle}" Tag="HardwareSettings" Click="OnTileClick">
+                            <StackPanel>
+                                <TextBlock Text="Caja, Teclado y Hardware" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Teclado virtual, cuadrícula e impresora" Style="{StaticResource CaptionMutedTextStyle}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource TouchHubTileStyle}" Tag="MercadoPagoLink" Click="OnTileClick">
+                            <StackPanel>
+                                <TextBlock Text="Mercado Pago Point" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="OAuth 2.0 + PKCE y terminales Point" Style="{StaticResource CaptionMutedTextStyle}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource TouchHubTileStyle}" Tag="UsersSettings" Click="OnTileClick">
+                            <StackPanel>
+                                <TextBlock Text="Usuarios y Roles" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="PIN táctil y cuentas de administrador" Style="{StaticResource CaptionMutedTextStyle}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource TouchHubTileStyle}" Tag="CashCategories" Click="OnTileClick">
+                            <StackPanel>
+                                <TextBlock Text="Categorías de Efectivo" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Botones 1-tap y concepto opcional" Style="{StaticResource CaptionMutedTextStyle}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

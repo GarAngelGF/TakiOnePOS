@@ -3,7 +3,7 @@ namespace TakiOneWUI.Shared.Events;
 public sealed record VentaCompletadaEvent(
     long VentaId,
     int SucursalId,
-    long SesionCajaId,
+    int CajaId,
     string FolioVenta,
     decimal TotalVenta,
     string MetodoPagoPrincipal,

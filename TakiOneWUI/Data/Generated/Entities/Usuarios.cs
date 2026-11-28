@@ -72,9 +72,7 @@ public partial class Usuarios
 
     public virtual Roles RolCodigoNavigation { get; set; } = null!;
 
-    public virtual ICollection<SesionesCaja> SesionesCajaUsuarioApertura { get; set; } = new List<SesionesCaja>();
-
-    public virtual ICollection<SesionesCaja> SesionesCajaUsuarioCierre { get; set; } = new List<SesionesCaja>();
+    public virtual ICollection<CortesCaja> CortesCaja { get; set; } = new List<CortesCaja>();
 
     public virtual Sucursales? Sucursal { get; set; }
 

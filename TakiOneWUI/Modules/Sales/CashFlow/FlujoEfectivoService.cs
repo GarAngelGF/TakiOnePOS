@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using TakiOneWUI.Data.Generated.Context;
 using TakiOneWUI.Data.Generated.Entities;
 using TakiOneWUI.Modules.Auth.Security;
-using TakiOneWUI.Modules.Sales.CashSessions;
+using TakiOneWUI.Modules.Sales.CashClosings;
 using TakiOneWUI.Modules.Sales.DTOs;
 using TakiOneWUI.Shared.Abstractions;
 using TakiOneWUI.Shared.Constants;
@@ -12,8 +12,8 @@ using TakiOneWUI.Shared.Results;
 namespace TakiOneWUI.Modules.Sales.CashFlow;
 
 /// <summary>
-/// Libro contable inmutable (Ledger) de flujo de efectivo con validación estricta de signo,
-/// saldos previos/posteriores, permisos de administrador y avance de gastos recurrentes.
+/// Libro contable inmutable (Ledger) de flujo de efectivo por estación de caja y periodo pendiente de corte.
+/// Respeta las banderas RequiereConcepto y RequiereAutorizacionAdmin de cada categoría táctil.
 /// </summary>
 public sealed class FlujoEfectivoService
 {
@@ -65,22 +65,15 @@ public sealed class FlujoEfectivoService
         if (request.MontoAbsoluto <= 0m)
             return Result.Fail<MovimientoCajaDto>(ErrorCodes.ValidationError, "El monto debe ser mayor a cero.");
 
-        if (string.IsNullOrWhiteSpace(request.Concepto) || request.Concepto.Trim().Length < 3)
-            return Result.Fail<MovimientoCajaDto>(ErrorCodes.ValidationError, "El concepto debe tener al menos 3 caracteres.");
-
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
 
-        var sesion = await db.SesionesCaja
-            .Include(s => s.Caja)
-                .ThenInclude(c => c.Sucursal)
-            .FirstOrDefaultAsync(s => s.SesionCajaId == request.SesionCajaId, cancellationToken)
+        var caja = await db.Cajas
+            .Include(c => c.Sucursal)
+            .FirstOrDefaultAsync(c => c.CajaId == request.CajaId && c.Activo, cancellationToken)
             .ConfigureAwait(false);
 
-        if (sesion is null)
-            return Result.Fail<MovimientoCajaDto>(ErrorCodes.NotFound, "Sesión de caja no encontrada.");
-
-        if (!string.Equals(sesion.Estado, EstadosConstants.SesionCaja.Abierta, StringComparison.OrdinalIgnoreCase))
-            return Result.Fail<MovimientoCajaDto>(ErrorCodes.CashSessionClosed, "No se pueden registrar movimientos en una sesión de caja cerrada.");
+        if (caja is null)
+            return Result.Fail<MovimientoCajaDto>(ErrorCodes.NotFound, "Estación de caja no encontrada o inactiva.");
 
         var naturalezaCodigo = request.NaturalezaCodigo?.Trim().ToUpperInvariant() ?? string.Empty;
         var categoria = await db.CategoriasMovimientoCaja
@@ -94,11 +87,17 @@ public sealed class FlujoEfectivoService
         if (!string.Equals(categoria.NaturalezaCodigo, naturalezaCodigo, StringComparison.OrdinalIgnoreCase))
             return Result.Fail<MovimientoCajaDto>(ErrorCodes.ValidationError, "La categoría seleccionada no corresponde a la naturaleza contable indicada.");
 
+        var conceptoTrim = request.Concepto?.Trim() ?? string.Empty;
+        if (categoria.RequiereConcepto && conceptoTrim.Length < 3)
+            return Result.Fail<MovimientoCajaDto>(ErrorCodes.ValidationError, $"La categoría '{categoria.Nombre}' exige capturar un concepto explicativo (mín. 3 caracteres).");
+
+        var conceptoFinal = conceptoTrim.Length >= 3 ? conceptoTrim : categoria.Nombre;
+
         int? autorizadoPor = null;
         if (categoria.RequiereAutorizacionAdmin)
         {
             var auth = await _adminPinVerifier
-                .VerificarAutorizacionAdminAsync(sesion.Caja.Sucursal.NegocioId, request.PinAutorizacionAdmin, cancellationToken)
+                .VerificarAutorizacionAdminAsync(caja.Sucursal.NegocioId, request.PinAutorizacionAdmin, cancellationToken)
                 .ConfigureAwait(false);
 
             if (auth.IsFailure)
@@ -112,11 +111,11 @@ public sealed class FlujoEfectivoService
         {
             var asiento = await RegistrarAsientoEnContextoAsync(
                 db,
-                sesion,
+                caja.CajaId,
                 request.UsuarioId,
                 naturalezaCodigo,
                 request.MontoAbsoluto,
-                request.Concepto.Trim(),
+                conceptoFinal,
                 categoriaMovimientoId: categoria.CategoriaMovimientoId,
                 gastoRecurrenteId: request.GastoRecurrenteId,
                 autorizadoPorUsuarioId: autorizadoPor,
@@ -156,12 +155,12 @@ public sealed class FlujoEfectivoService
 
                 AperturaCajonService.AgregarRegistroEnContexto(
                     db,
-                    sesion.SesionCajaId,
+                    caja.CajaId,
                     request.UsuarioId,
                     motivoApertura,
                     "MOVIMIENTO_CAJA",
                     asiento.Value!.MovimientoCajaId,
-                    request.Concepto.Trim());
+                    conceptoFinal);
             }
 
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -171,7 +170,7 @@ public sealed class FlujoEfectivoService
             await _eventBus.PublishAsync(
                 new MovimientoCajaRegistradoEvent(
                     mov.MovimientoCajaId,
-                    mov.SesionCajaId,
+                    mov.CajaId,
                     mov.NaturalezaCodigo,
                     mov.MontoNeto,
                     mov.SaldoPosterior,
@@ -187,7 +186,8 @@ public sealed class FlujoEfectivoService
 
             return Result.Ok(new MovimientoCajaDto(
                 mov.MovimientoCajaId,
-                mov.SesionCajaId,
+                mov.CajaId,
+                mov.CorteCajaId,
                 mov.UsuarioId,
                 usuarioNombre,
                 mov.AutorizadoPorUsuarioId,
@@ -212,8 +212,8 @@ public sealed class FlujoEfectivoService
         }
     }
 
-    public async Task<Result<IReadOnlyList<MovimientoCajaDto>>> ListarPorSesionAsync(
-        long sesionCajaId,
+    public async Task<Result<IReadOnlyList<MovimientoCajaDto>>> ListarPendientesPorCajaAsync(
+        int cajaId,
         CancellationToken cancellationToken = default)
     {
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
@@ -223,11 +223,12 @@ public sealed class FlujoEfectivoService
             .Include(m => m.Usuario)
             .Include(m => m.NaturalezaCodigoNavigation)
             .Include(m => m.CategoriaMovimiento)
-            .Where(m => m.SesionCajaId == sesionCajaId)
+            .Where(m => m.CajaId == cajaId && m.CorteCajaId == null)
             .OrderByDescending(m => m.FechaHoraUtc)
             .Select(m => new MovimientoCajaDto(
                 m.MovimientoCajaId,
-                m.SesionCajaId,
+                m.CajaId,
+                m.CorteCajaId,
                 m.UsuarioId,
                 m.Usuario.NombreMostrar,
                 m.AutorizadoPorUsuarioId,
@@ -252,19 +253,18 @@ public sealed class FlujoEfectivoService
 
     public static async Task<decimal> ObtenerSaldoActualEnContextoAsync(
         TakiOneDbContext db,
-        long sesionCajaId,
-        decimal fondoInicial,
+        int cajaId,
         CancellationToken cancellationToken = default)
     {
         var ultimoSaldo = await db.MovimientosCaja
             .AsNoTracking()
-            .Where(m => m.SesionCajaId == sesionCajaId)
+            .Where(m => m.CajaId == cajaId && m.CorteCajaId == null)
             .OrderByDescending(m => m.MovimientoCajaId)
             .Select(m => (decimal?)m.SaldoPosterior)
             .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return ultimoSaldo ?? fondoInicial;
+        return ultimoSaldo ?? 0m;
     }
 
     /// <summary>
@@ -272,7 +272,7 @@ public sealed class FlujoEfectivoService
     /// </summary>
     public static async Task<Result<MovimientosCaja>> RegistrarAsientoEnContextoAsync(
         TakiOneDbContext db,
-        SesionesCaja sesion,
+        int cajaId,
         int usuarioId,
         string naturalezaCodigo,
         decimal montoAbsoluto,
@@ -292,7 +292,7 @@ public sealed class FlujoEfectivoService
         if (naturaleza is null)
             return Result.Fail<MovimientosCaja>(ErrorCodes.NotFound, $"Naturaleza contable '{naturalezaCodigo}' no encontrada.");
 
-        var saldoPrevio = await ObtenerSaldoActualEnContextoAsync(db, sesion.SesionCajaId, sesion.FondoInicial, cancellationToken)
+        var saldoPrevio = await ObtenerSaldoActualEnContextoAsync(db, cajaId, cancellationToken)
             .ConfigureAwait(false);
 
         var calc = CalcularAsientoContable(saldoPrevio, montoAbsoluto, naturaleza.Signo);
@@ -302,7 +302,8 @@ public sealed class FlujoEfectivoService
         var entity = new MovimientosCaja
         {
             SyncId = Guid.NewGuid(),
-            SesionCajaId = sesion.SesionCajaId,
+            CajaId = cajaId,
+            CorteCajaId = null,
             UsuarioId = usuarioId,
             AutorizadoPorUsuarioId = autorizadoPorUsuarioId,
             NaturalezaCodigo = naturalezaCodigo,

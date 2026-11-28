@@ -2,8 +2,7 @@ namespace TakiOneWUI.Shared.Constants;
 
 public static class NaturalezasFlujoConstants
 {
-    // Automáticos del sistema
-    public const string Apertura = "APERTURA";
+    // Automáticos del sistema (sin apertura de turno obligatoria)
     public const string VentaEfectivo = "VENTA_EFECTIVO";
     public const string AnticipoPedido = "ANTICIPO_PEDIDO";
     public const string LiquidacionPedido = "LIQUIDACION_PEDIDO";

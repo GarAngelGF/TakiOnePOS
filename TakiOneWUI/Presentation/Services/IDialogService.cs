@@ -11,4 +11,6 @@ public interface IDialogService
     Task<bool> ShowConfirmAsync(string title, string message, string confirmText = "Aceptar", string cancelText = "Cancelar");
 
     Task<string?> PromptAdminPinAsync(string title = "Autorización de Administrador", string prompt = "Ingresa el PIN de un Administrador (4-8 dígitos):");
+
+    Task<string?> PromptTextAsync(string title, string prompt, string defaultValue = "");
 }

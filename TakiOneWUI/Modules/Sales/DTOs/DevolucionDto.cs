@@ -15,13 +15,13 @@ public sealed record RegistrarDevolucionRequestDto(
     long? VentaId = null,
     long? PedidoClienteId = null,
     long? CompraId = null,
-    long? SesionCajaId = null,
+    int? CajaId = null,
     bool AfectaCajaEfectivo = true);
 
 public sealed record DevolucionDto(
     long DevolucionId,
     int SucursalId,
-    long? SesionCajaId,
+    int? CajaId,
     string TipoDevolucion,
     long? VentaId,
     long? PedidoClienteId,

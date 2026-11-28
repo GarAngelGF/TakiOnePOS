@@ -55,29 +55,35 @@ public sealed class ReportDirectPrinter
         var ancho = settings.AnchoPapelMm == 58 ? 32 : 48;
         var sep = new string('-', ancho);
 
+        var titulo = corte.EsPendiente
+            ? $"CORTE PENDIENTE - {corte.NombreCaja}"
+            : $"CORTE DE CAJA #{corte.CorteCajaId}";
+
         var sb = new StringBuilder();
-        sb.AppendLine($"CORTE DE CAJA #{corte.SesionCajaId}");
-        sb.AppendLine($"Caja: {corte.NombreCaja} ({corte.Estado})");
-        sb.AppendLine($"Apertura: {corte.FechaAperturaUtc:dd/MM/yy HH:mm}");
+        sb.AppendLine(titulo);
+        sb.AppendLine($"Caja: {corte.NombreCaja}");
+        sb.AppendLine($"Responsable: {corte.UsuarioCierreNombre}");
+        sb.AppendLine($"Inicio: {corte.FechaInicioPeriodoUtc.ToLocalTime():dd/MM/yy HH:mm}");
         if (corte.FechaCierreUtc.HasValue)
-            sb.AppendLine($"Cierre:   {corte.FechaCierreUtc:dd/MM/yy HH:mm}");
+            sb.AppendLine($"Cierre: {corte.FechaCierreUtc.Value.ToLocalTime():dd/MM/yy HH:mm}");
         sb.AppendLine(sep);
-        sb.AppendLine($"Fondo Inicial:  {corte.FondoInicial:C2}");
         sb.AppendLine($"Ventas Efec.:   {corte.TotalVentasEfectivo:C2}");
-        sb.AppendLine($"Pedidos Efec.:  {corte.TotalAbonosPedidosEfectivo:C2}");
+        sb.AppendLine($"Tarjeta MP:     {corte.TotalVentasTarjetaMp:C2}");
+        sb.AppendLine($"Transferencia:  {corte.TotalVentasTransf:C2}");
         sb.AppendLine($"Ingresos Extra: {corte.TotalIngresosExtra:C2}");
         sb.AppendLine($"Gastos Operat.: -{corte.TotalGastosOperativos:C2}");
         sb.AppendLine($"Retiros/Sang.:  -{corte.TotalRetirosSangrias:C2}");
         sb.AppendLine($"Devoluciones:   -{corte.TotalDevolucionesEfectivo:C2}");
         sb.AppendLine($"Compras Caja:   -{corte.TotalComprasCaja:C2}");
         sb.AppendLine(sep);
-        sb.AppendLine($"Esperado:       {corte.EfectivoEsperado:C2}");
+        sb.AppendLine($"Esperado Efec.: {corte.EfectivoEsperado:C2}");
         if (corte.EfectivoContado.HasValue)
-            sb.AppendLine($"Contado:        {corte.EfectivoContado:C2}");
+            sb.AppendLine($"Contado Efec.:  {corte.EfectivoContado:C2}");
         if (corte.Diferencia.HasValue)
             sb.AppendLine($"Diferencia:     {corte.Diferencia:C2}");
         sb.AppendLine($"Apert. Cajon:   {corte.TotalAperturasCajon} (Man: {corte.AperturasManualesSinVenta})");
 
+        // Siempre abrirCajon: false para reportes
         return _printerService.ImprimirTextoAsync(sb.ToString(), settings, abrirCajon: false, cancellationToken);
     }
 }

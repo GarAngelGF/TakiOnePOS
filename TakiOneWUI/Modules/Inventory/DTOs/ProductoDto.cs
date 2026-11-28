@@ -19,7 +19,10 @@ public sealed record ProductoDto(
     decimal StockReservado,
     decimal StockDisponible,
     decimal StockMinimo,
-    bool Activo);
+    bool Activo,
+    string? ImagenRuta = null,
+    string ColorTarjetaHex = "#F8FAFC",
+    bool PermiteVentaPorMonto = false);
 
 public sealed record GuardarProductoRequestDto(
     string? CodigoProducto,
@@ -38,7 +41,10 @@ public sealed record GuardarProductoRequestDto(
     decimal StockInicial = 0m,
     decimal StockMinimo = 0m,
     bool Activo = true,
-    int? UsuarioId = null);
+    int? UsuarioId = null,
+    string? ImagenRuta = null,
+    string ColorTarjetaHex = "#F8FAFC",
+    bool PermiteVentaPorMonto = false);
 
 public sealed record AjustarStockRequestDto(
     int SucursalId,

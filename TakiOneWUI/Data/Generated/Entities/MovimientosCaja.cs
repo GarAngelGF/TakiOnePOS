@@ -6,7 +6,9 @@ public partial class MovimientosCaja
 
     public Guid SyncId { get; set; }
 
-    public long SesionCajaId { get; set; }
+    public int CajaId { get; set; }
+
+    public long? CorteCajaId { get; set; }
 
     public int UsuarioId { get; set; }
 
@@ -34,13 +36,15 @@ public partial class MovimientosCaja
 
     public virtual Usuarios? AutorizadoPorUsuario { get; set; }
 
+    public virtual Cajas Caja { get; set; } = null!;
+
     public virtual CategoriasMovimientoCaja? CategoriaMovimiento { get; set; }
+
+    public virtual CortesCaja? CorteCaja { get; set; }
 
     public virtual GastosRecurrentes? GastoRecurrente { get; set; }
 
     public virtual NaturalezasMovimientoCaja NaturalezaCodigoNavigation { get; set; } = null!;
-
-    public virtual SesionesCaja SesionCaja { get; set; } = null!;
 
     public virtual Usuarios Usuario { get; set; } = null!;
 }

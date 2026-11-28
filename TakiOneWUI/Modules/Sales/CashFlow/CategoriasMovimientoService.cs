@@ -67,6 +67,7 @@ public sealed class CategoriasMovimientoService
                 c.Nombre,
                 c.Descripcion,
                 c.RequiereAutorizacionAdmin,
+                c.RequiereConcepto,
                 c.Activo))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -136,6 +137,7 @@ public sealed class CategoriasMovimientoService
         entity.Nombre = nombre;
         entity.Descripcion = string.IsNullOrWhiteSpace(request.Descripcion) ? null : request.Descripcion.Trim();
         entity.RequiereAutorizacionAdmin = request.RequiereAutorizacionAdmin;
+        entity.RequiereConcepto = request.RequiereConcepto;
         entity.Activo = request.Activo;
 
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -151,6 +153,7 @@ public sealed class CategoriasMovimientoService
             entity.Nombre,
             entity.Descripcion,
             entity.RequiereAutorizacionAdmin,
+            entity.RequiereConcepto,
             entity.Activo));
     }
 

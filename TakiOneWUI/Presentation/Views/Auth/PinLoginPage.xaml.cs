@@ -15,6 +15,7 @@ public sealed partial class PinLoginPage : Page
     private readonly PinLoginViewModel _vm;
     private readonly INavigationService _navigation;
     private UsuarioTarjetaDto? _tarjeta;
+    private bool _autenticando;
 
     public PinLoginPage()
     {
@@ -28,9 +29,10 @@ public sealed partial class PinLoginPage : Page
         base.OnNavigatedTo(e);
         _tarjeta = e.Parameter as UsuarioTarjetaDto;
         SelectedUserText.Text = _tarjeta is not null
-            ? $"Usuario: {_tarjeta.NombreMostrar} ({_tarjeta.RolCodigo})"
+            ? $"{_tarjeta.NombreMostrar} · {_tarjeta.RolCodigo}"
             : "Ningún usuario seleccionado";
         PinBox.Password = string.Empty;
+        PinBox.Focus(FocusState.Programmatic);
     }
 
     private void OnPadDigitPressed(object? sender, string digit)
@@ -48,6 +50,9 @@ public sealed partial class PinLoginPage : Page
     private void OnPadClear(object? sender, EventArgs e) =>
         PinBox.Password = string.Empty;
 
+    private async void OnPadEnter(object? sender, EventArgs e) =>
+        await AutenticarAsync();
+
     private void OnVolverClick(object sender, RoutedEventArgs e) =>
         _navigation.Navigate<UserSelectorPage>();
 
@@ -57,11 +62,11 @@ public sealed partial class PinLoginPage : Page
             await AutenticarAsync();
     }
 
-    private async void OnEntrarClick(object sender, RoutedEventArgs e) =>
-        await AutenticarAsync();
-
     private async Task AutenticarAsync()
     {
+        if (_autenticando)
+            return;
+
         StatusBar.IsOpen = false;
         if (_tarjeta is null)
         {
@@ -69,7 +74,8 @@ public sealed partial class PinLoginPage : Page
             return;
         }
 
-        EntrarBtn.IsEnabled = false;
+        _autenticando = true;
+        PinNumPad.IsEnabled = false;
         try
         {
             var res = await _vm.LoginConPinAsync(_tarjeta.UsuarioId, PinBox.Password);
@@ -83,12 +89,14 @@ public sealed partial class PinLoginPage : Page
                 return;
             }
 
+            // Flujo directo al Punto de Venta (sin modal intermedio de apertura de sesión)
             _navigation.Navigate<PosMainPage>();
             _navigation.ClearBackStack();
         }
         finally
         {
-            EntrarBtn.IsEnabled = true;
+            PinNumPad.IsEnabled = true;
+            _autenticando = false;
         }
     }
 }

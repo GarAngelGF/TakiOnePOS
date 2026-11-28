@@ -16,6 +16,8 @@ public partial class CategoriasMovimientoCaja
 
     public bool RequiereAutorizacionAdmin { get; set; }
 
+    public bool RequiereConcepto { get; set; }
+
     public bool Activo { get; set; }
 
     public DateTime FechaCreacionUtc { get; set; }

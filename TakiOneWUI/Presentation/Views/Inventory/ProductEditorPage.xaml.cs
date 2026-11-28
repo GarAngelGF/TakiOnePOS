@@ -43,6 +43,9 @@ public sealed partial class ProductEditorPage : Page
             PrecioVentaBox.Text = prod.PrecioVenta.ToString("0.00");
             StockInicialBox.Text = prod.StockActual.ToString("0.###");
             StockMinimoBox.Text = prod.StockMinimo.ToString("0.###");
+            PermiteMontoLibreCheck.IsChecked = prod.PermiteVentaPorMonto;
+            ColorHexBox.Text = prod.ColorTarjetaHex;
+            ImagenRutaBox.Text = prod.ImagenRuta ?? string.Empty;
         }
     }
 
@@ -103,7 +106,10 @@ public sealed partial class ProductEditorPage : Page
             costo,
             precio,
             stockIni,
-            stockMin);
+            stockMin,
+            ImagenRutaBox.Text,
+            ColorHexBox.Text,
+            PermiteMontoLibreCheck.IsChecked == true);
 
         if (res.IsFailure)
         {

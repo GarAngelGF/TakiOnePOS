@@ -24,13 +24,33 @@ public partial class Cajas
 
     public bool ImprimirTicketAutomatico { get; set; }
 
+    public string TecladoVirtualModo { get; set; } = "COMPLETO";
+
+    public bool MostrarPadNumericoPos { get; set; } = true;
+
+    public bool MostrarCuadriculaRapidaPos { get; set; } = true;
+
+    public byte ColumnasCuadriculaPos { get; set; } = 4;
+
     public bool Activo { get; set; }
+
+    public virtual ICollection<AbonosPedidoCliente> AbonosPedidoCliente { get; set; } = new List<AbonosPedidoCliente>();
+
+    public virtual ICollection<AperturasCajon> AperturasCajon { get; set; } = new List<AperturasCajon>();
 
     public virtual ICollection<CajasPosMp> CajasPosMp { get; set; } = new List<CajasPosMp>();
 
-    public virtual ICollection<SesionesCaja> SesionesCaja { get; set; } = new List<SesionesCaja>();
+    public virtual ICollection<Compras> Compras { get; set; } = new List<Compras>();
+
+    public virtual ICollection<CortesCaja> CortesCaja { get; set; } = new List<CortesCaja>();
+
+    public virtual ICollection<Devoluciones> Devoluciones { get; set; } = new List<Devoluciones>();
+
+    public virtual ICollection<MovimientosCaja> MovimientosCaja { get; set; } = new List<MovimientosCaja>();
 
     public virtual Sucursales Sucursal { get; set; } = null!;
 
     public virtual ICollection<TerminalesPoint> TerminalesPoint { get; set; } = new List<TerminalesPoint>();
+
+    public virtual ICollection<Ventas> Ventas { get; set; } = new List<Ventas>();
 }

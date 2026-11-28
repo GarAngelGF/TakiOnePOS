@@ -52,7 +52,10 @@ public sealed class ProductEditorViewModel : ViewModelBase
         decimal costo,
         decimal precioVenta,
         decimal stockInicial,
-        decimal stockMinimo) =>
+        decimal stockMinimo,
+        string? imagenRuta = null,
+        string colorTarjetaHex = "#F8FAFC",
+        bool permiteVentaPorMonto = false) =>
         _productoService.GuardarAsync(new GuardarProductoRequestDto(
             string.IsNullOrWhiteSpace(codigo) ? null : codigo.Trim(),
             _session.NegocioId ?? 0,
@@ -69,5 +72,8 @@ public sealed class ProductEditorViewModel : ViewModelBase
             StockInicial: stockInicial,
             StockMinimo: stockMinimo,
             Activo: true,
-            UsuarioId: _session.UsuarioId));
+            UsuarioId: _session.UsuarioId,
+            ImagenRuta: imagenRuta,
+            ColorTarjetaHex: colorTarjetaHex,
+            PermiteVentaPorMonto: permiteVentaPorMonto));
 }

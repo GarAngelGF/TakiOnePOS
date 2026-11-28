@@ -72,4 +72,28 @@ public sealed class DialogService : IDialogService
         var result = await dialog.ShowAsync();
         return result == ContentDialogResult.Primary ? pinBox.Password : null;
     }
+
+    public async Task<string?> PromptTextAsync(string title, string prompt, string defaultValue = "")
+    {
+        if (_xamlRoot is null)
+            return null;
+
+        var inputBox = new TextBox { Text = defaultValue, MinHeight = 48 };
+        var panel = new StackPanel { Spacing = 8 };
+        panel.Children.Add(new TextBlock { Text = prompt, TextWrapping = TextWrapping.Wrap });
+        panel.Children.Add(inputBox);
+
+        var dialog = new ContentDialog
+        {
+            Title = title,
+            Content = panel,
+            PrimaryButtonText = "Aceptar",
+            CloseButtonText = "Cancelar",
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = _xamlRoot
+        };
+
+        var result = await dialog.ShowAsync();
+        return result == ContentDialogResult.Primary ? inputBox.Text : null;
+    }
 }

@@ -10,15 +10,20 @@ public interface ISessionContext
     string? NombreSucursal { get; }
     int? CajaId { get; }
     string? NombreCaja { get; }
-    long? SesionCajaId { get; }
     int? UsuarioId { get; }
     string? NombreUsuario { get; }
     string? RolCodigo { get; }
     bool EsAdministradorPrincipal { get; }
 
+    string TecladoVirtualModo { get; }
+    bool MostrarPadNumericoPos { get; }
+    bool MostrarCuadriculaRapidaPos { get; }
+    byte ColumnasCuadriculaPos { get; }
+
     bool EstaAutenticado { get; }
     bool EsAdministrador { get; }
-    bool TieneSesionCajaAbierta { get; }
+    bool DebeMostrarNumPadPos { get; }
+    bool DebeMostrarTecladoQwerty { get; }
 
     event EventHandler? SessionChanged;
 
@@ -30,13 +35,17 @@ public interface ISessionContext
         int cajaId,
         string nombreCaja);
 
+    void SetTouchLayoutConfig(
+        string tecladoVirtualModo,
+        bool mostrarPadNumericoPos,
+        bool mostrarCuadriculaRapidaPos,
+        byte columnasCuadriculaPos);
+
     void SetUsuario(
         int usuarioId,
         string nombreUsuario,
         string rolCodigo,
         bool esAdministradorPrincipal);
-
-    void SetSesionCaja(long? sesionCajaId);
 
     void ClearUsuario();
 
@@ -53,15 +62,25 @@ public sealed class SessionContext : ISessionContext
     public string? NombreSucursal { get; private set; }
     public int? CajaId { get; private set; }
     public string? NombreCaja { get; private set; }
-    public long? SesionCajaId { get; private set; }
     public int? UsuarioId { get; private set; }
     public string? NombreUsuario { get; private set; }
     public string? RolCodigo { get; private set; }
     public bool EsAdministradorPrincipal { get; private set; }
 
+    public string TecladoVirtualModo { get; private set; } = EstadosConstants.TecladoVirtual.Completo;
+    public bool MostrarPadNumericoPos { get; private set; } = true;
+    public bool MostrarCuadriculaRapidaPos { get; private set; } = true;
+    public byte ColumnasCuadriculaPos { get; private set; } = 4;
+
     public bool EstaAutenticado => UsuarioId.HasValue && !string.IsNullOrWhiteSpace(RolCodigo);
     public bool EsAdministrador => string.Equals(RolCodigo, RolesConstants.Admin, StringComparison.OrdinalIgnoreCase);
-    public bool TieneSesionCajaAbierta => SesionCajaId.HasValue;
+
+    public bool DebeMostrarNumPadPos =>
+        MostrarPadNumericoPos &&
+        !string.Equals(TecladoVirtualModo, EstadosConstants.TecladoVirtual.Desactivado, StringComparison.OrdinalIgnoreCase);
+
+    public bool DebeMostrarTecladoQwerty =>
+        string.Equals(TecladoVirtualModo, EstadosConstants.TecladoVirtual.Completo, StringComparison.OrdinalIgnoreCase);
 
     public event EventHandler? SessionChanged;
 
@@ -86,6 +105,32 @@ public sealed class SessionContext : ISessionContext
         SessionChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    public void SetTouchLayoutConfig(
+        string tecladoVirtualModo,
+        bool mostrarPadNumericoPos,
+        bool mostrarCuadriculaRapidaPos,
+        byte columnasCuadriculaPos)
+    {
+        var normalized = tecladoVirtualModo?.Trim().ToUpperInvariant() switch
+        {
+            EstadosConstants.TecladoVirtual.SoloNumerico => EstadosConstants.TecladoVirtual.SoloNumerico,
+            EstadosConstants.TecladoVirtual.Desactivado => EstadosConstants.TecladoVirtual.Desactivado,
+            _ => EstadosConstants.TecladoVirtual.Completo
+        };
+
+        var cols = (byte)Math.Clamp(columnasCuadriculaPos, (byte)3, (byte)10);
+
+        lock (_lock)
+        {
+            TecladoVirtualModo = normalized;
+            MostrarPadNumericoPos = mostrarPadNumericoPos;
+            MostrarCuadriculaRapidaPos = mostrarCuadriculaRapidaPos;
+            ColumnasCuadriculaPos = cols;
+        }
+
+        SessionChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     public void SetUsuario(
         int usuarioId,
         string nombreUsuario,
@@ -98,16 +143,6 @@ public sealed class SessionContext : ISessionContext
             NombreUsuario = nombreUsuario;
             RolCodigo = rolCodigo;
             EsAdministradorPrincipal = esAdministradorPrincipal;
-        }
-
-        SessionChanged?.Invoke(this, EventArgs.Empty);
-    }
-
-    public void SetSesionCaja(long? sesionCajaId)
-    {
-        lock (_lock)
-        {
-            SesionCajaId = sesionCajaId;
         }
 
         SessionChanged?.Invoke(this, EventArgs.Empty);
@@ -136,11 +171,14 @@ public sealed class SessionContext : ISessionContext
             NombreSucursal = null;
             CajaId = null;
             NombreCaja = null;
-            SesionCajaId = null;
             UsuarioId = null;
             NombreUsuario = null;
             RolCodigo = null;
             EsAdministradorPrincipal = false;
+            TecladoVirtualModo = EstadosConstants.TecladoVirtual.Completo;
+            MostrarPadNumericoPos = true;
+            MostrarCuadriculaRapidaPos = true;
+            ColumnasCuadriculaPos = 4;
         }
 
         SessionChanged?.Invoke(this, EventArgs.Empty);

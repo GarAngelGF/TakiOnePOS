@@ -19,8 +19,23 @@ public sealed class CashCategoriesViewModel : ViewModelBase
     public Task<Result<IReadOnlyList<CategoriaMovimientoDto>>> ListarTodasAsync() =>
         _service.ListarAsync(_session.NegocioId ?? 0, null, incluirInactivas: true);
 
-    public Task<Result<CategoriaMovimientoDto>> GuardarAsync(int? id, string naturaleza, string nombre, string? desc, bool soloAdmin, bool activa) =>
-        _service.GuardarAsync(new GuardarCategoriaMovimientoRequestDto(id, _session.NegocioId ?? 0, naturaleza, nombre, desc, soloAdmin, activa));
+    public Task<Result<CategoriaMovimientoDto>> GuardarAsync(
+        int? id,
+        string naturaleza,
+        string nombre,
+        string? desc,
+        bool soloAdmin,
+        bool requiereConcepto,
+        bool activa) =>
+        _service.GuardarAsync(new GuardarCategoriaMovimientoRequestDto(
+            id,
+            _session.NegocioId ?? 0,
+            naturaleza,
+            nombre,
+            desc,
+            soloAdmin,
+            requiereConcepto,
+            activa));
 
     public Task<Result> DesactivarAsync(int categoriaId) =>
         _service.DesactivarAsync(_session.NegocioId ?? 0, categoriaId);

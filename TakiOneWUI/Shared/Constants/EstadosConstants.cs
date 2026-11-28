@@ -2,10 +2,18 @@ namespace TakiOneWUI.Shared.Constants;
 
 public static class EstadosConstants
 {
-    public static class SesionCaja
+    public static class TecladoVirtual
     {
-        public const string Abierta = "ABIERTA";
-        public const string Cerrada = "CERRADA";
+        public const string Completo = "COMPLETO";
+        public const string SoloNumerico = "SOLO_NUMERICO";
+        public const string Desactivado = "DESACTIVADO";
+    }
+
+    public static class TipoAccesoRapido
+    {
+        public const string Producto = "PRODUCTO";
+        public const string Departamento = "DEPARTAMENTO";
+        public const string VentaRapida = "VENTA_RAPIDA";
     }
 
     public static class Venta

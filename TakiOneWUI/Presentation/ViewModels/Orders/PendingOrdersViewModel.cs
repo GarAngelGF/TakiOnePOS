@@ -23,7 +23,6 @@ public sealed class PendingOrdersViewModel : ViewModelBase
         _pedidoService.RegistrarAbonoOLiquidacionAsync(new RegistrarAbonoPedidoRequestDto(
             pedidoId,
             _session.CajaId ?? 0,
-            _session.SesionCajaId ?? 0,
             _session.UsuarioId ?? 0,
             metodo,
             monto,
@@ -33,7 +32,6 @@ public sealed class PendingOrdersViewModel : ViewModelBase
         _pedidoService.EntregarPedidoAsync(new EntregarPedidoRequestDto(
             pedidoId,
             _session.CajaId ?? 0,
-            _session.SesionCajaId ?? 0,
             _session.UsuarioId ?? 0,
             metodoSaldo,
             metodoSaldo == "EFECTIVO" ? efectivo : null));
@@ -42,7 +40,7 @@ public sealed class PendingOrdersViewModel : ViewModelBase
         _pedidoService.CancelarPedidoAsync(new CancelarPedidoRequestDto(
             pedidoId,
             _session.UsuarioId ?? 0,
-            _session.SesionCajaId,
+            _session.CajaId,
             reembolsarEfectivo,
             motivo));
 }

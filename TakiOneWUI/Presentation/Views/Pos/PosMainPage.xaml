@@ -3,96 +3,566 @@
     x:Class="TakiOneWUI.Presentation.Views.Pos.PosMainPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:TakiOneWUI.Presentation.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="{StaticResource SurfaceCanvasBrush}"
     mc:Ignorable="d">
 
-    <Grid ColumnSpacing="16" RowSpacing="8">
+    <Grid x:Name="PageRoot" Padding="12" RowSpacing="8">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="420" />
-        </Grid.ColumnDefinitions>
 
-        <TextBlock Grid.ColumnSpan="2" Text="POS — Ventas Mostrador" FontSize="22" FontWeight="SemiBold" />
-        <InfoBar x:Name="StatusBar" Grid.Row="1" Grid.ColumnSpan="2" IsOpen="False" />
+        <InfoBar x:Name="StatusBar" Grid.Row="0" IsOpen="False" />
 
-        <!-- Izquierda: Catálogo / Búsqueda -->
-        <Grid Grid.Row="2" Grid.Column="0" RowSpacing="8">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
+        <!-- Layout principal de 3 zonas fijas con reflow automático cuando NumPad está oculto -->
+        <Grid x:Name="MainPosGrid" Grid.Row="1" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition x:Name="RightPanelColumn" Width="340" />
+            </Grid.ColumnDefinitions>
 
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <TextBox x:Name="SearchBox" PlaceholderText="Buscar por código o nombre..." Width="280" />
-                <Button Content="Buscar" Click="OnSearchClick" />
-                <Button Content="Todos" Click="OnLoadAllClick" />
-            </StackPanel>
+            <!-- COLUMNA IZQUIERDA (Zona 1: Accesos Rápidos/Catálogo Visual + Zona 2: Ticket en Vivo) -->
+            <Grid Grid.Column="0" RowSpacing="10">
+                <Grid.RowDefinitions>
+                    <RowDefinition x:Name="QuickZoneRow" Height="1.15*" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
-                <TextBox x:Name="CantidadBox" Header="Cantidad a agregar" Text="1" Width="130" />
-                <TextBox x:Name="DescItemBox" Header="Desc. rápido ítem ($)" Text="0" Width="150" />
-                <Button Content="Agregar seleccionado al carrito" Click="OnAddSelectedProductClick" VerticalAlignment="Bottom" />
-            </StackPanel>
+                <!-- ZONA 1 (SUPERIOR IZQUIERDA): Cuadrícula de Accesos Rápidos o Catálogo Visual con A-Z -->
+                <Border x:Name="QuickZoneBorder" Grid.Row="0" Style="{StaticResource TouchCardBorderStyle}" Padding="12">
+                    <Grid RowSpacing="8">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
 
-            <ListView x:Name="ProductsList" Grid.Row="2" SelectionMode="Single">
-                <ListView.ItemTemplate>
-                    <DataTemplate>
-                        <StackPanel Padding="4" Spacing="2">
-                            <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" />
-                            <StackPanel Orientation="Horizontal" Spacing="12">
-                                <TextBlock Text="{Binding CodigoProducto}" FontSize="12" />
-                                <TextBlock Text="{Binding PrecioVenta}" FontSize="12" />
-                                <TextBlock Text="Disp:" FontSize="12" />
-                                <TextBlock Text="{Binding StockDisponible}" FontSize="12" />
-                            </StackPanel>
-                        </StackPanel>
-                    </DataTemplate>
-                </ListView.ItemTemplate>
-            </ListView>
+                        <!-- Encabezado de Zona Rápida / Catálogo -->
+                        <Grid Grid.Row="0" ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <Button
+                                x:Name="BackToQuickGridBtn"
+                                Grid.Column="0"
+                                Content="← Accesos Rápidos"
+                                Style="{StaticResource TouchButtonStyle}"
+                                MinHeight="48"
+                                Visibility="Collapsed"
+                                Click="OnBackToQuickGridClick" />
+
+                            <TextBlock
+                                x:Name="CatalogHeaderText"
+                                Grid.Column="1"
+                                Text="Accesos Rápidos"
+                                Style="{StaticResource SectionTitleTextStyle}"
+                                VerticalAlignment="Center" />
+
+                            <TextBox
+                                x:Name="SearchBox"
+                                Grid.Column="2"
+                                Width="240"
+                                MinHeight="48"
+                                PlaceholderText="Buscar producto o código..."
+                                VerticalContentAlignment="Center"
+                                TextChanged="OnSearchTextChanged"
+                                KeyDown="OnSearchBoxKeyDown" />
+
+                            <Button
+                                Grid.Column="3"
+                                Content="Catálogo"
+                                Style="{StaticResource TouchButtonStyle}"
+                                MinHeight="48"
+                                Click="OnOpenAllCatalogClick" />
+                        </Grid>
+
+                        <!-- Vista A: Cuadrícula Configurable de Accesos Rápidos -->
+                        <ScrollViewer
+                            x:Name="QuickAccessScroll"
+                            Grid.Row="1"
+                            VerticalScrollBarVisibility="Auto">
+                            <Grid x:Name="QuickAccessGrid" RowSpacing="8" ColumnSpacing="8" />
+                        </ScrollViewer>
+
+                        <!-- Vista B: Catálogo Visual de Productos con Barra Alfabética A-Z -->
+                        <Grid x:Name="VisualCatalogPanel" Grid.Row="1" Visibility="Collapsed" ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="48" />
+                            </Grid.ColumnDefinitions>
+
+                            <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto">
+                                <Grid x:Name="CatalogProductsGrid" RowSpacing="8" ColumnSpacing="8" />
+                            </ScrollViewer>
+
+                            <!-- Barra lateral alfabética A-Z -->
+                            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Hidden">
+                                <StackPanel x:Name="AlphaFilterStrip" Spacing="3" />
+                            </ScrollViewer>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- ZONA 2 (INFERIOR IZQUIERDA): Ticket en Vivo estilo tarjetas + Menú + Total Gigante -->
+                <Border Grid.Row="1" Style="{StaticResource TouchCardBorderStyle}" Padding="12">
+                    <Grid RowSpacing="8">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="TicketHeaderText" Text="Ticket actual (0 artículos)" Style="{StaticResource SectionTitleTextStyle}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="PromoBadgeText" Grid.Column="1" Foreground="{StaticResource SuccessBrush}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </Grid>
+
+                        <!-- Lista limpia tipo tarjeta (sin formato tabla de Excel) -->
+                        <ListView
+                            x:Name="CartList"
+                            Grid.Row="1"
+                            SelectionMode="Single">
+                            <ListView.ItemContainerStyle>
+                                <Style TargetType="ListViewItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                    <Setter Property="Padding" Value="0,3" />
+                                </Style>
+                            </ListView.ItemContainerStyle>
+                            <ListView.ItemTemplate>
+                                <DataTemplate>
+                                    <Border
+                                        Background="{StaticResource SurfaceCanvasBrush}"
+                                        BorderBrush="{StaticResource BorderSubtleBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="10,8">
+                                        <Grid ColumnSpacing="8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding NombreProducto}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding ResumenLinea}" Style="{StaticResource CaptionMutedTextStyle}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+
+                                            <Button
+                                                Grid.Column="1"
+                                                Content="−"
+                                                MinWidth="44"
+                                                MinHeight="44"
+                                                Tag="{Binding}"
+                                                AllowFocusOnInteraction="False"
+                                                Click="OnDecreaseLineQtyClick" />
+
+                                            <Button
+                                                Grid.Column="2"
+                                                Content="+"
+                                                MinWidth="44"
+                                                MinHeight="44"
+                                                Tag="{Binding}"
+                                                AllowFocusOnInteraction="False"
+                                                Click="OnIncreaseLineQtyClick" />
+
+                                            <Button
+                                                Grid.Column="3"
+                                                Content="✕"
+                                                MinWidth="44"
+                                                MinHeight="44"
+                                                Style="{StaticResource TouchDangerButtonStyle}"
+                                                Padding="0"
+                                                Tag="{Binding}"
+                                                AllowFocusOnInteraction="False"
+                                                Click="OnRemoveSingleLineClick" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+
+                        <!-- Pie del ticket: Usuario + Botón Menú + Total Gigante -->
+                        <Border
+                            Grid.Row="2"
+                            Background="{StaticResource SurfaceSubtleBrush}"
+                            BorderBrush="{StaticResource BorderSubtleBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="12,10">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <Button
+                                    Grid.Column="0"
+                                    Content="☰ Menú"
+                                    Style="{StaticResource TouchPrimaryButtonStyle}"
+                                    MinWidth="128"
+                                    MinHeight="54"
+                                    Click="OnOpenMenuHubClick" />
+
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock x:Name="ActiveUserText" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" />
+                                    <TextBlock x:Name="SubtotalsDetailText" Style="{StaticResource CaptionMutedTextStyle}" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <TextBlock Text="TOTAL" Style="{StaticResource CaptionMutedTextStyle}" HorizontalAlignment="Right" />
+                                    <TextBlock x:Name="GiantTotalText" Text="$0.00" Style="{StaticResource TotalGiantTextStyle}" Foreground="{StaticResource SuccessBrush}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- BARRA COMPACTA DE REFLOW (visible SOLO cuando NumPad derecho está oculto/desactivado) -->
+                <Border
+                    x:Name="CompactActionBar"
+                    Grid.Row="2"
+                    Visibility="Collapsed"
+                    Style="{StaticResource TouchCardBorderStyle}"
+                    Padding="10">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.6*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="1.8*" />
+                        </Grid.ColumnDefinitions>
+
+                        <TextBox
+                            x:Name="CompactBarcodeBox"
+                            Grid.Column="0"
+                            MinHeight="52"
+                            PlaceholderText="Código / Escáner + Enter"
+                            VerticalContentAlignment="Center"
+                            KeyDown="OnCodeInputKeyDown" />
+
+                        <Button Grid.Column="1" Content="Buscador" Style="{StaticResource TouchButtonStyle}" MinHeight="52" HorizontalAlignment="Stretch" Click="OnOpenAllCatalogClick" />
+                        <Button Grid.Column="2" Content="Descuento" Style="{StaticResource TouchButtonStyle}" MinHeight="52" HorizontalAlignment="Stretch" Click="OnQuickDiscountClick" />
+                        <Button Grid.Column="3" Content="Anticipo" Style="{StaticResource TouchWarningButtonStyle}" MinHeight="52" HorizontalAlignment="Stretch" Click="OnGoAdvanceOrderClick" />
+                        <Button Grid.Column="4" Content="Cancelar" Style="{StaticResource TouchDangerButtonStyle}" MinHeight="52" HorizontalAlignment="Stretch" Click="OnClearCartClick" />
+                        <Button Grid.Column="5" Content="COBRAR" Style="{StaticResource TouchCobrarButtonStyle}" MinHeight="52" HorizontalAlignment="Stretch" Click="OnOpenCheckoutClick" />
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- ZONA 3 (DERECHA): NumPad integrado + Acciones Principales (se colapsa a Width=0 al desactivarse) -->
+            <Border
+                x:Name="RightPanelBorder"
+                Grid.Column="1"
+                Style="{StaticResource TouchCardBorderStyle}"
+                Padding="12">
+                <Grid RowSpacing="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Captura rápida de código corto / código de barras / cantidad -->
+                    <StackPanel Grid.Row="0" Spacing="4">
+                        <TextBlock Text="Código corto / Escáner (Ej: 2+código)" Style="{StaticResource CaptionMutedTextStyle}" />
+                        <TextBox
+                            x:Name="CodeBufferBox"
+                            MinHeight="52"
+                            FontSize="22"
+                            FontWeight="SemiBold"
+                            PlaceholderText="Código o cantidad..."
+                            Tag="NoQwerty"
+                            VerticalContentAlignment="Center"
+                            KeyDown="OnCodeInputKeyDown" />
+                    </StackPanel>
+
+                    <!-- NumPad táctil integrado -->
+                    <controls:NumPadControl
+                        x:Name="PosNumPad"
+                        Grid.Row="1"
+                        ShowDecimalKey="True"
+                        ShowPlusKey="True"
+                        AcceptLabel="Agregar"
+                        KeyPressed="OnNumPadKeyPressed"
+                        BackspacePressed="OnNumPadBackspace"
+                        ClearPressed="OnNumPadClear"
+                        PlusPressed="OnNumPadPlus"
+                        EnterPressed="OnNumPadEnter" />
+
+                    <!-- Botón gigante COBRAR -->
+                    <Button
+                        x:Name="OpenCheckoutBtn"
+                        Grid.Row="2"
+                        Content="COBRAR"
+                        Style="{StaticResource TouchCobrarButtonStyle}"
+                        HorizontalAlignment="Stretch"
+                        Click="OnOpenCheckoutClick" />
+
+                    <!-- Acciones operativas táctiles -->
+                    <Grid Grid.Row="3" ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button
+                            Grid.Column="0"
+                            Content="Descuento"
+                            Style="{StaticResource TouchButtonStyle}"
+                            HorizontalAlignment="Stretch"
+                            Click="OnQuickDiscountClick" />
+                        <Button
+                            Grid.Column="1"
+                            Content="Anticipo"
+                            Style="{StaticResource TouchWarningButtonStyle}"
+                            HorizontalAlignment="Stretch"
+                            Click="OnGoAdvanceOrderClick" />
+                    </Grid>
+
+                    <Grid Grid.Row="4" ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button
+                            Grid.Column="0"
+                            Content="Buscar"
+                            Style="{StaticResource TouchButtonStyle}"
+                            HorizontalAlignment="Stretch"
+                            Click="OnOpenAllCatalogClick" />
+                        <Button
+                            Grid.Column="1"
+                            Content="Quitar"
+                            Style="{StaticResource TouchButtonStyle}"
+                            HorizontalAlignment="Stretch"
+                            Click="OnRemoveSelectedLineClick" />
+                        <Button
+                            Grid.Column="2"
+                            Content="Cancelar"
+                            Style="{StaticResource TouchDangerButtonStyle}"
+                            HorizontalAlignment="Stretch"
+                            Click="OnClearCartClick" />
+                    </Grid>
+                </Grid>
+            </Border>
         </Grid>
 
-        <!-- Derecha: Carrito y Cobro -->
-        <ScrollViewer Grid.Row="2" Grid.Column="1">
-            <StackPanel Spacing="10">
-                <TextBlock Text="Carrito Actual" FontSize="18" FontWeight="SemiBold" />
+        <!-- OVERLAY 1: PANTALLA DEDICADA DE COBRO -->
+        <Grid
+            x:Name="CheckoutOverlay"
+            Grid.Row="0"
+            Grid.RowSpan="2"
+            Visibility="Collapsed"
+            Background="#CC0F172A">
+            <Border
+                Style="{StaticResource TouchCardBorderStyle}"
+                MaxWidth="820"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Padding="24">
+                <Grid ColumnSpacing="20" RowSpacing="16">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.15*" />
+                        <ColumnDefinition x:Name="CheckoutNumPadCol" Width="320" />
+                    </Grid.ColumnDefinitions>
 
-                <ListView x:Name="CartList" Height="190" SelectionMode="Single">
-                    <ListView.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding ResumenLinea}" TextWrapping="Wrap" />
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
+                    <!-- Encabezado -->
+                    <Grid Grid.Row="0" Grid.ColumnSpan="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Cobrar Venta" Style="{StaticResource PageTitleTextStyle}" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Content="✕ Volver al Ticket" Style="{StaticResource TouchButtonStyle}" Click="OnCloseCheckoutClick" />
+                    </Grid>
 
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button Content="Quitar línea" Click="OnRemoveLineClick" />
-                    <Button Content="Limpiar carrito" Click="OnClearCartClick" />
-                    <Button Content="Evaluar promos" Click="OnEvalPromosClick" />
+                    <!-- Panel izquierdo: Totales gigantes + Método de Pago -->
+                    <StackPanel Grid.Row="1" Grid.Column="0" Spacing="14">
+                        <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="16">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="TOTAL A COBRAR" Style="{StaticResource CaptionMutedTextStyle}" />
+                                    <TextBlock x:Name="CheckoutTotalText" Text="$0.00" FontSize="28" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="RECIBIDO" Style="{StaticResource CaptionMutedTextStyle}" />
+                                    <TextBlock x:Name="CheckoutReceivedText" Text="$0.00" FontSize="28" FontWeight="Bold" Foreground="{StaticResource AccentPrimaryBrush}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock x:Name="CheckoutChangeLabel" Text="CAMBIO" Style="{StaticResource CaptionMutedTextStyle}" />
+                                    <TextBlock x:Name="CheckoutChangeText" Text="$0.00" FontSize="28" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- Botones grandes de método de pago -->
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Método de Pago" Style="{StaticResource CardTitleTextStyle}" />
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="PayMethodCashBtn" Grid.Column="0" Content="Efectivo" Style="{StaticResource TouchPrimaryButtonStyle}" HorizontalAlignment="Stretch" Click="OnSelectPaymentMethodClick" Tag="EFECTIVO" />
+                                <Button x:Name="PayMethodMpBtn" Grid.Column="1" Content="Mercado Pago Point" Style="{StaticResource TouchButtonStyle}" HorizontalAlignment="Stretch" Click="OnSelectPaymentMethodClick" Tag="TARJETA_MP" />
+                                <Button x:Name="PayMethodTransferBtn" Grid.Column="2" Content="Transferencia" Style="{StaticResource TouchButtonStyle}" HorizontalAlignment="Stretch" Click="OnSelectPaymentMethodClick" Tag="TRANSFERENCIA" />
+                            </Grid>
+                        </StackPanel>
+
+                        <!-- Panel Efectivo: denominaciones rápidas + captura -->
+                        <StackPanel x:Name="CheckoutCashPanel" Spacing="8">
+                            <TextBox
+                                x:Name="CheckoutCashInput"
+                                Header="Efectivo recibido ($)"
+                                FontSize="24"
+                                FontWeight="SemiBold"
+                                MinHeight="54"
+                                Tag="NoQwerty"
+                                TextChanged="OnCheckoutCashChanged" />
+                            <Grid ColumnSpacing="6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Button Grid.Column="0" Content="Exacto" Style="{StaticResource TouchButtonStyle}" HorizontalAlignment="Stretch" Click="OnQuickCashClick" Tag="EXACT" />
+                                <Button Grid.Column="1" Content="$50" Style="{StaticResource TouchButtonStyle}" HorizontalAlignment="Stretch" Click="OnQuickCashClick" Tag="50" />
+                                <Button Grid.Column="2" Content="$100" Style="{StaticResource TouchButtonStyle}" HorizontalAlignment="Stretch" Click="OnQuickCashClick" Tag="100" />
+                                <Button Grid.Column="3" Content="$200" Style="{StaticResource TouchButtonStyle}" HorizontalAlignment="Stretch" Click="OnQuickCashClick" Tag="200" />
+                                <Button Grid.Column="4" Content="$500" Style="{StaticResource TouchButtonStyle}" HorizontalAlignment="Stretch" Click="OnQuickCashClick" Tag="500" />
+                            </Grid>
+                        </StackPanel>
+
+                        <!-- Panel Tarjeta MP / Transferencia -->
+                        <StackPanel x:Name="CheckoutExternalRefPanel" Visibility="Collapsed" Spacing="6">
+                            <TextBox
+                                x:Name="CheckoutRefBox"
+                                Header="Folio / Referencia de terminal o transferencia (opcional)"
+                                MinHeight="48" />
+                            <TextBlock
+                                x:Name="CheckoutExternalHint"
+                                Text="Cobra en la terminal Mercado Pago Point o verifica la transferencia y confirma."
+                                Style="{StaticResource BodySecondaryTextStyle}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <InfoBar x:Name="CheckoutErrorBar" IsOpen="False" Severity="Error" />
+                    </StackPanel>
+
+                    <!-- Panel derecho del cobro: NumPad integrado -->
+                    <controls:NumPadControl
+                        x:Name="CheckoutNumPad"
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        ShowDecimalKey="True"
+                        ShowPlusKey="False"
+                        AcceptLabel="Confirmar"
+                        KeyPressed="OnCheckoutNumPadKey"
+                        BackspacePressed="OnCheckoutNumPadBackspace"
+                        ClearPressed="OnCheckoutNumPadClear"
+                        EnterPressed="OnConfirmCheckoutNumPadEnter" />
+
+                    <!-- Confirmar cobro -->
+                    <Button
+                        x:Name="ConfirmCheckoutBtn"
+                        Grid.Row="2"
+                        Grid.ColumnSpan="2"
+                        Content="CONFIRMAR COBRO"
+                        Style="{StaticResource TouchCobrarButtonStyle}"
+                        HorizontalAlignment="Stretch"
+                        Click="OnConfirmCheckoutClick" />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- OVERLAY 2: VENTA POR MONTO LIBRE / CANTIDAD FRACCIONARIA -->
+        <Grid
+            x:Name="AmountSaleOverlay"
+            Grid.Row="0"
+            Grid.RowSpan="2"
+            Visibility="Collapsed"
+            Background="#CC0F172A">
+            <Border
+                Style="{StaticResource TouchCardBorderStyle}"
+                Width="440"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Padding="20">
+                <StackPanel Spacing="12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock x:Name="AmountSaleTitle" Text="Venta por Monto Libre" Style="{StaticResource SectionTitleTextStyle}" />
+                            <TextBlock x:Name="AmountSaleSubtitle" Style="{StaticResource BodySecondaryTextStyle}" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="✕" Style="{StaticResource TouchButtonStyle}" Click="OnCloseAmountSaleClick" />
+                    </Grid>
+
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="AmountModePesosBtn" Grid.Column="0" Content="Por Monto ($)" Style="{StaticResource TouchPrimaryButtonStyle}" HorizontalAlignment="Stretch" Click="OnAmountModeClick" Tag="MONTO" />
+                        <Button x:Name="AmountModeQtyBtn" Grid.Column="1" Content="Por Cantidad" Style="{StaticResource TouchButtonStyle}" HorizontalAlignment="Stretch" Click="OnAmountModeClick" Tag="CANTIDAD" />
+                    </Grid>
+
+                    <TextBox
+                        x:Name="AmountSaleInputBox"
+                        Header="Ingresa monto en pesos ($)"
+                        FontSize="24"
+                        FontWeight="SemiBold"
+                        MinHeight="52"
+                        Tag="NoQwerty"
+                        TextChanged="OnAmountSaleInputChanged" />
+
+                    <TextBlock x:Name="AmountSalePreviewText" Style="{StaticResource CardTitleTextStyle}" Foreground="{StaticResource AccentPrimaryBrush}" />
+
+                    <controls:NumPadControl
+                        x:Name="AmountSaleNumPad"
+                        ShowDecimalKey="True"
+                        ShowPlusKey="False"
+                        AcceptLabel="Agregar"
+                        KeyPressed="OnAmountNumPadKey"
+                        BackspacePressed="OnAmountNumPadBackspace"
+                        ClearPressed="OnAmountNumPadClear"
+                        EnterPressed="OnAmountNumPadEnter" />
                 </StackPanel>
-
-                <TextBox x:Name="DescGlobalBox" Header="Descuento rápido global ($)" Text="0" TextChanged="OnTotalsInputChanged" />
-                <TextBlock x:Name="TotalsSummaryText" Text="Subtotal: $0.00 | Promos: $0.00 | Total: $0.00" FontWeight="SemiBold" TextWrapping="Wrap" />
-
-                <ComboBox x:Name="MetodoPagoBox" Header="Método de Pago" SelectedIndex="0" HorizontalAlignment="Stretch" SelectionChanged="OnMetodoChanged">
-                    <ComboBoxItem Content="EFECTIVO" />
-                    <ComboBoxItem Content="TARJETA_MP" />
-                    <ComboBoxItem Content="TRANSFERENCIA" />
-                </ComboBox>
-
-                <TextBox x:Name="EfectivoBox" Header="Efectivo entregado ($)" PlaceholderText="Ej. 500" />
-                <TextBox x:Name="ReferenciaBox" Header="Referencia externa (opcional)" Visibility="Collapsed" />
-
-                <Button x:Name="CobrarBtn" Content="Cobrar Venta Mostrador" Click="OnCobrarClick" MinHeight="48" HorizontalAlignment="Stretch" />
-                <Button Content="Pasar Carrito a Pedido con Anticipo / Contra Entrega" Click="OnGoAdvanceOrderClick" MinHeight="44" HorizontalAlignment="Stretch" />
-                <Button Content="Abrir / Ver Sesión de Caja" Click="OnGoCashSessionClick" HorizontalAlignment="Stretch" />
-            </StackPanel>
-        </ScrollViewer>
+            </Border>
+        </Grid>
     </Grid>
 </Page>

@@ -6,25 +6,43 @@
     xmlns:controls="using:TakiOneWUI.Presentation.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="{StaticResource SurfaceCanvasBrush}"
     mc:Ignorable="d">
 
-    <StackPanel Spacing="12" MaxWidth="360" HorizontalAlignment="Left">
-        <TextBlock Text="Acceso Táctil — Paso 2: Ingresa tu PIN" FontSize="22" FontWeight="SemiBold" />
-        <TextBlock x:Name="SelectedUserText" FontSize="16" />
+    <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24">
+        <Border Style="{StaticResource TouchCardBorderStyle}" Width="380" Padding="24">
+            <StackPanel Spacing="16">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Ingresa tu PIN" Style="{StaticResource PageTitleTextStyle}" />
+                    <TextBlock x:Name="SelectedUserText" Style="{StaticResource BodySecondaryTextStyle}" />
+                </StackPanel>
 
-        <InfoBar x:Name="StatusBar" IsOpen="False" />
+                <InfoBar x:Name="StatusBar" IsOpen="False" />
 
-        <PasswordBox x:Name="PinBox" Header="PIN (4-8 dígitos)" MaxLength="8" KeyDown="OnPinKeyDown" />
+                <PasswordBox
+                    x:Name="PinBox"
+                    Header="PIN (4-8 dígitos)"
+                    MaxLength="8"
+                    FontSize="22"
+                    Tag="NoQwerty"
+                    KeyDown="OnPinKeyDown" />
 
-        <controls:TouchPinPad
-            x:Name="PinPad"
-            DigitPressed="OnPadDigitPressed"
-            BackspacePressed="OnPadBackspace"
-            ClearPressed="OnPadClear" />
+                <controls:NumPadControl
+                    x:Name="PinNumPad"
+                    ShowDecimalKey="False"
+                    ShowPlusKey="False"
+                    AcceptLabel="Entrar"
+                    KeyPressed="OnPadDigitPressed"
+                    BackspacePressed="OnPadBackspace"
+                    ClearPressed="OnPadClear"
+                    EnterPressed="OnPadEnter" />
 
-        <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button x:Name="EntrarBtn" Content="Entrar" Click="OnEntrarClick" MinHeight="48" MinWidth="120" />
-            <Button Content="Cambiar Usuario" Click="OnVolverClick" MinHeight="48" />
-        </StackPanel>
-    </StackPanel>
+                <Button
+                    Content="← Cambiar Usuario"
+                    HorizontalAlignment="Stretch"
+                    Style="{StaticResource TouchButtonStyle}"
+                    Click="OnVolverClick" />
+            </StackPanel>
+        </Border>
+    </Grid>
 </Page>

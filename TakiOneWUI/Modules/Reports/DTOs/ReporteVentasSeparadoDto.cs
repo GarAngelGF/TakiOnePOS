@@ -17,6 +17,15 @@ public sealed record ResumenModalidadVentaDto(
     decimal TotalCostos,
     decimal GananciaBruta);
 
+public sealed record VentaPorProductoDto(
+    string CodigoProducto,
+    string ProductoNombre,
+    string DepartamentoNombre,
+    decimal CantidadVendida,
+    decimal IngresoTotal,
+    decimal CostoTotal,
+    decimal UtilidadBruta);
+
 /// <summary>
 /// Reporte de ventas con separación contable estricta entre Mostrador y Pedidos con Anticipo.
 /// </summary>

@@ -3,6 +3,7 @@ namespace TakiOneWUI.Modules.Sales.DTOs;
 public enum PeriodoHistorialPedidos
 {
     Dia,
+    Ayer,
     Semana,
     Mes,
     Ultimos3Meses,
@@ -13,7 +14,6 @@ public sealed record CrearPedidoClienteRequestDto(
     int NegocioId,
     int SucursalId,
     int CajaId,
-    long SesionCajaId,
     int UsuarioId,
     string ClienteNombreCompleto,
     string ClienteTelefono,
@@ -45,7 +45,6 @@ public sealed record PedidoClienteDto(
 public sealed record EntregarPedidoRequestDto(
     long PedidoClienteId,
     int CajaId,
-    long SesionCajaId,
     int UsuarioEntregaId,
     string? MetodoPagoSaldoRestante = null,
     decimal? MontoRecibidoEfectivo = null,
@@ -54,6 +53,6 @@ public sealed record EntregarPedidoRequestDto(
 public sealed record CancelarPedidoRequestDto(
     long PedidoClienteId,
     int UsuarioId,
-    long? SesionCajaId = null,
+    int? CajaId = null,
     bool ReembolsarAbonosEnEfectivo = false,
     string? Motivo = null);

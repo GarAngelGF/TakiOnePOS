@@ -79,24 +79,43 @@ public sealed class PasswordHasherAndSecurityTests
     }
 
     [Fact]
-    public void SessionContext_TracksTerminalUserAndCashSessionIndependently()
+    public void SessionContext_TracksTerminalUserAndTouchKeyboardReflowState()
     {
         var ctx = new SessionContext();
         Assert.False(ctx.EstaAutenticado);
 
         ctx.SetTerminalContext(1, "Ferreteria Taki", 10, "Matriz", 100, "Caja 1");
         ctx.SetUsuario(5, "Angel Admin", RolesConstants.Admin, esAdministradorPrincipal: true);
-        ctx.SetSesionCaja(999);
+        ctx.SetTouchLayoutConfig(EstadosConstants.TecladoVirtual.Completo, mostrarPadNumericoPos: true, mostrarCuadriculaRapidaPos: true, columnasCuadriculaPos: 5);
 
         Assert.True(ctx.EstaAutenticado);
         Assert.True(ctx.EsAdministrador);
-        Assert.True(ctx.TieneSesionCajaAbierta);
+        Assert.True(ctx.DebeMostrarNumPadPos);
+        Assert.True(ctx.DebeMostrarTecladoQwerty);
+        Assert.Equal(5, ctx.ColumnasCuadriculaPos);
 
-        // Al cerrar sesión de usuario, la caja y turno abierto permanecen ligados al equipo
+        // SOLO_NUMERICO desactiva QWERTY pero mantiene NumPad
+        ctx.SetTouchLayoutConfig(EstadosConstants.TecladoVirtual.SoloNumerico, mostrarPadNumericoPos: true, mostrarCuadriculaRapidaPos: true, columnasCuadriculaPos: 4);
+        Assert.True(ctx.DebeMostrarNumPadPos);
+        Assert.False(ctx.DebeMostrarTecladoQwerty);
+
+        // DESACTIVADO oculta NumPad y QWERTY para reflow al 100% con teclado físico
+        ctx.SetTouchLayoutConfig(EstadosConstants.TecladoVirtual.Desactivado, mostrarPadNumericoPos: true, mostrarCuadriculaRapidaPos: true, columnasCuadriculaPos: 4);
+        Assert.False(ctx.DebeMostrarNumPadPos);
+        Assert.False(ctx.DebeMostrarTecladoQwerty);
+
+        // MostrarPadNumericoPos=false colapsa el NumPad aun en modo COMPLETO
+        ctx.SetTouchLayoutConfig(EstadosConstants.TecladoVirtual.Completo, mostrarPadNumericoPos: false, mostrarCuadriculaRapidaPos: false, columnasCuadriculaPos: 20);
+        Assert.False(ctx.DebeMostrarNumPadPos);
+        Assert.True(ctx.DebeMostrarTecladoQwerty);
+        Assert.False(ctx.MostrarCuadriculaRapidaPos);
+        Assert.Equal(10, ctx.ColumnasCuadriculaPos); // Clamp 3..10
+
+        // Al cerrar sesión de usuario, la estación de caja y su configuración táctil permanecen ligadas al equipo
         ctx.ClearUsuario();
         Assert.False(ctx.EstaAutenticado);
         Assert.Equal(100, ctx.CajaId);
-        Assert.Equal(999, ctx.SesionCajaId);
+        Assert.Equal(EstadosConstants.TecladoVirtual.Completo, ctx.TecladoVirtualModo);
     }
 
     [Fact]

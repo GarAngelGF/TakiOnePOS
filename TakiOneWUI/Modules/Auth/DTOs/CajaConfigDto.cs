@@ -1,3 +1,5 @@
+using TakiOneWUI.Shared.Constants;
+
 namespace TakiOneWUI.Modules.Auth.DTOs;
 
 public sealed record CajaConfigDto(
@@ -11,7 +13,11 @@ public sealed record CajaConfigDto(
     short AnchoPapelMm,
     string ComandoAbrirCajonHex,
     bool ImprimirTicketAutomatico,
-    bool Activo);
+    bool Activo,
+    string TecladoVirtualModo = EstadosConstants.TecladoVirtual.Completo,
+    bool MostrarPadNumericoPos = true,
+    bool MostrarCuadriculaRapidaPos = true,
+    byte ColumnasCuadriculaPos = 4);
 
 public sealed record SucursalDto(
     int SucursalId,

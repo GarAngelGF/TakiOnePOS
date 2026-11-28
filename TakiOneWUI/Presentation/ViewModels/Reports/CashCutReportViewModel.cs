@@ -11,26 +11,38 @@ namespace TakiOneWUI.Presentation.ViewModels.Reports;
 public sealed class CashCutReportViewModel : ViewModelBase
 {
     private readonly ReporteCorteCajaService _corteService;
+    private readonly ReporteGastosService _gastosService;
     private readonly ReportDirectPrinter _directPrinter;
     private readonly CajaConfigService _cajaConfigService;
     private readonly ISessionContext _session;
 
     public CashCutReportViewModel(
         ReporteCorteCajaService corteService,
+        ReporteGastosService gastosService,
         ReportDirectPrinter directPrinter,
         CajaConfigService cajaConfigService,
         ISessionContext session)
     {
         _corteService = corteService;
+        _gastosService = gastosService;
         _directPrinter = directPrinter;
         _cajaConfigService = cajaConfigService;
         _session = session;
     }
 
-    public long? SesionActualId => _session.SesionCajaId;
+    public int CajaActualId => _session.CajaId ?? 0;
 
-    public Task<Result<ReporteCorteCajaDto>> GenerarAsync(long sesionCajaId) =>
-        _corteService.GenerarPorSesionAsync(sesionCajaId);
+    public Task<Result<IReadOnlyList<ResumenCorteHistorialDto>>> ListarCortesAsync(DateTime? desdeUtc, DateTime? hastaUtc) =>
+        _corteService.ListarCortesAsync(_session.SucursalId ?? 0, desdeUtc, hastaUtc);
+
+    public Task<Result<ReporteCorteCajaDto>> GenerarPorCorteAsync(long corteCajaId) =>
+        _corteService.GenerarPorCorteAsync(corteCajaId);
+
+    public Task<Result<ReporteCorteCajaDto>> GenerarPendienteActualAsync() =>
+        _corteService.GenerarPendienteCajaAsync(_session.CajaId ?? 0);
+
+    public Task<Result<ReporteGastosDto>> GenerarFlujoEfectivoAsync(DateTime desdeUtc, DateTime hastaUtc) =>
+        _gastosService.GenerarAsync(_session.SucursalId ?? 0, desdeUtc, hastaUtc);
 
     public async Task<Result> ImprimirSinCajonAsync(ReporteCorteCajaDto corte)
     {

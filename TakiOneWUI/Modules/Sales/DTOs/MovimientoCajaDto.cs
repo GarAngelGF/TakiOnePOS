@@ -2,7 +2,8 @@ namespace TakiOneWUI.Modules.Sales.DTOs;
 
 public sealed record MovimientoCajaDto(
     long MovimientoCajaId,
-    long SesionCajaId,
+    int CajaId,
+    long? CorteCajaId,
     int UsuarioId,
     string UsuarioNombre,
     int? AutorizadoPorUsuarioId,
@@ -21,12 +22,12 @@ public sealed record MovimientoCajaDto(
     DateTime FechaHoraUtc);
 
 public sealed record RegistrarMovimientoCajaManualRequestDto(
-    long SesionCajaId,
+    int CajaId,
     int UsuarioId,
     string NaturalezaCodigo,
     int CategoriaMovimientoId,
     decimal MontoAbsoluto,
-    string Concepto,
+    string? Concepto = null,
     int? GastoRecurrenteId = null,
     string? PinAutorizacionAdmin = null,
     bool AbrirCajon = true);

@@ -40,7 +40,7 @@ public static class DependencyInjection
 
         services.AddTransient<PosMainViewModel>();
         services.AddTransient<CheckoutAdvanceOrderViewModel>();
-        services.AddTransient<CashSessionViewModel>();
+        services.AddTransient<CashClosingViewModel>();
 
         services.AddTransient<PromotionsViewModel>();
         services.AddTransient<PromotionEditorViewModel>();

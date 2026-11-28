@@ -24,6 +24,8 @@ public partial class Sucursales
 
     public DateTime FechaActualizacionUtc { get; set; }
 
+    public virtual ICollection<AccesosRapidosPos> AccesosRapidosPos { get; set; } = new List<AccesosRapidosPos>();
+
     public virtual ICollection<AuditoriaEventos> AuditoriaEventos { get; set; } = new List<AuditoriaEventos>();
 
     public virtual ICollection<Cajas> Cajas { get; set; } = new List<Cajas>();

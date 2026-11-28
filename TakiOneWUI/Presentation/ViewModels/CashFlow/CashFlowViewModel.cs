@@ -26,22 +26,22 @@ public sealed class CashFlowViewModel : ViewModelBase
     public Task<Result<IReadOnlyList<CategoriaMovimientoDto>>> ListarCategoriasAsync(string? naturaleza = null) =>
         _categoriasService.ListarAsync(_session.NegocioId ?? 0, naturaleza, incluirInactivas: false);
 
-    public Task<Result<IReadOnlyList<MovimientoCajaDto>>> ListarMovimientosSesionAsync() =>
-        _session.SesionCajaId.HasValue
-            ? _flujoService.ListarPorSesionAsync(_session.SesionCajaId.Value)
+    public Task<Result<IReadOnlyList<MovimientoCajaDto>>> ListarMovimientosPendientesAsync() =>
+        _session.CajaId.HasValue
+            ? _flujoService.ListarPendientesPorCajaAsync(_session.CajaId.Value)
             : Task.FromResult(Result.Ok<IReadOnlyList<MovimientoCajaDto>>(Array.Empty<MovimientoCajaDto>()));
 
     public Task<Result<MovimientoCajaDto>> RegistrarAsync(
         CategoriaMovimientoDto categoria,
         decimal monto,
-        string concepto,
+        string? concepto,
         string? pinAdmin)
     {
-        if (!_session.TieneSesionCajaAbierta)
-            return Task.FromResult(Result.Fail<MovimientoCajaDto>(ErrorCodes.CashSessionClosed, "Abre un turno de caja primero."));
+        if (!_session.CajaId.HasValue || _session.CajaId.Value <= 0)
+            return Task.FromResult(Result.Fail<MovimientoCajaDto>(ErrorCodes.ValidationError, "No hay una estación de caja activa."));
 
         return _flujoService.RegistrarMovimientoManualAsync(new RegistrarMovimientoCajaManualRequestDto(
-            _session.SesionCajaId!.Value,
+            _session.CajaId.Value,
             _session.UsuarioId ?? 0,
             categoria.NaturalezaCodigo,
             categoria.CategoriaMovimientoId,

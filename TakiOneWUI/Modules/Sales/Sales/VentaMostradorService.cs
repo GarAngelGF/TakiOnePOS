@@ -4,8 +4,8 @@ using TakiOneWUI.Data.Generated.Entities;
 using TakiOneWUI.Modules.Inventory.Services;
 using TakiOneWUI.Modules.Promotions.DTOs;
 using TakiOneWUI.Modules.Promotions.Services;
+using TakiOneWUI.Modules.Sales.CashClosings;
 using TakiOneWUI.Modules.Sales.CashFlow;
-using TakiOneWUI.Modules.Sales.CashSessions;
 using TakiOneWUI.Modules.Sales.DTOs;
 using TakiOneWUI.Shared.Abstractions;
 using TakiOneWUI.Shared.Constants;
@@ -59,6 +59,13 @@ public sealed class VentaMostradorService
         return Result.Ok(cambio);
     }
 
+    public static decimal CalcularCantidadPorMonto(decimal montoDeseado, decimal precioUnitario)
+    {
+        if (montoDeseado <= 0m || precioUnitario <= 0m)
+            return 0m;
+        return Math.Round(montoDeseado / precioUnitario, 3, MidpointRounding.AwayFromZero);
+    }
+
     public async Task<Result<VentaMostradorDto>> RegistrarVentaAsync(
         RegistrarVentaMostradorRequestDto request,
         CancellationToken cancellationToken = default)
@@ -74,15 +81,13 @@ public sealed class VentaMostradorService
 
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
 
-        var sesion = await db.SesionesCaja
-            .FirstOrDefaultAsync(s => s.SesionCajaId == request.SesionCajaId && s.CajaId == request.CajaId, cancellationToken)
+        var cajaActiva = await db.Cajas
+            .AsNoTracking()
+            .AnyAsync(c => c.CajaId == request.CajaId && c.SucursalId == request.SucursalId && c.Activo, cancellationToken)
             .ConfigureAwait(false);
 
-        if (sesion is null)
-            return Result.Fail<VentaMostradorDto>(ErrorCodes.NotFound, "Sesión de caja no encontrada.");
-
-        if (!string.Equals(sesion.Estado, EstadosConstants.SesionCaja.Abierta, StringComparison.OrdinalIgnoreCase))
-            return Result.Fail<VentaMostradorDto>(ErrorCodes.CashSessionClosed, "Debes abrir una sesión de caja antes de cobrar.");
+        if (!cajaActiva)
+            return Result.Fail<VentaMostradorDto>(ErrorCodes.NotFound, "Estación de caja no encontrada o inactiva.");
 
         var codigos = request.Items.Select(i => i.CodigoProducto.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var productos = await db.Productos
@@ -207,7 +212,8 @@ public sealed class VentaMostradorService
             {
                 SyncId = Guid.NewGuid(),
                 SucursalId = request.SucursalId,
-                SesionCajaId = request.SesionCajaId,
+                CajaId = request.CajaId,
+                CorteCajaId = null,
                 UsuarioId = request.UsuarioId,
                 FolioVenta = folio,
                 SubtotalBruto = subtotalBruto,
@@ -292,7 +298,7 @@ public sealed class VentaMostradorService
             {
                 var asiento = await FlujoEfectivoService.RegistrarAsientoEnContextoAsync(
                     db,
-                    sesion,
+                    request.CajaId,
                     request.UsuarioId,
                     NaturalezasFlujoConstants.VentaEfectivo,
                     totalEfectivoCaja,
@@ -309,7 +315,7 @@ public sealed class VentaMostradorService
 
                 AperturaCajonService.AgregarRegistroEnContexto(
                     db,
-                    sesion.SesionCajaId,
+                    request.CajaId,
                     request.UsuarioId,
                     "VENTA_EFECTIVO",
                     "VENTA",
@@ -322,7 +328,7 @@ public sealed class VentaMostradorService
 
             var metodoPrincipal = pagosValidados[0].Metodo;
             await _eventBus.PublishAsync(
-                new VentaCompletadaEvent(venta.VentaId, venta.SucursalId, venta.SesionCajaId, folio, totalVenta, metodoPrincipal, ahora),
+                new VentaCompletadaEvent(venta.VentaId, venta.SucursalId, venta.CajaId, folio, totalVenta, metodoPrincipal, ahora),
                 cancellationToken).ConfigureAwait(false);
 
             foreach (var alerta in alertasStock)
@@ -332,7 +338,7 @@ public sealed class VentaMostradorService
                 venta.VentaId,
                 folio,
                 venta.SucursalId,
-                venta.SesionCajaId,
+                venta.CajaId,
                 subtotalBruto,
                 request.DescuentoRapidoGlobal,
                 descuentoPromos,

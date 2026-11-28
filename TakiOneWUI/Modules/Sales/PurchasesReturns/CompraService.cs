@@ -2,8 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using TakiOneWUI.Data.Generated.Context;
 using TakiOneWUI.Data.Generated.Entities;
 using TakiOneWUI.Modules.Inventory.Services;
+using TakiOneWUI.Modules.Sales.CashClosings;
 using TakiOneWUI.Modules.Sales.CashFlow;
-using TakiOneWUI.Modules.Sales.CashSessions;
 using TakiOneWUI.Modules.Sales.DTOs;
 using TakiOneWUI.Shared.Constants;
 using TakiOneWUI.Shared.Results;
@@ -29,8 +29,8 @@ public sealed class CompraService
         if (request.Items.Count == 0)
             return Result.Fail<CompraDto>(ErrorCodes.ValidationError, "La compra debe incluir al menos un producto.");
 
-        if (request.PagadaDesdeCaja && !request.SesionCajaId.HasValue)
-            return Result.Fail<CompraDto>(ErrorCodes.CashSessionClosed, "Se requiere una sesión de caja abierta para pagar la compra desde caja.");
+        if (request.PagadaDesdeCaja && !request.CajaId.HasValue)
+            return Result.Fail<CompraDto>(ErrorCodes.ValidationError, "Se requiere una estación de caja activa para pagar la compra desde caja.");
 
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
 
@@ -42,15 +42,16 @@ public sealed class CompraService
         if (proveedor is null)
             return Result.Fail<CompraDto>(ErrorCodes.NotFound, "Proveedor no encontrado o inactivo.");
 
-        SesionesCaja? sesion = null;
-        if (request.PagadaDesdeCaja && request.SesionCajaId.HasValue)
+        Cajas? caja = null;
+        if (request.PagadaDesdeCaja && request.CajaId.HasValue)
         {
-            sesion = await db.SesionesCaja
-                .FirstOrDefaultAsync(s => s.SesionCajaId == request.SesionCajaId.Value && s.Estado == EstadosConstants.SesionCaja.Abierta, cancellationToken)
+            caja = await db.Cajas
+                .AsNoTracking()
+                .FirstOrDefaultAsync(c => c.CajaId == request.CajaId.Value && c.Activo, cancellationToken)
                 .ConfigureAwait(false);
 
-            if (sesion is null)
-                return Result.Fail<CompraDto>(ErrorCodes.CashSessionClosed, "Sesión de caja no encontrada o cerrada.");
+            if (caja is null)
+                return Result.Fail<CompraDto>(ErrorCodes.NotFound, "Estación de caja no encontrada o inactiva.");
         }
 
         decimal totalCompra = 0m;
@@ -72,7 +73,8 @@ public sealed class CompraService
                 SucursalId = request.SucursalId,
                 ProveedorId = request.ProveedorId,
                 OrdenCompraId = request.OrdenCompraId,
-                SesionCajaId = request.PagadaDesdeCaja ? request.SesionCajaId : null,
+                CajaId = request.PagadaDesdeCaja ? request.CajaId : null,
+                CorteCajaId = null,
                 UsuarioId = request.UsuarioId,
                 FolioDocumento = string.IsNullOrWhiteSpace(request.FolioDocumento) ? null : request.FolioDocumento.Trim(),
                 TotalCompra = totalCompra,
@@ -131,11 +133,11 @@ public sealed class CompraService
                     orden.Estado = EstadosConstants.OrdenCompra.Recibida;
             }
 
-            if (request.PagadaDesdeCaja && sesion is not null && totalCompra > 0m)
+            if (request.PagadaDesdeCaja && caja is not null && totalCompra > 0m)
             {
                 var asiento = await FlujoEfectivoService.RegistrarAsientoEnContextoAsync(
                     db,
-                    sesion,
+                    caja.CajaId,
                     request.UsuarioId,
                     NaturalezasFlujoConstants.CompraProveedor,
                     totalCompra,
@@ -152,7 +154,7 @@ public sealed class CompraService
 
                 AperturaCajonService.AgregarRegistroEnContexto(
                     db,
-                    sesion.SesionCajaId,
+                    caja.CajaId,
                     request.UsuarioId,
                     "COMPRA_PROVEEDOR",
                     "COMPRA",
@@ -169,7 +171,7 @@ public sealed class CompraService
                 compra.ProveedorId,
                 proveedor.NombreComercial,
                 compra.OrdenCompraId,
-                compra.SesionCajaId,
+                compra.CajaId,
                 compra.FolioDocumento,
                 compra.TotalCompra,
                 compra.PagadaDesdeCaja,
@@ -211,7 +213,7 @@ public sealed class CompraService
                 c.ProveedorId,
                 c.Proveedor.NombreComercial,
                 c.OrdenCompraId,
-                c.SesionCajaId,
+                c.CajaId,
                 c.FolioDocumento,
                 c.TotalCompra,
                 c.PagadaDesdeCaja,

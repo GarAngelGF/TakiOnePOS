@@ -95,15 +95,21 @@ CREATE TABLE [core].[Cajas] (
     [ImpresoraModo]            VARCHAR(15)      NOT NULL CONSTRAINT [DF_Cajas_ModoImp] DEFAULT ('SPOOLER'),
     [ImpresoraPuertoOIp]       NVARCHAR(100)    NULL,
     [AnchoPapelMm]             SMALLINT         NOT NULL CONSTRAINT [DF_Cajas_AnchoPapel] DEFAULT (80),
-    [ComandoAbrirCajonHex]     VARCHAR(40)      NOT NULL CONSTRAINT [DF_Cajas_CajonHex] DEFAULT ('1B700019FA'),
-    [ImprimirTicketAutomatico] BIT              NOT NULL CONSTRAINT [DF_Cajas_AutoPrint] DEFAULT (1),
-    [Activo]                   BIT              NOT NULL CONSTRAINT [DF_Cajas_Activo] DEFAULT (1),
+    [ComandoAbrirCajonHex]      VARCHAR(40)      NOT NULL CONSTRAINT [DF_Cajas_CajonHex] DEFAULT ('1B700019FA'),
+    [ImprimirTicketAutomatico]  BIT              NOT NULL CONSTRAINT [DF_Cajas_AutoPrint] DEFAULT (1),
+    [TecladoVirtualModo]        VARCHAR(20)      NOT NULL CONSTRAINT [DF_Cajas_TecladoModo] DEFAULT ('COMPLETO'),
+    [MostrarPadNumericoPos]     BIT              NOT NULL CONSTRAINT [DF_Cajas_MostrarNumPad] DEFAULT (1),
+    [MostrarCuadriculaRapidaPos] BIT             NOT NULL CONSTRAINT [DF_Cajas_MostrarGrid] DEFAULT (1),
+    [ColumnasCuadriculaPos]     TINYINT          NOT NULL CONSTRAINT [DF_Cajas_ColsGrid] DEFAULT (4),
+    [Activo]                    BIT              NOT NULL CONSTRAINT [DF_Cajas_Activo] DEFAULT (1),
     CONSTRAINT [PK_Cajas] PRIMARY KEY CLUSTERED ([CajaId]),
     CONSTRAINT [FK_Cajas_Sucursales] FOREIGN KEY ([SucursalId]) REFERENCES [core].[Sucursales]([SucursalId]),
     CONSTRAINT [UQ_Cajas_SyncId] UNIQUE ([SyncId]),
     CONSTRAINT [UQ_Cajas_SucursalNombre] UNIQUE ([SucursalId], [NombreCaja]),
     CONSTRAINT [CK_Cajas_AnchoPapel] CHECK ([AnchoPapelMm] IN (58, 80)),
-    CONSTRAINT [CK_Cajas_ImpresoraModo] CHECK ([ImpresoraModo] IN ('SPOOLER', 'ESCPOS_USB', 'ESCPOS_SERIAL', 'ESCPOS_TCP'))
+    CONSTRAINT [CK_Cajas_ImpresoraModo] CHECK ([ImpresoraModo] IN ('SPOOLER', 'ESCPOS_USB', 'ESCPOS_SERIAL', 'ESCPOS_TCP')),
+    CONSTRAINT [CK_Cajas_TecladoVirtualModo] CHECK ([TecladoVirtualModo] IN ('COMPLETO', 'SOLO_NUMERICO', 'DESACTIVADO')),
+    CONSTRAINT [CK_Cajas_ColumnasCuadricula] CHECK ([ColumnasCuadriculaPos] BETWEEN 3 AND 10)
 );
 GO
 
@@ -176,17 +182,21 @@ GO
 
 -- 2.1 Departamentos
 CREATE TABLE [inv].[Departamentos] (
-    [DepartamentoId] INT              IDENTITY(1,1) NOT NULL,
-    [SyncId]         UNIQUEIDENTIFIER NOT NULL CONSTRAINT [DF_Departamentos_SyncId] DEFAULT (NEWSEQUENTIALID()),
-    [NegocioId]      INT              NOT NULL,
-    [Nombre]         NVARCHAR(80)     NOT NULL,
-    [Descripcion]    NVARCHAR(200)    NULL,
-    [Activo]         BIT              NOT NULL CONSTRAINT [DF_Departamentos_Activo] DEFAULT (1),
+    [DepartamentoId]  INT              IDENTITY(1,1) NOT NULL,
+    [SyncId]          UNIQUEIDENTIFIER NOT NULL CONSTRAINT [DF_Departamentos_SyncId] DEFAULT (NEWSEQUENTIALID()),
+    [NegocioId]       INT              NOT NULL,
+    [Nombre]          NVARCHAR(80)     NOT NULL,
+    [Descripcion]     NVARCHAR(200)    NULL,
+    [ImagenRuta]      NVARCHAR(300)    NULL,
+    [ColorTarjetaHex] CHAR(7)          NOT NULL CONSTRAINT [DF_Departamentos_Color] DEFAULT ('#EFF6FF'),
+    [OrdenVisual]     INT              NOT NULL CONSTRAINT [DF_Departamentos_Orden] DEFAULT (0),
+    [Activo]          BIT              NOT NULL CONSTRAINT [DF_Departamentos_Activo] DEFAULT (1),
     CONSTRAINT [PK_Departamentos] PRIMARY KEY CLUSTERED ([DepartamentoId]),
     CONSTRAINT [FK_Departamentos_Negocios] FOREIGN KEY ([NegocioId]) REFERENCES [core].[Negocios]([NegocioId]),
     CONSTRAINT [UQ_Departamentos_SyncId] UNIQUE ([SyncId]),
     CONSTRAINT [UQ_Departamentos_NegocioNombre] UNIQUE ([NegocioId], [Nombre]),
-    CONSTRAINT [CK_Departamentos_Nombre] CHECK (LEN(LTRIM(RTRIM([Nombre]))) >= 2)
+    CONSTRAINT [CK_Departamentos_Nombre] CHECK (LEN(LTRIM(RTRIM([Nombre]))) >= 2),
+    CONSTRAINT [CK_Departamentos_ColorHex] CHECK ([ColorTarjetaHex] LIKE '#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]')
 );
 GO
 
@@ -205,6 +215,9 @@ CREATE TABLE [inv].[Productos] (
     [UnidadMedida]          VARCHAR(15)      NOT NULL CONSTRAINT [DF_Productos_Unidad] DEFAULT ('PZA'),
     [CostoCompra]           DECIMAL(12,2)    NOT NULL CONSTRAINT [DF_Productos_Costo] DEFAULT (0.00),
     [PrecioVenta]           DECIMAL(12,2)    NOT NULL,
+    [ImagenRuta]            NVARCHAR(300)    NULL,
+    [ColorTarjetaHex]       CHAR(7)          NOT NULL CONSTRAINT [DF_Productos_Color] DEFAULT ('#F8FAFC'),
+    [PermiteVentaPorMonto]  BIT              NOT NULL CONSTRAINT [DF_Productos_VentaMonto] DEFAULT (0),
     [Activo]                BIT              NOT NULL CONSTRAINT [DF_Productos_Activo] DEFAULT (1),
     [FechaCreacionUtc]      DATETIME2(0)     NOT NULL CONSTRAINT [DF_Productos_Creado] DEFAULT (SYSUTCDATETIME()),
     [FechaActualizacionUtc] DATETIME2(0)     NOT NULL CONSTRAINT [DF_Productos_Actualizado] DEFAULT (SYSUTCDATETIME()),
@@ -216,7 +229,8 @@ CREATE TABLE [inv].[Productos] (
     CONSTRAINT [CK_Productos_TipoCodigo] CHECK ([TipoCodigoBarras] IN ('EAN13', 'CODE128', 'UPC', 'INTERNO')),
     CONSTRAINT [CK_Productos_Unidad] CHECK ([UnidadMedida] IN ('PZA', 'KG', 'LT', 'MT', 'CAJA', 'SRV')),
     CONSTRAINT [CK_Productos_Montos] CHECK ([CostoCompra] >= 0.00 AND [PrecioVenta] >= 0.00),
-    CONSTRAINT [CK_Productos_ServicioSinStock] CHECK ([EsServicio] = 0 OR [ControlaStock] = 0)
+    CONSTRAINT [CK_Productos_ServicioSinStock] CHECK ([EsServicio] = 0 OR [ControlaStock] = 0),
+    CONSTRAINT [CK_Productos_ColorHex] CHECK ([ColorTarjetaHex] LIKE '#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]')
 );
 GO
 
@@ -472,6 +486,7 @@ CREATE TABLE [pos].[CategoriasMovimientoCaja] (
     [Nombre]                    NVARCHAR(80)     NOT NULL,
     [Descripcion]               NVARCHAR(200)    NULL,
     [RequiereAutorizacionAdmin] BIT              NOT NULL CONSTRAINT [DF_CatMovCaja_Auth] DEFAULT (0),
+    [RequiereConcepto]          BIT              NOT NULL CONSTRAINT [DF_CatMovCaja_ReqConcepto] DEFAULT (0),
     [Activo]                    BIT              NOT NULL CONSTRAINT [DF_CatMovCaja_Activo] DEFAULT (1),
     [FechaCreacionUtc]          DATETIME2(0)     NOT NULL CONSTRAINT [DF_CatMovCaja_Creado] DEFAULT (SYSUTCDATETIME()),
     CONSTRAINT [PK_CategoriasMovimientoCaja] PRIMARY KEY CLUSTERED ([CategoriaMovimientoId]),
@@ -532,48 +547,84 @@ CREATE NONCLUSTERED INDEX [IX_GastosRecurrentes_SucursalProximo]
     WHERE [Activo] = 1;
 GO
 
--- 5.5 Sesiones de Caja (Turnos y Cortes de Caja)
-CREATE TABLE [pos].[SesionesCaja] (
-    [SesionCajaId]           BIGINT           IDENTITY(1,1) NOT NULL,
-    [SyncId]                 UNIQUEIDENTIFIER NOT NULL CONSTRAINT [DF_SesCaja_SyncId] DEFAULT (NEWSEQUENTIALID()),
-    [CajaId]                 INT              NOT NULL,
-    [UsuarioAperturaId]      INT              NOT NULL,
-    [UsuarioCierreId]        INT              NULL,
-    [FechaAperturaUtc]       DATETIME2(0)     NOT NULL CONSTRAINT [DF_SesCaja_FecAp] DEFAULT (SYSUTCDATETIME()),
-    [FechaCierreUtc]         DATETIME2(0)     NULL,
-    [FondoInicial]           DECIMAL(12,2)    NOT NULL,
-    [EfectivoEsperadoCierre] DECIMAL(12,2)    NULL,
-    [EfectivoContadoCierre]  DECIMAL(12,2)    NULL,
-    [DiferenciaCierre]       AS (CASE WHEN [EfectivoContadoCierre] IS NOT NULL AND [EfectivoEsperadoCierre] IS NOT NULL
-                                      THEN [EfectivoContadoCierre] - [EfectivoEsperadoCierre]
-                                      ELSE NULL END) PERSISTED,
-    [Estado]                 VARCHAR(15)      NOT NULL CONSTRAINT [DF_SesCaja_Estado] DEFAULT ('ABIERTA'),
-    [ObservacionesCierre]    NVARCHAR(300)    NULL,
-    CONSTRAINT [PK_SesionesCaja] PRIMARY KEY CLUSTERED ([SesionCajaId]),
-    CONSTRAINT [FK_SesCaja_Cajas] FOREIGN KEY ([CajaId]) REFERENCES [core].[Cajas]([CajaId]),
-    CONSTRAINT [FK_SesCaja_UsrAp] FOREIGN KEY ([UsuarioAperturaId]) REFERENCES [core].[Usuarios]([UsuarioId]),
-    CONSTRAINT [FK_SesCaja_UsrCie] FOREIGN KEY ([UsuarioCierreId]) REFERENCES [core].[Usuarios]([UsuarioId]),
-    CONSTRAINT [UQ_SesCaja_SyncId] UNIQUE ([SyncId]),
-    CONSTRAINT [CK_SesCaja_Fondo] CHECK ([FondoInicial] >= 0.00),
-    CONSTRAINT [CK_SesCaja_Estado] CHECK ([Estado] IN ('ABIERTA', 'CERRADA')),
-    CONSTRAINT [CK_SesCaja_CoherenciaCierre] CHECK (
-        ([Estado] = 'ABIERTA' AND [FechaCierreUtc] IS NULL AND [UsuarioCierreId] IS NULL AND [EfectivoContadoCierre] IS NULL)
-        OR
-        ([Estado] = 'CERRADA' AND [FechaCierreUtc] IS NOT NULL AND [FechaCierreUtc] >= [FechaAperturaUtc]
-         AND [UsuarioCierreId] IS NOT NULL AND [EfectivoEsperadoCierre] >= 0 AND [EfectivoContadoCierre] >= 0)
+-- 5.4b Cuadrícula de Accesos Rápidos del POS Touch
+CREATE TABLE [pos].[AccesosRapidosPos] (
+    [AccesoRapidoId]  INT          IDENTITY(1,1) NOT NULL,
+    [SucursalId]      INT          NOT NULL,
+    [TipoAcceso]      VARCHAR(20)  NOT NULL,
+    [CodigoProducto]  VARCHAR(50)  NULL,
+    [DepartamentoId]  INT          NULL,
+    [EtiquetaCorta]   NVARCHAR(40) NOT NULL,
+    [ColorTarjetaHex] CHAR(7)      NOT NULL CONSTRAINT [DF_AccRap_Color] DEFAULT ('#EFF6FF'),
+    [PosicionOrden]   INT          NOT NULL CONSTRAINT [DF_AccRap_Orden] DEFAULT (0),
+    [Activo]          BIT          NOT NULL CONSTRAINT [DF_AccRap_Activo] DEFAULT (1),
+    CONSTRAINT [PK_AccesosRapidosPos] PRIMARY KEY CLUSTERED ([AccesoRapidoId]),
+    CONSTRAINT [FK_AccRap_Sucursal] FOREIGN KEY ([SucursalId]) REFERENCES [core].[Sucursales]([SucursalId]),
+    CONSTRAINT [FK_AccRap_Producto] FOREIGN KEY ([CodigoProducto]) REFERENCES [inv].[Productos]([CodigoProducto]),
+    CONSTRAINT [FK_AccRap_Departamento] FOREIGN KEY ([DepartamentoId]) REFERENCES [inv].[Departamentos]([DepartamentoId]),
+    CONSTRAINT [CK_AccRap_Tipo] CHECK ([TipoAcceso] IN ('PRODUCTO', 'DEPARTAMENTO', 'VENTA_RAPIDA')),
+    CONSTRAINT [CK_AccRap_Etiqueta] CHECK (LEN(LTRIM(RTRIM([EtiquetaCorta]))) >= 1),
+    CONSTRAINT [CK_AccRap_ColorHex] CHECK ([ColorTarjetaHex] LIKE '#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]'),
+    CONSTRAINT [CK_AccRap_Exclusividad] CHECK (
+        ([TipoAcceso] = 'PRODUCTO'     AND [CodigoProducto] IS NOT NULL AND [DepartamentoId] IS NULL) OR
+        ([TipoAcceso] = 'DEPARTAMENTO' AND [DepartamentoId] IS NOT NULL AND [CodigoProducto] IS NULL) OR
+        ([TipoAcceso] = 'VENTA_RAPIDA' AND [CodigoProducto] IS NULL     AND [DepartamentoId] IS NULL)
     )
 );
 GO
 
-CREATE UNIQUE NONCLUSTERED INDEX [UX_SesionesCaja_UnaAbiertaPorCaja]
-    ON [pos].[SesionesCaja] ([CajaId])
-    WHERE [Estado] = 'ABIERTA';
+CREATE NONCLUSTERED INDEX [IX_AccesosRapidosPos_SucursalOrden]
+    ON [pos].[AccesosRapidosPos] ([SucursalId], [PosicionOrden])
+    WHERE [Activo] = 1;
+GO
+
+-- 5.5 Cortes de Caja (Solo cierre/corte, sin sesiones obligatorias)
+CREATE TABLE [pos].[CortesCaja] (
+    [CorteCajaId]           BIGINT           IDENTITY(1,1) NOT NULL,
+    [SyncId]                UNIQUEIDENTIFIER NOT NULL CONSTRAINT [DF_CorteCaja_SyncId] DEFAULT (NEWSEQUENTIALID()),
+    [CajaId]                INT              NOT NULL,
+    [UsuarioCierreId]       INT              NOT NULL,
+    [FechaInicioPeriodoUtc] DATETIME2(0)     NOT NULL,
+    [FechaCierreUtc]        DATETIME2(0)     NOT NULL CONSTRAINT [DF_CorteCaja_FecCie] DEFAULT (SYSUTCDATETIME()),
+    [TotalVentasEfectivo]   DECIMAL(12,2)    NOT NULL CONSTRAINT [DF_CorteCaja_VenEf] DEFAULT (0.00),
+    [TotalVentasTarjetaMp]  DECIMAL(12,2)    NOT NULL CONSTRAINT [DF_CorteCaja_VenMp] DEFAULT (0.00),
+    [TotalVentasTransf]     DECIMAL(12,2)    NOT NULL CONSTRAINT [DF_CorteCaja_VenTr] DEFAULT (0.00),
+    [TotalIngresosExtra]    DECIMAL(12,2)    NOT NULL CONSTRAINT [DF_CorteCaja_IngEx] DEFAULT (0.00),
+    [TotalGastosOperativos] DECIMAL(12,2)    NOT NULL CONSTRAINT [DF_CorteCaja_GasOp] DEFAULT (0.00),
+    [TotalRetirosCaja]      DECIMAL(12,2)    NOT NULL CONSTRAINT [DF_CorteCaja_RetCa] DEFAULT (0.00),
+    [TotalDevolucionesEf]   DECIMAL(12,2)    NOT NULL CONSTRAINT [DF_CorteCaja_DevEf] DEFAULT (0.00),
+    [EfectivoEsperado]      DECIMAL(12,2)    NOT NULL,
+    [EfectivoContado]       DECIMAL(12,2)    NOT NULL,
+    [DiferenciaCierre]      AS ([EfectivoContado] - [EfectivoEsperado]) PERSISTED,
+    [ObservacionesCierre]   NVARCHAR(300)    NULL,
+    CONSTRAINT [PK_CortesCaja] PRIMARY KEY CLUSTERED ([CorteCajaId]),
+    CONSTRAINT [FK_CorteCaja_Cajas] FOREIGN KEY ([CajaId]) REFERENCES [core].[Cajas]([CajaId]),
+    CONSTRAINT [FK_CorteCaja_Usuario] FOREIGN KEY ([UsuarioCierreId]) REFERENCES [core].[Usuarios]([UsuarioId]),
+    CONSTRAINT [UQ_CorteCaja_SyncId] UNIQUE ([SyncId]),
+    CONSTRAINT [CK_CorteCaja_Fechas] CHECK ([FechaCierreUtc] >= [FechaInicioPeriodoUtc]),
+    CONSTRAINT [CK_CorteCaja_MontosNoNegativos] CHECK (
+        [TotalVentasEfectivo] >= 0.00 AND
+        [TotalVentasTarjetaMp] >= 0.00 AND
+        [TotalVentasTransf] >= 0.00 AND
+        [TotalIngresosExtra] >= 0.00 AND
+        [TotalGastosOperativos] >= 0.00 AND
+        [TotalRetirosCaja] >= 0.00 AND
+        [TotalDevolucionesEf] >= 0.00 AND
+        [EfectivoEsperado] >= 0.00 AND
+        [EfectivoContado] >= 0.00
+    )
+);
+GO
+
+CREATE NONCLUSTERED INDEX [IX_CortesCaja_CajaFecha]
+    ON [pos].[CortesCaja] ([CajaId], [FechaCierreUtc] DESC);
 GO
 
 -- 5.6 Bitácora Auditable de Aperturas Físicas del Cajón (Pulso ESC/POS 0x1B 0x70)
 CREATE TABLE [pos].[AperturasCajon] (
     [AperturaCajonId] BIGINT        IDENTITY(1,1) NOT NULL,
-    [SesionCajaId]    BIGINT        NOT NULL,
+    [CajaId]          INT           NOT NULL,
+    [CorteCajaId]     BIGINT        NULL,
     [UsuarioId]       INT           NOT NULL,
     [MotivoApertura]  VARCHAR(25)   NOT NULL,
     [ReferenciaTipo]  VARCHAR(25)   NULL,
@@ -581,10 +632,11 @@ CREATE TABLE [pos].[AperturasCajon] (
     [Observacion]     NVARCHAR(200) NULL,
     [FechaHoraUtc]    DATETIME2(3)  NOT NULL CONSTRAINT [DF_ApCajon_Fecha] DEFAULT (SYSUTCDATETIME()),
     CONSTRAINT [PK_AperturasCajon] PRIMARY KEY CLUSTERED ([AperturaCajonId]),
-    CONSTRAINT [FK_ApCajon_Sesion] FOREIGN KEY ([SesionCajaId]) REFERENCES [pos].[SesionesCaja]([SesionCajaId]),
+    CONSTRAINT [FK_ApCajon_Caja] FOREIGN KEY ([CajaId]) REFERENCES [core].[Cajas]([CajaId]),
+    CONSTRAINT [FK_ApCajon_Corte] FOREIGN KEY ([CorteCajaId]) REFERENCES [pos].[CortesCaja]([CorteCajaId]),
     CONSTRAINT [FK_ApCajon_Usuario] FOREIGN KEY ([UsuarioId]) REFERENCES [core].[Usuarios]([UsuarioId]),
     CONSTRAINT [CK_ApCajon_Motivo] CHECK ([MotivoApertura] IN (
-        'APERTURA_TURNO', 'VENTA_EFECTIVO', 'ANTICIPO_PEDIDO', 'LIQUIDACION_PEDIDO',
+        'VENTA_EFECTIVO', 'ANTICIPO_PEDIDO', 'LIQUIDACION_PEDIDO',
         'GASTO_OPERATIVO', 'RETIRO_CAJA', 'INGRESO_EXTRA', 'DEVOLUCION',
         'COMPRA_PROVEEDOR', 'CORTE_CAJA', 'MANUAL_SIN_VENTA'
     )),
@@ -597,15 +649,16 @@ CREATE TABLE [pos].[AperturasCajon] (
 );
 GO
 
-CREATE NONCLUSTERED INDEX [IX_AperturasCajon_SesionFecha]
-    ON [pos].[AperturasCajon] ([SesionCajaId], [FechaHoraUtc]);
+CREATE NONCLUSTERED INDEX [IX_AperturasCajon_CajaCorteFecha]
+    ON [pos].[AperturasCajon] ([CajaId], [CorteCajaId], [FechaHoraUtc]);
 GO
 
 -- 5.7 Libro Contable de Flujo de Efectivo (Ledger inmutable)
 CREATE TABLE [pos].[MovimientosCaja] (
     [MovimientoCajaId]       BIGINT           IDENTITY(1,1) NOT NULL,
     [SyncId]                 UNIQUEIDENTIFIER NOT NULL CONSTRAINT [DF_MovCaja_SyncId] DEFAULT (NEWSEQUENTIALID()),
-    [SesionCajaId]           BIGINT           NOT NULL,
+    [CajaId]                 INT              NOT NULL,
+    [CorteCajaId]            BIGINT           NULL,
     [UsuarioId]              INT              NOT NULL,
     [AutorizadoPorUsuarioId] INT              NULL,
     [NaturalezaCodigo]       VARCHAR(30)      NOT NULL,
@@ -619,7 +672,8 @@ CREATE TABLE [pos].[MovimientosCaja] (
     [ReferenciaId]           BIGINT           NULL,
     [FechaHoraUtc]           DATETIME2(3)     NOT NULL CONSTRAINT [DF_MovCaja_Fecha] DEFAULT (SYSUTCDATETIME()),
     CONSTRAINT [PK_MovimientosCaja] PRIMARY KEY CLUSTERED ([MovimientoCajaId]),
-    CONSTRAINT [FK_MovCaja_Sesion] FOREIGN KEY ([SesionCajaId]) REFERENCES [pos].[SesionesCaja]([SesionCajaId]),
+    CONSTRAINT [FK_MovCaja_Caja] FOREIGN KEY ([CajaId]) REFERENCES [core].[Cajas]([CajaId]),
+    CONSTRAINT [FK_MovCaja_Corte] FOREIGN KEY ([CorteCajaId]) REFERENCES [pos].[CortesCaja]([CorteCajaId]),
     CONSTRAINT [FK_MovCaja_Usuario] FOREIGN KEY ([UsuarioId]) REFERENCES [core].[Usuarios]([UsuarioId]),
     CONSTRAINT [FK_MovCaja_Autorizador] FOREIGN KEY ([AutorizadoPorUsuarioId]) REFERENCES [core].[Usuarios]([UsuarioId]),
     CONSTRAINT [FK_MovCaja_Naturaleza] FOREIGN KEY ([NaturalezaCodigo]) REFERENCES [pos].[NaturalezasMovimientoCaja]([NaturalezaCodigo]),
@@ -644,8 +698,8 @@ CREATE TABLE [pos].[MovimientosCaja] (
 );
 GO
 
-CREATE NONCLUSTERED INDEX [IX_MovimientosCaja_SesionFecha]
-    ON [pos].[MovimientosCaja] ([SesionCajaId], [FechaHoraUtc]);
+CREATE NONCLUSTERED INDEX [IX_MovimientosCaja_CajaCorteFecha]
+    ON [pos].[MovimientosCaja] ([CajaId], [CorteCajaId], [FechaHoraUtc]);
 GO
 
 CREATE NONCLUSTERED INDEX [IX_MovimientosCaja_Categoria]
@@ -665,7 +719,8 @@ CREATE TABLE [pos].[Compras] (
     [SucursalId]      INT              NOT NULL,
     [ProveedorId]     INT              NOT NULL,
     [OrdenCompraId]   BIGINT           NULL,
-    [SesionCajaId]    BIGINT           NULL,
+    [CajaId]          INT              NULL,
+    [CorteCajaId]     BIGINT           NULL,
     [UsuarioId]       INT              NOT NULL,
     [FolioDocumento]  VARCHAR(40)      NULL,
     [TotalCompra]     DECIMAL(12,2)    NOT NULL,
@@ -677,12 +732,13 @@ CREATE TABLE [pos].[Compras] (
     CONSTRAINT [FK_Compras_Sucursales] FOREIGN KEY ([SucursalId]) REFERENCES [core].[Sucursales]([SucursalId]),
     CONSTRAINT [FK_Compras_Proveedores] FOREIGN KEY ([ProveedorId]) REFERENCES [prov].[Proveedores]([ProveedorId]),
     CONSTRAINT [FK_Compras_OrdenCompra] FOREIGN KEY ([OrdenCompraId]) REFERENCES [prov].[OrdenesCompra]([OrdenCompraId]),
-    CONSTRAINT [FK_Compras_SesionCaja] FOREIGN KEY ([SesionCajaId]) REFERENCES [pos].[SesionesCaja]([SesionCajaId]),
+    CONSTRAINT [FK_Compras_Cajas] FOREIGN KEY ([CajaId]) REFERENCES [core].[Cajas]([CajaId]),
+    CONSTRAINT [FK_Compras_CorteCaja] FOREIGN KEY ([CorteCajaId]) REFERENCES [pos].[CortesCaja]([CorteCajaId]),
     CONSTRAINT [FK_Compras_Usuarios] FOREIGN KEY ([UsuarioId]) REFERENCES [core].[Usuarios]([UsuarioId]),
     CONSTRAINT [UQ_Compras_SyncId] UNIQUE ([SyncId]),
     CONSTRAINT [CK_Compras_Total] CHECK ([TotalCompra] >= 0.00),
     CONSTRAINT [CK_Compras_Estado] CHECK ([Estado] IN ('REGISTRADA', 'CANCELADA')),
-    CONSTRAINT [CK_Compras_PagoCaja] CHECK ([PagadaDesdeCaja] = 0 OR [SesionCajaId] IS NOT NULL)
+    CONSTRAINT [CK_Compras_PagoCaja] CHECK ([PagadaDesdeCaja] = 0 OR [CajaId] IS NOT NULL)
 );
 GO
 
@@ -706,7 +762,8 @@ CREATE TABLE [pos].[Ventas] (
     [VentaId]               BIGINT           IDENTITY(1,1) NOT NULL,
     [SyncId]                UNIQUEIDENTIFIER NOT NULL CONSTRAINT [DF_Ventas_SyncId] DEFAULT (NEWSEQUENTIALID()),
     [SucursalId]            INT              NOT NULL,
-    [SesionCajaId]          BIGINT           NOT NULL,
+    [CajaId]                INT              NOT NULL,
+    [CorteCajaId]           BIGINT           NULL,
     [UsuarioId]             INT              NOT NULL,
     [FolioVenta]            VARCHAR(30)      NOT NULL,
     [SubtotalBruto]         DECIMAL(12,2)    NOT NULL,
@@ -718,7 +775,8 @@ CREATE TABLE [pos].[Ventas] (
     [MotivoCancelacion]     NVARCHAR(200)    NULL,
     CONSTRAINT [PK_Ventas] PRIMARY KEY CLUSTERED ([VentaId]),
     CONSTRAINT [FK_Ventas_Sucursales] FOREIGN KEY ([SucursalId]) REFERENCES [core].[Sucursales]([SucursalId]),
-    CONSTRAINT [FK_Ventas_SesionCaja] FOREIGN KEY ([SesionCajaId]) REFERENCES [pos].[SesionesCaja]([SesionCajaId]),
+    CONSTRAINT [FK_Ventas_Cajas] FOREIGN KEY ([CajaId]) REFERENCES [core].[Cajas]([CajaId]),
+    CONSTRAINT [FK_Ventas_CorteCaja] FOREIGN KEY ([CorteCajaId]) REFERENCES [pos].[CortesCaja]([CorteCajaId]),
     CONSTRAINT [FK_Ventas_Usuarios] FOREIGN KEY ([UsuarioId]) REFERENCES [core].[Usuarios]([UsuarioId]),
     CONSTRAINT [UQ_Ventas_SyncId] UNIQUE ([SyncId]),
     CONSTRAINT [UQ_Ventas_SucursalFolio] UNIQUE ([SucursalId], [FolioVenta]),
@@ -731,6 +789,10 @@ CREATE TABLE [pos].[Ventas] (
     CONSTRAINT [CK_Ventas_Estado] CHECK ([Estado] IN ('COMPLETADA', 'DEVUELTA_PARCIAL', 'DEVUELTA_TOTAL', 'CANCELADA')),
     CONSTRAINT [CK_Ventas_Cancelacion] CHECK ([Estado] <> 'CANCELADA' OR [MotivoCancelacion] IS NOT NULL)
 );
+GO
+
+CREATE NONCLUSTERED INDEX [IX_Ventas_CajaCorte]
+    ON [pos].[Ventas] ([CajaId], [CorteCajaId], [FechaHoraUtc]);
 GO
 
 CREATE NONCLUSTERED INDEX [IX_Ventas_SucursalFecha]
@@ -872,11 +934,12 @@ CREATE TABLE [pos].[DetallePedidosClientes] (
 );
 GO
 
--- 5.16 Abonos de Pedidos (Anticipo, abonos parciales y liquidación por sesión de caja)
+-- 5.16 Abonos de Pedidos (Anticipo, abonos parciales y liquidación por caja y corte)
 CREATE TABLE [pos].[AbonosPedidoCliente] (
     [AbonoPedidoId]     BIGINT        IDENTITY(1,1) NOT NULL,
     [PedidoClienteId]   BIGINT        NOT NULL,
-    [SesionCajaId]      BIGINT        NOT NULL,
+    [CajaId]            INT           NOT NULL,
+    [CorteCajaId]       BIGINT        NULL,
     [UsuarioId]         INT           NOT NULL,
     [MetodoPagoCodigo]  VARCHAR(20)   NOT NULL,
     [TipoAbono]         VARCHAR(15)   NOT NULL,
@@ -887,7 +950,8 @@ CREATE TABLE [pos].[AbonosPedidoCliente] (
     [FechaAbonoUtc]     DATETIME2(0)  NOT NULL CONSTRAINT [DF_Abono_Fecha] DEFAULT (SYSUTCDATETIME()),
     CONSTRAINT [PK_AbonosPedidoCliente] PRIMARY KEY CLUSTERED ([AbonoPedidoId]),
     CONSTRAINT [FK_Abono_Pedido] FOREIGN KEY ([PedidoClienteId]) REFERENCES [pos].[PedidosClientes]([PedidoClienteId]),
-    CONSTRAINT [FK_Abono_Sesion] FOREIGN KEY ([SesionCajaId]) REFERENCES [pos].[SesionesCaja]([SesionCajaId]),
+    CONSTRAINT [FK_Abono_Caja] FOREIGN KEY ([CajaId]) REFERENCES [core].[Cajas]([CajaId]),
+    CONSTRAINT [FK_Abono_Corte] FOREIGN KEY ([CorteCajaId]) REFERENCES [pos].[CortesCaja]([CorteCajaId]),
     CONSTRAINT [FK_Abono_Usuario] FOREIGN KEY ([UsuarioId]) REFERENCES [core].[Usuarios]([UsuarioId]),
     CONSTRAINT [FK_Abono_Metodo] FOREIGN KEY ([MetodoPagoCodigo]) REFERENCES [pos].[MetodosPago]([MetodoPagoCodigo]),
     CONSTRAINT [CK_Abono_Tipo] CHECK ([TipoAbono] IN ('ANTICIPO', 'ABONO_PARCIAL', 'LIQUIDACION')),
@@ -927,7 +991,8 @@ CREATE TABLE [pos].[Devoluciones] (
     [DevolucionId]       BIGINT           IDENTITY(1,1) NOT NULL,
     [SyncId]             UNIQUEIDENTIFIER NOT NULL CONSTRAINT [DF_Dev_SyncId] DEFAULT (NEWSEQUENTIALID()),
     [SucursalId]         INT              NOT NULL,
-    [SesionCajaId]       BIGINT           NULL,
+    [CajaId]             INT              NULL,
+    [CorteCajaId]        BIGINT           NULL,
     [UsuarioId]          INT              NOT NULL,
     [TipoDevolucion]     VARCHAR(20)      NOT NULL,
     [VentaId]            BIGINT           NULL,
@@ -939,14 +1004,15 @@ CREATE TABLE [pos].[Devoluciones] (
     [FechaDevolucionUtc] DATETIME2(0)     NOT NULL CONSTRAINT [DF_Dev_Fecha] DEFAULT (SYSUTCDATETIME()),
     CONSTRAINT [PK_Devoluciones] PRIMARY KEY CLUSTERED ([DevolucionId]),
     CONSTRAINT [FK_Dev_Sucursales] FOREIGN KEY ([SucursalId]) REFERENCES [core].[Sucursales]([SucursalId]),
-    CONSTRAINT [FK_Dev_Sesion] FOREIGN KEY ([SesionCajaId]) REFERENCES [pos].[SesionesCaja]([SesionCajaId]),
+    CONSTRAINT [FK_Dev_Caja] FOREIGN KEY ([CajaId]) REFERENCES [core].[Cajas]([CajaId]),
+    CONSTRAINT [FK_Dev_Corte] FOREIGN KEY ([CorteCajaId]) REFERENCES [pos].[CortesCaja]([CorteCajaId]),
     CONSTRAINT [FK_Dev_Usuario] FOREIGN KEY ([UsuarioId]) REFERENCES [core].[Usuarios]([UsuarioId]),
     CONSTRAINT [FK_Dev_Venta] FOREIGN KEY ([VentaId]) REFERENCES [pos].[Ventas]([VentaId]),
     CONSTRAINT [FK_Dev_Pedido] FOREIGN KEY ([PedidoClienteId]) REFERENCES [pos].[PedidosClientes]([PedidoClienteId]),
     CONSTRAINT [FK_Dev_Compra] FOREIGN KEY ([CompraId]) REFERENCES [pos].[Compras]([CompraId]),
     CONSTRAINT [UQ_Dev_SyncId] UNIQUE ([SyncId]),
     CONSTRAINT [CK_Dev_Monto] CHECK ([MontoReembolsado] >= 0.00),
-    CONSTRAINT [CK_Dev_CajaRequerida] CHECK ([AfectaCajaEfectivo] = 0 OR [SesionCajaId] IS NOT NULL),
+    CONSTRAINT [CK_Dev_CajaRequerida] CHECK ([AfectaCajaEfectivo] = 0 OR [CajaId] IS NOT NULL),
     CONSTRAINT [CK_Dev_OrigenExclusivo] CHECK (
         ([TipoDevolucion] = 'CLIENTE_VENTA'  AND [VentaId] IS NOT NULL AND [PedidoClienteId] IS NULL AND [CompraId] IS NULL) OR
         ([TipoDevolucion] = 'CLIENTE_PEDIDO' AND [PedidoClienteId] IS NOT NULL AND [VentaId] IS NULL AND [CompraId] IS NULL) OR
@@ -1276,35 +1342,136 @@ GO
    8. VISTAS DE NEGOCIO (Cortes, Pedidos, Reportes Separados y Alertas Toast)
    ============================================================================ */
 
--- 8.1 Resumen de Sesiones / Cortes de Caja con conteo auditable de aperturas físicas
-CREATE OR ALTER VIEW [pos].[vw_SesionesCajaResumen]
+-- 8.1 Resumen en vivo de operaciones pendientes de corte por Caja
+CREATE OR ALTER VIEW [pos].[vw_PendienteCorteCaja]
 AS
 SELECT
-    s.[SesionCajaId],
-    s.[CajaId],
+    c.[CajaId],
     c.[SucursalId],
     c.[NombreCaja],
-    s.[UsuarioAperturaId],
-    s.[UsuarioCierreId],
-    s.[FechaAperturaUtc],
-    s.[FechaCierreUtc],
-    s.[FondoInicial],
-    s.[EfectivoEsperadoCierre],
-    s.[EfectivoContadoCierre],
-    s.[DiferenciaCierre],
-    s.[Estado],
+    COALESCE(
+        ult.[UltimaFechaCierreUtc],
+        ISNULL(ven.[PrimeraVentaUtc], ISNULL(ab.[PrimerAbonoUtc], ISNULL(mov.[PrimerMovUtc], SYSUTCDATETIME())))
+    ) AS [FechaInicioPeriodoUtc],
+    CAST(ISNULL(pv.[VentasEfectivo], 0.00) + ISNULL(ab.[AbonosEfectivo], 0.00) AS DECIMAL(12,2))     AS [TotalVentasEfectivo],
+    CAST(ISNULL(pv.[VentasTarjetaMp], 0.00) + ISNULL(ab.[AbonosTarjetaMp], 0.00) AS DECIMAL(12,2))   AS [TotalVentasTarjetaMp],
+    CAST(ISNULL(pv.[VentasTransf], 0.00) + ISNULL(ab.[AbonosTransf], 0.00) AS DECIMAL(12,2))         AS [TotalVentasTransf],
+    CAST(ISNULL(mov.[IngresosExtra], 0.00) AS DECIMAL(12,2))                                         AS [TotalIngresosExtra],
+    CAST(ISNULL(mov.[GastosOperativos], 0.00) AS DECIMAL(12,2))                                      AS [TotalGastosOperativos],
+    CAST(ISNULL(mov.[RetirosCaja], 0.00) AS DECIMAL(12,2))                                           AS [TotalRetirosCaja],
+    CAST(ISNULL(mov.[DevolucionesEfectivo], 0.00) + ISNULL(mov.[ComprasCaja], 0.00) AS DECIMAL(12,2)) AS [TotalDevolucionesEf],
+    CAST(ISNULL(mov.[ComprasCaja], 0.00) AS DECIMAL(12,2))                                           AS [TotalComprasCaja],
+    CAST(
+        CASE
+            WHEN (ISNULL(pv.[VentasEfectivo], 0.00) + ISNULL(ab.[AbonosEfectivo], 0.00) + ISNULL(mov.[IngresosExtra], 0.00)
+                - ISNULL(mov.[GastosOperativos], 0.00) - ISNULL(mov.[RetirosCaja], 0.00)
+                - ISNULL(mov.[DevolucionesEfectivo], 0.00) - ISNULL(mov.[ComprasCaja], 0.00)) < 0.00
+            THEN 0.00
+            ELSE (ISNULL(pv.[VentasEfectivo], 0.00) + ISNULL(ab.[AbonosEfectivo], 0.00) + ISNULL(mov.[IngresosExtra], 0.00)
+                - ISNULL(mov.[GastosOperativos], 0.00) - ISNULL(mov.[RetirosCaja], 0.00)
+                - ISNULL(mov.[DevolucionesEfectivo], 0.00) - ISNULL(mov.[ComprasCaja], 0.00))
+        END AS DECIMAL(12,2)
+    ) AS [EfectivoEsperado],
     ISNULL(ap.[TotalAperturasCajon], 0) AS [TotalAperturasCajon],
-    ISNULL(ap.[AperturasManuales], 0)   AS [AperturasManualesSinVenta]
-FROM [pos].[SesionesCaja] s
-INNER JOIN [core].[Cajas] c ON c.[CajaId] = s.[CajaId]
+    ISNULL(ap.[AperturasManuales], 0)   AS [AperturasManualesSinVenta],
+    ISNULL(ven.[TotalVentas], 0) + ISNULL(ab.[TotalAbonos], 0) + ISNULL(mov.[TotalMovManuales], 0) AS [OperacionesPendientes]
+FROM [core].[Cajas] c
+LEFT JOIN (
+    SELECT [CajaId], MAX([FechaCierreUtc]) AS [UltimaFechaCierreUtc]
+    FROM [pos].[CortesCaja]
+    GROUP BY [CajaId]
+) ult ON ult.[CajaId] = c.[CajaId]
+LEFT JOIN (
+    SELECT [CajaId], COUNT(*) AS [TotalVentas], MIN([FechaHoraUtc]) AS [PrimeraVentaUtc]
+    FROM [pos].[Ventas]
+    WHERE [CorteCajaId] IS NULL AND [Estado] <> 'CANCELADA'
+    GROUP BY [CajaId]
+) ven ON ven.[CajaId] = c.[CajaId]
 LEFT JOIN (
     SELECT
-        [SesionCajaId],
+        v.[CajaId],
+        SUM(CASE WHEN p.[MetodoPagoCodigo] = 'EFECTIVO'      THEN p.[MontoAplicado] ELSE 0.00 END) AS [VentasEfectivo],
+        SUM(CASE WHEN p.[MetodoPagoCodigo] = 'TARJETA_MP'    THEN p.[MontoAplicado] ELSE 0.00 END) AS [VentasTarjetaMp],
+        SUM(CASE WHEN p.[MetodoPagoCodigo] = 'TRANSFERENCIA' THEN p.[MontoAplicado] ELSE 0.00 END) AS [VentasTransf]
+    FROM [pos].[Ventas] v
+    INNER JOIN [pos].[PagosVenta] p ON p.[VentaId] = v.[VentaId]
+    WHERE v.[CorteCajaId] IS NULL AND v.[Estado] <> 'CANCELADA'
+    GROUP BY v.[CajaId]
+) pv ON pv.[CajaId] = c.[CajaId]
+LEFT JOIN (
+    SELECT
+        [CajaId],
+        COUNT(*) AS [TotalAbonos],
+        MIN([FechaAbonoUtc]) AS [PrimerAbonoUtc],
+        SUM(CASE WHEN [MetodoPagoCodigo] = 'EFECTIVO'      THEN [MontoAbonado] ELSE 0.00 END) AS [AbonosEfectivo],
+        SUM(CASE WHEN [MetodoPagoCodigo] = 'TARJETA_MP'    THEN [MontoAbonado] ELSE 0.00 END) AS [AbonosTarjetaMp],
+        SUM(CASE WHEN [MetodoPagoCodigo] = 'TRANSFERENCIA' THEN [MontoAbonado] ELSE 0.00 END) AS [AbonosTransf]
+    FROM [pos].[AbonosPedidoCliente]
+    WHERE [CorteCajaId] IS NULL
+    GROUP BY [CajaId]
+) ab ON ab.[CajaId] = c.[CajaId]
+LEFT JOIN (
+    SELECT
+        [CajaId],
+        MIN([FechaHoraUtc]) AS [PrimerMovUtc],
+        SUM(CASE WHEN [NaturalezaCodigo] = 'INGRESO_EXTRA'       THEN ABS([MontoNeto]) ELSE 0.00 END) AS [IngresosExtra],
+        SUM(CASE WHEN [NaturalezaCodigo] = 'GASTO_OPERATIVO'     THEN ABS([MontoNeto]) ELSE 0.00 END) AS [GastosOperativos],
+        SUM(CASE WHEN [NaturalezaCodigo] = 'RETIRO_CAJA'         THEN ABS([MontoNeto]) ELSE 0.00 END) AS [RetirosCaja],
+        SUM(CASE WHEN [NaturalezaCodigo] = 'DEVOLUCION_EFECTIVO' THEN ABS([MontoNeto]) ELSE 0.00 END) AS [DevolucionesEfectivo],
+        SUM(CASE WHEN [NaturalezaCodigo] = 'COMPRA_PROVEEDOR'    THEN ABS([MontoNeto]) ELSE 0.00 END) AS [ComprasCaja],
+        SUM(CASE WHEN [NaturalezaCodigo] IN ('INGRESO_EXTRA', 'GASTO_OPERATIVO', 'RETIRO_CAJA') THEN 1 ELSE 0 END) AS [TotalMovManuales]
+    FROM [pos].[MovimientosCaja]
+    WHERE [CorteCajaId] IS NULL
+    GROUP BY [CajaId]
+) mov ON mov.[CajaId] = c.[CajaId]
+LEFT JOIN (
+    SELECT
+        [CajaId],
         COUNT(*) AS [TotalAperturasCajon],
         SUM(CASE WHEN [MotivoApertura] = 'MANUAL_SIN_VENTA' THEN 1 ELSE 0 END) AS [AperturasManuales]
     FROM [pos].[AperturasCajon]
-    GROUP BY [SesionCajaId]
-) ap ON ap.[SesionCajaId] = s.[SesionCajaId];
+    WHERE [CorteCajaId] IS NULL
+    GROUP BY [CajaId]
+) ap ON ap.[CajaId] = c.[CajaId];
+GO
+
+-- 8.1b Resumen histórico de Cortes de Caja con auditoría de aperturas físicas
+CREATE OR ALTER VIEW [pos].[vw_CortesCajaResumen]
+AS
+SELECT
+    ct.[CorteCajaId],
+    ct.[CajaId],
+    c.[SucursalId],
+    c.[NombreCaja],
+    ct.[UsuarioCierreId],
+    u.[NombreMostrar] AS [UsuarioCierreNombre],
+    ct.[FechaInicioPeriodoUtc],
+    ct.[FechaCierreUtc],
+    ct.[TotalVentasEfectivo],
+    ct.[TotalVentasTarjetaMp],
+    ct.[TotalVentasTransf],
+    ct.[TotalIngresosExtra],
+    ct.[TotalGastosOperativos],
+    ct.[TotalRetirosCaja],
+    ct.[TotalDevolucionesEf],
+    ct.[EfectivoEsperado],
+    ct.[EfectivoContado],
+    ct.[DiferenciaCierre],
+    ct.[ObservacionesCierre],
+    ISNULL(ap.[TotalAperturasCajon], 0) AS [TotalAperturasCajon],
+    ISNULL(ap.[AperturasManuales], 0)   AS [AperturasManualesSinVenta]
+FROM [pos].[CortesCaja] ct
+INNER JOIN [core].[Cajas] c ON c.[CajaId] = ct.[CajaId]
+INNER JOIN [core].[Usuarios] u ON u.[UsuarioId] = ct.[UsuarioCierreId]
+LEFT JOIN (
+    SELECT
+        [CorteCajaId],
+        COUNT(*) AS [TotalAperturasCajon],
+        SUM(CASE WHEN [MotivoApertura] = 'MANUAL_SIN_VENTA' THEN 1 ELSE 0 END) AS [AperturasManuales]
+    FROM [pos].[AperturasCajon]
+    WHERE [CorteCajaId] IS NOT NULL
+    GROUP BY [CorteCajaId]
+) ap ON ap.[CorteCajaId] = ct.[CorteCajaId];
 GO
 
 -- 8.2 Resumen de Pedidos de Clientes (Calcula TotalAbonado y SaldoPendiente en 3FN)
@@ -1470,7 +1637,6 @@ GO
 MERGE [pos].[NaturalezasMovimientoCaja] AS target
 USING (VALUES
     -- Automáticos del sistema
-    ('APERTURA',            N'Fondo inicial de apertura',         1, 1, 0, 0),
     ('VENTA_EFECTIVO',      N'Venta en mostrador (efectivo)',     1, 1, 0, 1),
     ('ANTICIPO_PEDIDO',     N'Anticipo de pedido en efectivo',    1, 1, 0, 1),
     ('LIQUIDACION_PEDIDO',  N'Liquidación de pedido en efectivo', 1, 1, 0, 1),

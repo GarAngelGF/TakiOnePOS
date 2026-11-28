@@ -30,11 +30,19 @@ public sealed class InventoryViewModel : ViewModelBase
     public Task<Result<IReadOnlyList<ProductoDto>>> BuscarProductosAsync(string? termino) =>
         _productoService.BuscarAsync(_session.NegocioId ?? 0, _session.SucursalId ?? 0, termino);
 
+    public Task<Result<IReadOnlyList<DepartamentoDto>>> ListarDepartamentosAsync() =>
+        _departamentoService.ListarAsync(_session.NegocioId ?? 0);
+
     public Task<Result<IReadOnlyList<AlertaStockDto>>> ObtenerAlertasAsync() =>
         _alertaService.ObtenerAlertasActivasAsync(_session.SucursalId ?? 0);
 
-    public Task<Result<DepartamentoDto>> CrearDepartamentoAsync(string nombre) =>
-        _departamentoService.GuardarAsync(new GuardarDepartamentoRequestDto(null, _session.NegocioId ?? 0, nombre));
+    public Task<Result<DepartamentoDto>> CrearDepartamentoAsync(string nombre, string colorHex = "#EFF6FF", int ordenVisual = 0) =>
+        _departamentoService.GuardarAsync(new GuardarDepartamentoRequestDto(
+            null,
+            _session.NegocioId ?? 0,
+            nombre,
+            ColorTarjetaHex: colorHex,
+            OrdenVisual: ordenVisual));
 
     public Task<Result> AjustarStockAsync(string codigo, decimal cantidad, bool incremento, string motivo) =>
         _stockService.AjustarStockManualAsync(new AjustarStockRequestDto(

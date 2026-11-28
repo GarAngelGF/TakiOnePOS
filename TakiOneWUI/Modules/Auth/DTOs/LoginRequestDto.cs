@@ -36,7 +36,7 @@ public sealed record LoginResponseDto(
     string NombreSucursal,
     int CajaId,
     string NombreCaja,
-    long? SesionCajaAbiertaId);
+    string TecladoVirtualModo);
 
 public sealed record CambiarPinRequestDto(
     int UsuarioId,

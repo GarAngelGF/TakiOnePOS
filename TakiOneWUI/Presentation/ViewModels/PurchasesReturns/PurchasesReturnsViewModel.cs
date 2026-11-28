@@ -29,11 +29,11 @@ public sealed class PurchasesReturnsViewModel : ViewModelBase
     public Task<Result<IReadOnlyList<ProveedorDto>>> ListarProveedoresAsync() =>
         _proveedorService.ListarAsync(_session.NegocioId ?? 0);
 
-    public Task<Result<IReadOnlyList<CompraDto>>> ListarComprasAsync() =>
-        _compraService.ListarAsync(_session.SucursalId ?? 0);
+    public Task<Result<IReadOnlyList<CompraDto>>> ListarComprasAsync(DateTime? desdeUtc = null, DateTime? hastaUtc = null) =>
+        _compraService.ListarAsync(_session.SucursalId ?? 0, desdeUtc, hastaUtc);
 
-    public Task<Result<IReadOnlyList<DevolucionDto>>> ListarDevolucionesAsync() =>
-        _devolucionService.ListarAsync(_session.SucursalId ?? 0);
+    public Task<Result<IReadOnlyList<DevolucionDto>>> ListarDevolucionesAsync(DateTime? desdeUtc = null, DateTime? hastaUtc = null) =>
+        _devolucionService.ListarAsync(_session.SucursalId ?? 0, desdeUtc, hastaUtc);
 
     public Task<Result<CompraDto>> RegistrarCompraAsync(
         int proveedorId,
@@ -48,7 +48,7 @@ public sealed class PurchasesReturnsViewModel : ViewModelBase
             _session.UsuarioId ?? 0,
             new[] { new ItemCompraRequestDto(codigoProducto, cantidad, costoUnitario) },
             OrdenCompraId: null,
-            SesionCajaId: pagadaDesdeCaja ? _session.SesionCajaId : null,
+            CajaId: pagadaDesdeCaja ? _session.CajaId : null,
             PagadaDesdeCaja: pagadaDesdeCaja,
             FolioDocumento: folioDocumento));
 
@@ -70,6 +70,6 @@ public sealed class PurchasesReturnsViewModel : ViewModelBase
             VentaId: tipo == "CLIENTE_VENTA" ? documentoId : null,
             PedidoClienteId: tipo == "CLIENTE_PEDIDO" ? documentoId : null,
             CompraId: tipo == "PROVEEDOR" ? documentoId : null,
-            SesionCajaId: afectaCaja ? _session.SesionCajaId : null,
+            CajaId: afectaCaja ? _session.CajaId : null,
             AfectaCajaEfectivo: afectaCaja));
 }

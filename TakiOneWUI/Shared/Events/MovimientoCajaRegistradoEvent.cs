@@ -2,7 +2,7 @@ namespace TakiOneWUI.Shared.Events;
 
 public sealed record MovimientoCajaRegistradoEvent(
     long MovimientoCajaId,
-    long SesionCajaId,
+    int CajaId,
     string NaturalezaCodigo,
     decimal MontoNeto,
     decimal SaldoPosterior,

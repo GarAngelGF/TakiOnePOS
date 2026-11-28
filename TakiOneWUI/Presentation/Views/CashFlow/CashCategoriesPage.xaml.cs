@@ -32,7 +32,15 @@ public sealed partial class CashCategoriesPage : Page
     private async void OnCrearClick(object sender, RoutedEventArgs e)
     {
         var nat = (NaturalezaBox.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "GASTO_OPERATIVO";
-        var res = await _vm.GuardarAsync(null, nat, NombreBox.Text, DescBox.Text, SoloAdminCheck.IsChecked == true, true);
+        var res = await _vm.GuardarAsync(
+            null,
+            nat,
+            NombreBox.Text,
+            DescBox.Text,
+            SoloAdminCheck.IsChecked == true,
+            RequiereConceptoCheck.IsChecked == true,
+            true);
+
         if (res.IsFailure)
         {
             ShowStatus($"{res.ErrorCode}: {res.ErrorMessage}", InfoBarSeverity.Error);
@@ -42,6 +50,7 @@ public sealed partial class CashCategoriesPage : Page
         ShowStatus($"Categoría '{res.Value!.Nombre}' guardada.", InfoBarSeverity.Success);
         NombreBox.Text = string.Empty;
         DescBox.Text = string.Empty;
+        RequiereConceptoCheck.IsChecked = false;
         await CargarAsync();
     }
 

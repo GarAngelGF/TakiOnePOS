@@ -30,8 +30,17 @@ public sealed class DepartamentoService
             query = query.Where(d => d.Activo);
 
         var list = await query
-            .OrderBy(d => d.Nombre)
-            .Select(d => new DepartamentoDto(d.DepartamentoId, d.NegocioId, d.Nombre, d.Descripcion, d.Activo))
+            .OrderBy(d => d.OrdenVisual)
+            .ThenBy(d => d.Nombre)
+            .Select(d => new DepartamentoDto(
+                d.DepartamentoId,
+                d.NegocioId,
+                d.Nombre,
+                d.Descripcion,
+                d.Activo,
+                d.ImagenRuta,
+                d.ColorTarjetaHex,
+                d.OrdenVisual))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -46,6 +55,7 @@ public sealed class DepartamentoService
             return Result.Fail<DepartamentoDto>(ErrorCodes.ValidationError, "El nombre del departamento debe tener al menos 2 caracteres.");
 
         var nombre = request.Nombre.Trim();
+        var color = NormalizarHex(request.ColorTarjetaHex, "#EFF6FF");
 
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
 
@@ -78,10 +88,21 @@ public sealed class DepartamentoService
 
         entity.Nombre = nombre;
         entity.Descripcion = string.IsNullOrWhiteSpace(request.Descripcion) ? null : request.Descripcion.Trim();
+        entity.ImagenRuta = string.IsNullOrWhiteSpace(request.ImagenRuta) ? null : request.ImagenRuta.Trim();
+        entity.ColorTarjetaHex = color;
+        entity.OrdenVisual = request.OrdenVisual;
         entity.Activo = request.Activo;
 
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return Result.Ok(new DepartamentoDto(entity.DepartamentoId, entity.NegocioId, entity.Nombre, entity.Descripcion, entity.Activo));
+        return Result.Ok(new DepartamentoDto(
+            entity.DepartamentoId,
+            entity.NegocioId,
+            entity.Nombre,
+            entity.Descripcion,
+            entity.Activo,
+            entity.ImagenRuta,
+            entity.ColorTarjetaHex,
+            entity.OrdenVisual));
     }
 
     public async Task<Result> DesactivarAsync(
@@ -101,5 +122,15 @@ public sealed class DepartamentoService
         entity.Activo = false;
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Ok();
+    }
+
+    internal static string NormalizarHex(string? hex, string fallback)
+    {
+        if (string.IsNullOrWhiteSpace(hex))
+            return fallback;
+        var clean = hex.Trim().ToUpperInvariant();
+        if (clean.Length == 7 && clean[0] == '#' && clean[1..].All(Uri.IsHexDigit))
+            return clean;
+        return fallback;
     }
 }

@@ -44,7 +44,8 @@ public partial class TakiOneDbContext : DbContext
     public virtual DbSet<NaturalezasMovimientoCaja> NaturalezasMovimientoCaja { get; set; } = null!;
     public virtual DbSet<CategoriasMovimientoCaja> CategoriasMovimientoCaja { get; set; } = null!;
     public virtual DbSet<GastosRecurrentes> GastosRecurrentes { get; set; } = null!;
-    public virtual DbSet<SesionesCaja> SesionesCaja { get; set; } = null!;
+    public virtual DbSet<AccesosRapidosPos> AccesosRapidosPos { get; set; } = null!;
+    public virtual DbSet<CortesCaja> CortesCaja { get; set; } = null!;
     public virtual DbSet<AperturasCajon> AperturasCajon { get; set; } = null!;
     public virtual DbSet<MovimientosCaja> MovimientosCaja { get; set; } = null!;
     public virtual DbSet<Compras> Compras { get; set; } = null!;
@@ -69,7 +70,8 @@ public partial class TakiOneDbContext : DbContext
     public virtual DbSet<AuditoriaEventos> AuditoriaEventos { get; set; } = null!;
 
     // Vistas Keyless (vw_*)
-    public virtual DbSet<VwSesionesCajaResumen> VwSesionesCajaResumen { get; set; } = null!;
+    public virtual DbSet<VwPendienteCorteCaja> VwPendienteCorteCaja { get; set; } = null!;
+    public virtual DbSet<VwCortesCajaResumen> VwCortesCajaResumen { get; set; } = null!;
     public virtual DbSet<VwPedidosClientesResumen> VwPedidosClientesResumen { get; set; } = null!;
     public virtual DbSet<VwReporteVentasSeparado> VwReporteVentasSeparado { get; set; } = null!;
     public virtual DbSet<VwGastosRecurrentesPendientes> VwGastosRecurrentesPendientes { get; set; } = null!;
@@ -150,6 +152,10 @@ public partial class TakiOneDbContext : DbContext
             entity.Property(e => e.AnchoPapelMm).HasDefaultValue((short)80, "DF_Cajas_AnchoPapel");
             entity.Property(e => e.ComandoAbrirCajonHex).HasMaxLength(40).IsUnicode(false).HasDefaultValue("1B700019FA", "DF_Cajas_CajonHex");
             entity.Property(e => e.ImprimirTicketAutomatico).HasDefaultValue(true, "DF_Cajas_AutoPrint");
+            entity.Property(e => e.TecladoVirtualModo).HasMaxLength(20).IsUnicode(false).HasDefaultValue("COMPLETO", "DF_Cajas_TecladoModo");
+            entity.Property(e => e.MostrarPadNumericoPos).HasDefaultValue(true, "DF_Cajas_MostrarNumPad");
+            entity.Property(e => e.MostrarCuadriculaRapidaPos).HasDefaultValue(true, "DF_Cajas_MostrarGrid");
+            entity.Property(e => e.ColumnasCuadriculaPos).HasDefaultValue((byte)4, "DF_Cajas_ColsGrid");
             entity.Property(e => e.Activo).HasDefaultValue(true, "DF_Cajas_Activo");
 
             entity.HasOne(d => d.Sucursal).WithMany(p => p.Cajas)
@@ -231,6 +237,9 @@ public partial class TakiOneDbContext : DbContext
             entity.Property(e => e.SyncId).HasDefaultValueSql("(newsequentialid())", "DF_Departamentos_SyncId");
             entity.Property(e => e.Nombre).HasMaxLength(80);
             entity.Property(e => e.Descripcion).HasMaxLength(200);
+            entity.Property(e => e.ImagenRuta).HasMaxLength(300);
+            entity.Property(e => e.ColorTarjetaHex).HasMaxLength(7).IsUnicode(false).IsFixedLength().HasDefaultValue("#EFF6FF", "DF_Departamentos_Color");
+            entity.Property(e => e.OrdenVisual).HasDefaultValue(0, "DF_Departamentos_Orden");
             entity.Property(e => e.Activo).HasDefaultValue(true, "DF_Departamentos_Activo");
 
             entity.HasOne(d => d.Negocio).WithMany(p => p.Departamentos)
@@ -258,6 +267,9 @@ public partial class TakiOneDbContext : DbContext
             entity.Property(e => e.UnidadMedida).HasMaxLength(15).IsUnicode(false).HasDefaultValue("PZA", "DF_Productos_Unidad");
             entity.Property(e => e.CostoCompra).HasColumnType("decimal(12, 2)").HasDefaultValue(0.00m, "DF_Productos_Costo");
             entity.Property(e => e.PrecioVenta).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.ImagenRuta).HasMaxLength(300);
+            entity.Property(e => e.ColorTarjetaHex).HasMaxLength(7).IsUnicode(false).IsFixedLength().HasDefaultValue("#F8FAFC", "DF_Productos_Color");
+            entity.Property(e => e.PermiteVentaPorMonto).HasDefaultValue(false, "DF_Productos_VentaMonto");
             entity.Property(e => e.Activo).HasDefaultValue(true, "DF_Productos_Activo");
             entity.Property(e => e.FechaCreacionUtc).HasPrecision(0).HasDefaultValueSql("(sysutcdatetime())", "DF_Productos_Creado");
             entity.Property(e => e.FechaActualizacionUtc).HasPrecision(0).HasDefaultValueSql("(sysutcdatetime())", "DF_Productos_Actualizado");
@@ -575,6 +587,7 @@ public partial class TakiOneDbContext : DbContext
             entity.Property(e => e.Nombre).HasMaxLength(80);
             entity.Property(e => e.Descripcion).HasMaxLength(200);
             entity.Property(e => e.RequiereAutorizacionAdmin).HasDefaultValue(false, "DF_CatMovCaja_Auth");
+            entity.Property(e => e.RequiereConcepto).HasDefaultValue(false, "DF_CatMovCaja_ReqConcepto");
             entity.Property(e => e.Activo).HasDefaultValue(true, "DF_CatMovCaja_Activo");
             entity.Property(e => e.FechaCreacionUtc).HasPrecision(0).HasDefaultValueSql("(sysutcdatetime())", "DF_CatMovCaja_Creado");
 
@@ -625,38 +638,69 @@ public partial class TakiOneDbContext : DbContext
                 .HasConstraintName("FK_GasRec_Categoria");
         });
 
-        modelBuilder.Entity<SesionesCaja>(entity =>
+        modelBuilder.Entity<AccesosRapidosPos>(entity =>
         {
-            entity.HasKey(e => e.SesionCajaId).HasName("PK_SesionesCaja");
-            entity.ToTable("SesionesCaja", "pos");
+            entity.HasKey(e => e.AccesoRapidoId).HasName("PK_AccesosRapidosPos");
+            entity.ToTable("AccesosRapidosPos", "pos");
 
-            entity.HasIndex(e => e.SyncId, "UQ_SesCaja_SyncId").IsUnique();
-            entity.HasIndex(e => e.CajaId, "UX_SesionesCaja_UnaAbiertaPorCaja").IsUnique().HasFilter("([Estado]='ABIERTA')");
+            entity.HasIndex(e => new { e.SucursalId, e.PosicionOrden }, "IX_AccesosRapidosPos_SucursalOrden")
+                .HasFilter("([Activo]=(1))");
 
-            entity.Property(e => e.SyncId).HasDefaultValueSql("(newsequentialid())", "DF_SesCaja_SyncId");
-            entity.Property(e => e.FechaAperturaUtc).HasPrecision(0).HasDefaultValueSql("(sysutcdatetime())", "DF_SesCaja_FecAp");
-            entity.Property(e => e.FechaCierreUtc).HasPrecision(0);
-            entity.Property(e => e.FondoInicial).HasColumnType("decimal(12, 2)");
-            entity.Property(e => e.EfectivoEsperadoCierre).HasColumnType("decimal(12, 2)");
-            entity.Property(e => e.EfectivoContadoCierre).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.TipoAcceso).HasMaxLength(20).IsUnicode(false);
+            entity.Property(e => e.CodigoProducto).HasMaxLength(50).IsUnicode(false);
+            entity.Property(e => e.EtiquetaCorta).HasMaxLength(40);
+            entity.Property(e => e.ColorTarjetaHex).HasMaxLength(7).IsUnicode(false).IsFixedLength().HasDefaultValue("#EFF6FF", "DF_AccRap_Color");
+            entity.Property(e => e.PosicionOrden).HasDefaultValue(0, "DF_AccRap_Orden");
+            entity.Property(e => e.Activo).HasDefaultValue(true, "DF_AccRap_Activo");
+
+            entity.HasOne(d => d.Sucursal).WithMany(p => p.AccesosRapidosPos)
+                .HasForeignKey(d => d.SucursalId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_AccRap_Sucursal");
+
+            entity.HasOne(d => d.CodigoProductoNavigation).WithMany(p => p.AccesosRapidosPos)
+                .HasForeignKey(d => d.CodigoProducto)
+                .HasConstraintName("FK_AccRap_Producto");
+
+            entity.HasOne(d => d.Departamento).WithMany(p => p.AccesosRapidosPos)
+                .HasForeignKey(d => d.DepartamentoId)
+                .HasConstraintName("FK_AccRap_Departamento");
+        });
+
+        modelBuilder.Entity<CortesCaja>(entity =>
+        {
+            entity.HasKey(e => e.CorteCajaId).HasName("PK_CortesCaja");
+            entity.ToTable("CortesCaja", "pos");
+
+            entity.HasIndex(e => e.SyncId, "UQ_CorteCaja_SyncId").IsUnique();
+            entity.HasIndex(e => new { e.CajaId, e.FechaCierreUtc }, "IX_CortesCaja_CajaFecha")
+                .IsDescending(false, true);
+
+            entity.Property(e => e.SyncId).HasDefaultValueSql("(newsequentialid())", "DF_CorteCaja_SyncId");
+            entity.Property(e => e.FechaInicioPeriodoUtc).HasPrecision(0);
+            entity.Property(e => e.FechaCierreUtc).HasPrecision(0).HasDefaultValueSql("(sysutcdatetime())", "DF_CorteCaja_FecCie");
+            entity.Property(e => e.TotalVentasEfectivo).HasColumnType("decimal(12, 2)").HasDefaultValue(0.00m, "DF_CorteCaja_VenEf");
+            entity.Property(e => e.TotalVentasTarjetaMp).HasColumnType("decimal(12, 2)").HasDefaultValue(0.00m, "DF_CorteCaja_VenMp");
+            entity.Property(e => e.TotalVentasTransf).HasColumnType("decimal(12, 2)").HasDefaultValue(0.00m, "DF_CorteCaja_VenTr");
+            entity.Property(e => e.TotalIngresosExtra).HasColumnType("decimal(12, 2)").HasDefaultValue(0.00m, "DF_CorteCaja_IngEx");
+            entity.Property(e => e.TotalGastosOperativos).HasColumnType("decimal(12, 2)").HasDefaultValue(0.00m, "DF_CorteCaja_GasOp");
+            entity.Property(e => e.TotalRetirosCaja).HasColumnType("decimal(12, 2)").HasDefaultValue(0.00m, "DF_CorteCaja_RetCa");
+            entity.Property(e => e.TotalDevolucionesEf).HasColumnType("decimal(12, 2)").HasDefaultValue(0.00m, "DF_CorteCaja_DevEf");
+            entity.Property(e => e.EfectivoEsperado).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.EfectivoContado).HasColumnType("decimal(12, 2)");
             entity.Property(e => e.DiferenciaCierre).HasColumnType("decimal(13, 2)")
-                .HasComputedColumnSql("(case when [EfectivoContadoCierre] IS NOT NULL AND [EfectivoEsperadoCierre] IS NOT NULL then [EfectivoContadoCierre]-[EfectivoEsperadoCierre] end)", stored: true);
-            entity.Property(e => e.Estado).HasMaxLength(15).IsUnicode(false).HasDefaultValue("ABIERTA", "DF_SesCaja_Estado");
+                .HasComputedColumnSql("([EfectivoContado]-[EfectivoEsperado])", stored: true);
             entity.Property(e => e.ObservacionesCierre).HasMaxLength(300);
 
-            entity.HasOne(d => d.Caja).WithMany(p => p.SesionesCaja)
+            entity.HasOne(d => d.Caja).WithMany(p => p.CortesCaja)
                 .HasForeignKey(d => d.CajaId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_SesCaja_Cajas");
+                .HasConstraintName("FK_CorteCaja_Cajas");
 
-            entity.HasOne(d => d.UsuarioApertura).WithMany(p => p.SesionesCajaUsuarioApertura)
-                .HasForeignKey(d => d.UsuarioAperturaId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_SesCaja_UsrAp");
-
-            entity.HasOne(d => d.UsuarioCierre).WithMany(p => p.SesionesCajaUsuarioCierre)
+            entity.HasOne(d => d.UsuarioCierre).WithMany(p => p.CortesCaja)
                 .HasForeignKey(d => d.UsuarioCierreId)
-                .HasConstraintName("FK_SesCaja_UsrCie");
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_CorteCaja_Usuario");
         });
 
         modelBuilder.Entity<AperturasCajon>(entity =>
@@ -664,17 +708,21 @@ public partial class TakiOneDbContext : DbContext
             entity.HasKey(e => e.AperturaCajonId).HasName("PK_AperturasCajon");
             entity.ToTable("AperturasCajon", "pos");
 
-            entity.HasIndex(e => new { e.SesionCajaId, e.FechaHoraUtc }, "IX_AperturasCajon_SesionFecha");
+            entity.HasIndex(e => new { e.CajaId, e.CorteCajaId, e.FechaHoraUtc }, "IX_AperturasCajon_CajaCorteFecha");
 
             entity.Property(e => e.MotivoApertura).HasMaxLength(25).IsUnicode(false);
             entity.Property(e => e.ReferenciaTipo).HasMaxLength(25).IsUnicode(false);
             entity.Property(e => e.Observacion).HasMaxLength(200);
             entity.Property(e => e.FechaHoraUtc).HasPrecision(3).HasDefaultValueSql("(sysutcdatetime())", "DF_ApCajon_Fecha");
 
-            entity.HasOne(d => d.SesionCaja).WithMany(p => p.AperturasCajon)
-                .HasForeignKey(d => d.SesionCajaId)
+            entity.HasOne(d => d.Caja).WithMany(p => p.AperturasCajon)
+                .HasForeignKey(d => d.CajaId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_ApCajon_Sesion");
+                .HasConstraintName("FK_ApCajon_Caja");
+
+            entity.HasOne(d => d.CorteCaja).WithMany(p => p.AperturasCajon)
+                .HasForeignKey(d => d.CorteCajaId)
+                .HasConstraintName("FK_ApCajon_Corte");
 
             entity.HasOne(d => d.Usuario).WithMany(p => p.AperturasCajon)
                 .HasForeignKey(d => d.UsuarioId)
@@ -688,7 +736,7 @@ public partial class TakiOneDbContext : DbContext
             entity.ToTable("MovimientosCaja", "pos");
 
             entity.HasIndex(e => e.SyncId, "UQ_MovCaja_SyncId").IsUnique();
-            entity.HasIndex(e => new { e.SesionCajaId, e.FechaHoraUtc }, "IX_MovimientosCaja_SesionFecha");
+            entity.HasIndex(e => new { e.CajaId, e.CorteCajaId, e.FechaHoraUtc }, "IX_MovimientosCaja_CajaCorteFecha");
             entity.HasIndex(e => e.CategoriaMovimientoId, "IX_MovimientosCaja_Categoria").HasFilter("([CategoriaMovimientoId] IS NOT NULL)");
             entity.HasIndex(e => new { e.GastoRecurrenteId, e.FechaHoraUtc }, "IX_MovimientosCaja_GastoRecurrente")
                 .IsDescending(false, true)
@@ -703,10 +751,14 @@ public partial class TakiOneDbContext : DbContext
             entity.Property(e => e.ReferenciaTipo).HasMaxLength(25).IsUnicode(false);
             entity.Property(e => e.FechaHoraUtc).HasPrecision(3).HasDefaultValueSql("(sysutcdatetime())", "DF_MovCaja_Fecha");
 
-            entity.HasOne(d => d.SesionCaja).WithMany(p => p.MovimientosCaja)
-                .HasForeignKey(d => d.SesionCajaId)
+            entity.HasOne(d => d.Caja).WithMany(p => p.MovimientosCaja)
+                .HasForeignKey(d => d.CajaId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_MovCaja_Sesion");
+                .HasConstraintName("FK_MovCaja_Caja");
+
+            entity.HasOne(d => d.CorteCaja).WithMany(p => p.MovimientosCaja)
+                .HasForeignKey(d => d.CorteCajaId)
+                .HasConstraintName("FK_MovCaja_Corte");
 
             entity.HasOne(d => d.Usuario).WithMany(p => p.MovimientosCajaUsuario)
                 .HasForeignKey(d => d.UsuarioId)
@@ -762,9 +814,13 @@ public partial class TakiOneDbContext : DbContext
                 .HasForeignKey(d => d.OrdenCompraId)
                 .HasConstraintName("FK_Compras_OrdenCompra");
 
-            entity.HasOne(d => d.SesionCaja).WithMany(p => p.Compras)
-                .HasForeignKey(d => d.SesionCajaId)
-                .HasConstraintName("FK_Compras_SesionCaja");
+            entity.HasOne(d => d.Caja).WithMany(p => p.Compras)
+                .HasForeignKey(d => d.CajaId)
+                .HasConstraintName("FK_Compras_Cajas");
+
+            entity.HasOne(d => d.CorteCaja).WithMany(p => p.Compras)
+                .HasForeignKey(d => d.CorteCajaId)
+                .HasConstraintName("FK_Compras_CorteCaja");
 
             entity.HasOne(d => d.Usuario).WithMany(p => p.Compras)
                 .HasForeignKey(d => d.UsuarioId)
@@ -803,6 +859,7 @@ public partial class TakiOneDbContext : DbContext
             entity.HasIndex(e => new { e.SucursalId, e.FolioVenta }, "UQ_Ventas_SucursalFolio").IsUnique();
             entity.HasIndex(e => new { e.SucursalId, e.FechaHoraUtc }, "IX_Ventas_SucursalFecha")
                 .IsDescending(false, true);
+            entity.HasIndex(e => new { e.CajaId, e.CorteCajaId, e.FechaHoraUtc }, "IX_Ventas_CajaCorte");
 
             entity.Property(e => e.SyncId).HasDefaultValueSql("(newsequentialid())", "DF_Ventas_SyncId");
             entity.Property(e => e.FolioVenta).HasMaxLength(30).IsUnicode(false);
@@ -820,10 +877,14 @@ public partial class TakiOneDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Ventas_Sucursales");
 
-            entity.HasOne(d => d.SesionCaja).WithMany(p => p.Ventas)
-                .HasForeignKey(d => d.SesionCajaId)
+            entity.HasOne(d => d.Caja).WithMany(p => p.Ventas)
+                .HasForeignKey(d => d.CajaId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Ventas_SesionCaja");
+                .HasConstraintName("FK_Ventas_Cajas");
+
+            entity.HasOne(d => d.CorteCaja).WithMany(p => p.Ventas)
+                .HasForeignKey(d => d.CorteCajaId)
+                .HasConstraintName("FK_Ventas_CorteCaja");
 
             entity.HasOne(d => d.Usuario).WithMany(p => p.Ventas)
                 .HasForeignKey(d => d.UsuarioId)
@@ -983,10 +1044,14 @@ public partial class TakiOneDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Abono_Pedido");
 
-            entity.HasOne(d => d.SesionCaja).WithMany(p => p.AbonosPedidoCliente)
-                .HasForeignKey(d => d.SesionCajaId)
+            entity.HasOne(d => d.Caja).WithMany(p => p.AbonosPedidoCliente)
+                .HasForeignKey(d => d.CajaId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_Abono_Sesion");
+                .HasConstraintName("FK_Abono_Caja");
+
+            entity.HasOne(d => d.CorteCaja).WithMany(p => p.AbonosPedidoCliente)
+                .HasForeignKey(d => d.CorteCajaId)
+                .HasConstraintName("FK_Abono_Corte");
 
             entity.HasOne(d => d.Usuario).WithMany(p => p.AbonosPedidoCliente)
                 .HasForeignKey(d => d.UsuarioId)
@@ -1018,9 +1083,13 @@ public partial class TakiOneDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Dev_Sucursales");
 
-            entity.HasOne(d => d.SesionCaja).WithMany(p => p.Devoluciones)
-                .HasForeignKey(d => d.SesionCajaId)
-                .HasConstraintName("FK_Dev_Sesion");
+            entity.HasOne(d => d.Caja).WithMany(p => p.Devoluciones)
+                .HasForeignKey(d => d.CajaId)
+                .HasConstraintName("FK_Dev_Caja");
+
+            entity.HasOne(d => d.CorteCaja).WithMany(p => p.Devoluciones)
+                .HasForeignKey(d => d.CorteCajaId)
+                .HasConstraintName("FK_Dev_Corte");
 
             entity.HasOne(d => d.Usuario).WithMany(p => p.Devoluciones)
                 .HasForeignKey(d => d.UsuarioId)
@@ -1322,19 +1391,44 @@ public partial class TakiOneDbContext : DbContext
         // 7. VISTAS DE NEGOCIO (Keyless / Solo lectura)
         // ====================================================================
 
-        modelBuilder.Entity<VwSesionesCajaResumen>(entity =>
+        modelBuilder.Entity<VwPendienteCorteCaja>(entity =>
         {
             entity.HasNoKey();
-            entity.ToView("vw_SesionesCajaResumen", "pos");
+            entity.ToView("vw_PendienteCorteCaja", "pos");
 
             entity.Property(e => e.NombreCaja).HasMaxLength(60);
-            entity.Property(e => e.FechaAperturaUtc).HasPrecision(0);
+            entity.Property(e => e.FechaInicioPeriodoUtc).HasPrecision(0);
+            entity.Property(e => e.TotalVentasEfectivo).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.TotalVentasTarjetaMp).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.TotalVentasTransf).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.TotalIngresosExtra).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.TotalGastosOperativos).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.TotalRetirosCaja).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.TotalDevolucionesEf).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.TotalComprasCaja).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.EfectivoEsperado).HasColumnType("decimal(12, 2)");
+        });
+
+        modelBuilder.Entity<VwCortesCajaResumen>(entity =>
+        {
+            entity.HasNoKey();
+            entity.ToView("vw_CortesCajaResumen", "pos");
+
+            entity.Property(e => e.NombreCaja).HasMaxLength(60);
+            entity.Property(e => e.UsuarioCierreNombre).HasMaxLength(80);
+            entity.Property(e => e.FechaInicioPeriodoUtc).HasPrecision(0);
             entity.Property(e => e.FechaCierreUtc).HasPrecision(0);
-            entity.Property(e => e.FondoInicial).HasColumnType("decimal(12, 2)");
-            entity.Property(e => e.EfectivoEsperadoCierre).HasColumnType("decimal(12, 2)");
-            entity.Property(e => e.EfectivoContadoCierre).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.TotalVentasEfectivo).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.TotalVentasTarjetaMp).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.TotalVentasTransf).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.TotalIngresosExtra).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.TotalGastosOperativos).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.TotalRetirosCaja).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.TotalDevolucionesEf).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.EfectivoEsperado).HasColumnType("decimal(12, 2)");
+            entity.Property(e => e.EfectivoContado).HasColumnType("decimal(12, 2)");
             entity.Property(e => e.DiferenciaCierre).HasColumnType("decimal(13, 2)");
-            entity.Property(e => e.Estado).HasMaxLength(15).IsUnicode(false);
+            entity.Property(e => e.ObservacionesCierre).HasMaxLength(300);
         });
 
         modelBuilder.Entity<VwPedidosClientesResumen>(entity =>

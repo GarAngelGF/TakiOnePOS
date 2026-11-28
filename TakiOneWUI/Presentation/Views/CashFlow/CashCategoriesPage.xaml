@@ -5,50 +5,68 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="{StaticResource SurfaceCanvasBrush}"
     mc:Ignorable="d">
 
-    <Grid RowSpacing="10" ColumnSpacing="16">
+    <Grid Padding="16" RowSpacing="12" ColumnSpacing="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="380" />
+            <ColumnDefinition Width="400" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <TextBlock Grid.ColumnSpan="2" Text="Categorías de Flujo de Efectivo (Solo Administrador)" FontSize="22" FontWeight="SemiBold" />
+        <TextBlock Grid.ColumnSpan="2" Text="Categorías de Flujo de Efectivo (Solo Administrador)" Style="{StaticResource PageTitleTextStyle}" />
         <InfoBar x:Name="StatusBar" Grid.Row="1" Grid.ColumnSpan="2" IsOpen="False" />
 
-        <StackPanel Grid.Row="2" Grid.Column="0" Spacing="8">
-            <ComboBox x:Name="NaturalezaBox" Header="Naturaleza Fija" SelectedIndex="0" HorizontalAlignment="Stretch">
-                <ComboBoxItem Content="GASTO_OPERATIVO" />
-                <ComboBoxItem Content="RETIRO_CAJA" />
-                <ComboBoxItem Content="INGRESO_EXTRA" />
-            </ComboBox>
-            <TextBox x:Name="NombreBox" Header="Nombre categoría *" />
-            <TextBox x:Name="DescBox" Header="Descripción (opcional)" />
-            <CheckBox x:Name="SoloAdminCheck" Content="Requiere autorización de Administrador (PIN)" />
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Content="Guardar Nueva" Click="OnCrearClick" />
-                <Button Content="Desactivar Seleccionada" Click="OnDesactivarClick" />
+        <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource TouchCardBorderStyle}">
+            <StackPanel Spacing="10">
+                <ComboBox x:Name="NaturalezaBox" Header="Naturaleza Fija" SelectedIndex="0" HorizontalAlignment="Stretch" MinHeight="48">
+                    <ComboBoxItem Content="GASTO_OPERATIVO" />
+                    <ComboBoxItem Content="RETIRO_CAJA" />
+                    <ComboBoxItem Content="INGRESO_EXTRA" />
+                </ComboBox>
+                <TextBox x:Name="NombreBox" Header="Nombre categoría *" MinHeight="48" />
+                <TextBox x:Name="DescBox" Header="Descripción (opcional)" MinHeight="48" />
+                <CheckBox x:Name="SoloAdminCheck" Content="Requiere autorización de Administrador (PIN)" />
+                <CheckBox x:Name="RequiereConceptoCheck" Content="Requiere capturar concepto (abre teclado al registrar)" />
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                    <Button Content="Guardar Nueva" Style="{StaticResource TouchPrimaryButtonStyle}" Click="OnCrearClick" />
+                    <Button Content="Desactivar Seleccionada" Style="{StaticResource TouchDangerButtonStyle}" Click="OnDesactivarClick" />
+                </StackPanel>
             </StackPanel>
-        </StackPanel>
+        </Border>
 
-        <ListView x:Name="CategoriesList" Grid.Row="2" Grid.Column="1" SelectionMode="Single">
-            <ListView.ItemTemplate>
-                <DataTemplate>
-                    <StackPanel Orientation="Horizontal" Spacing="10" Padding="4">
-                        <TextBlock Text="{Binding NaturalezaCodigo}" FontWeight="SemiBold" />
-                        <TextBlock Text="{Binding Nombre}" />
-                        <TextBlock Text="SoloAdmin:" FontSize="12" />
-                        <TextBlock Text="{Binding RequiereAutorizacionAdmin}" FontSize="12" />
-                        <TextBlock Text="Activa:" FontSize="12" />
-                        <TextBlock Text="{Binding Activo}" FontSize="12" />
-                    </StackPanel>
-                </DataTemplate>
-            </ListView.ItemTemplate>
-        </ListView>
+        <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}">
+            <ListView x:Name="CategoriesList" SelectionMode="Single">
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Padding" Value="0,3" />
+                    </Style>
+                </ListView.ItemContainerStyle>
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="10,8">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" FontSize="15" />
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <TextBlock Text="{Binding NaturalezaNombre}" Style="{StaticResource CaptionMutedTextStyle}" />
+                                    <TextBlock Text="Concepto:" Style="{StaticResource CaptionMutedTextStyle}" />
+                                    <TextBlock Text="{Binding RequiereConcepto}" Style="{StaticResource CaptionMutedTextStyle}" />
+                                    <TextBlock Text="PIN Admin:" Style="{StaticResource CaptionMutedTextStyle}" />
+                                    <TextBlock Text="{Binding RequiereAutorizacionAdmin}" Style="{StaticResource CaptionMutedTextStyle}" />
+                                    <TextBlock Text="Activa:" Style="{StaticResource CaptionMutedTextStyle}" />
+                                    <TextBlock Text="{Binding Activo}" Style="{StaticResource CaptionMutedTextStyle}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </Border>
     </Grid>
 </Page>

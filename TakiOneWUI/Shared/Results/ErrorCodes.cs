@@ -13,8 +13,6 @@ public static class ErrorCodes
     public const string SetupRequired = "SETUP_REQUIRED";
     public const string InsufficientStock = "INSUFFICIENT_STOCK";
     public const string InsufficientCash = "INSUFFICIENT_CASH";
-    public const string CashSessionClosed = "CASH_SESSION_CLOSED";
-    public const string CashSessionAlreadyOpen = "CASH_SESSION_ALREADY_OPEN";
     public const string InvalidOrderState = "INVALID_ORDER_STATE";
     public const string OverpaymentNotAllowed = "OVERPAYMENT_NOT_ALLOWED";
     public const string PaymentTerminalUnavailable = "PAYMENT_TERMINAL_UNAVAILABLE";

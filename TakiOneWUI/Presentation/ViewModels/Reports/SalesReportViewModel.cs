@@ -36,6 +36,9 @@ public sealed class SalesReportViewModel : ViewModelBase
     public Task<Result<ReporteVentasSeparadoDto>> GenerarAsync(DateOnly desde, DateOnly hasta) =>
         _reporteService.GenerarAsync(_session.SucursalId ?? 0, desde, hasta);
 
+    public Task<Result<IReadOnlyList<VentaPorProductoDto>>> GenerarVentaPorProductoAsync(DateTime desdeUtc, DateTime hastaUtc) =>
+        _reporteService.GenerarVentaPorProductoAsync(_session.SucursalId ?? 0, desdeUtc, hastaUtc);
+
     public async Task<string> ExportarCsvAsync(ReporteVentasSeparadoDto rep)
     {
         var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "TakiOneReportes", $"Ventas_{rep.Desde:yyyyMMdd}_{rep.Hasta:yyyyMMdd}.csv");

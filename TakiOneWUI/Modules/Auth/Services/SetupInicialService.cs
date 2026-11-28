@@ -180,6 +180,10 @@ public sealed class SetupInicialService
                 AnchoPapelMm = request.AnchoPapelMm is 58 or 80 ? request.AnchoPapelMm : (short)80,
                 ComandoAbrirCajonHex = "1B700019FA",
                 ImprimirTicketAutomatico = true,
+                TecladoVirtualModo = EstadosConstants.TecladoVirtual.Completo,
+                MostrarPadNumericoPos = true,
+                MostrarCuadriculaRapidaPos = true,
+                ColumnasCuadriculaPos = 4,
                 Activo = true
             };
             db.Cajas.Add(caja);
@@ -253,13 +257,17 @@ public sealed class SetupInicialService
                 caja.CajaId,
                 caja.NombreCaja);
 
+            _sessionContext.SetTouchLayoutConfig(
+                caja.TecladoVirtualModo,
+                caja.MostrarPadNumericoPos,
+                caja.MostrarCuadriculaRapidaPos,
+                caja.ColumnasCuadriculaPos);
+
             _sessionContext.SetUsuario(
                 adminPrincipal.UsuarioId,
                 adminPrincipal.NombreMostrar,
                 adminPrincipal.RolCodigo,
                 adminPrincipal.EsAdministradorPrincipal);
-
-            _sessionContext.SetSesionCaja(null);
 
             return Result.Ok(new SetupInicialResultadoDto(
                 negocio.NegocioId,
@@ -381,7 +389,6 @@ public sealed class SetupInicialService
 
         var naturalezas = new (string Codigo, string Nombre, short Signo, bool Auto, bool PermiteCat, bool AfectaUtilidad)[]
         {
-            (NaturalezasFlujoConstants.Apertura, "Fondo inicial de apertura", 1, true, false, false),
             (NaturalezasFlujoConstants.VentaEfectivo, "Venta en mostrador (efectivo)", 1, true, false, true),
             (NaturalezasFlujoConstants.AnticipoPedido, "Anticipo de pedido en efectivo", 1, true, false, true),
             (NaturalezasFlujoConstants.LiquidacionPedido, "Liquidación de pedido en efectivo", 1, true, false, true),
@@ -413,17 +420,17 @@ public sealed class SetupInicialService
 
     private static void AgregarCategoriasBaseFlujoEfectivo(TakiOneDbContext db, int negocioId, DateTime ahora)
     {
-        var baseCategories = new (string Naturaleza, string Nombre, string Descripcion, bool SoloAdmin)[]
+        var baseCategories = new (string Naturaleza, string Nombre, string Descripcion, bool SoloAdmin, bool RequiereConcepto)[]
         {
-            (NaturalezasFlujoConstants.GastoOperativo, "Servicios", "Pago de luz, agua, internet o renta", false),
-            (NaturalezasFlujoConstants.GastoOperativo, "Insumos y Limpieza", "Artículos de limpieza, bolsas y consumibles", false),
-            (NaturalezasFlujoConstants.GastoOperativo, "Fletes y Envíos", "Envíos, mensajería y traslados", false),
-            (NaturalezasFlujoConstants.GastoOperativo, "Compras Menores", "Gastos menores operativos del día", false),
-            (NaturalezasFlujoConstants.RetiroCaja, "Retiro a Caja Fuerte", "Sangría de efectivo hacia resguardo", true),
-            (NaturalezasFlujoConstants.RetiroCaja, "Depósito Bancario", "Efectivo retirado para depósito", true),
-            (NaturalezasFlujoConstants.RetiroCaja, "Retiro de Utilidades", "Retiro del propietario / administrador", true),
-            (NaturalezasFlujoConstants.IngresoExtra, "Fondo para Cambio", "Reposición de sencillo en caja", false),
-            (NaturalezasFlujoConstants.IngresoExtra, "Ingreso Extraordinario", "Otros ingresos de efectivo en caja", true)
+            (NaturalezasFlujoConstants.GastoOperativo, "Servicios", "Pago de luz, agua, internet o renta", false, false),
+            (NaturalezasFlujoConstants.GastoOperativo, "Insumos y Limpieza", "Artículos de limpieza, bolsas y consumibles", false, false),
+            (NaturalezasFlujoConstants.GastoOperativo, "Fletes y Envíos", "Envíos, mensajería y traslados", false, true),
+            (NaturalezasFlujoConstants.GastoOperativo, "Compras Menores", "Gastos menores operativos del día", false, true),
+            (NaturalezasFlujoConstants.RetiroCaja, "Retiro a Caja Fuerte", "Sangría de efectivo hacia resguardo", true, false),
+            (NaturalezasFlujoConstants.RetiroCaja, "Depósito Bancario", "Efectivo retirado para depósito", true, false),
+            (NaturalezasFlujoConstants.RetiroCaja, "Retiro de Utilidades", "Retiro del propietario / administrador", true, false),
+            (NaturalezasFlujoConstants.IngresoExtra, "Fondo para Cambio", "Reposición de sencillo en caja", false, false),
+            (NaturalezasFlujoConstants.IngresoExtra, "Ingreso Extraordinario", "Otros ingresos de efectivo en caja", true, true)
         };
 
         foreach (var cat in baseCategories)
@@ -436,6 +443,7 @@ public sealed class SetupInicialService
                 Nombre = cat.Nombre,
                 Descripcion = cat.Descripcion,
                 RequiereAutorizacionAdmin = cat.SoloAdmin,
+                RequiereConcepto = cat.RequiereConcepto,
                 Activo = true,
                 FechaCreacionUtc = ahora
             });

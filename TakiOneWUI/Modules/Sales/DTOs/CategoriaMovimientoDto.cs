@@ -10,6 +10,7 @@ public sealed record CategoriaMovimientoDto(
     string Nombre,
     string? Descripcion,
     bool RequiereAutorizacionAdmin,
+    bool RequiereConcepto,
     bool Activo);
 
 public sealed record GuardarCategoriaMovimientoRequestDto(
@@ -19,5 +20,6 @@ public sealed record GuardarCategoriaMovimientoRequestDto(
     string Nombre,
     string? Descripcion = null,
     bool RequiereAutorizacionAdmin = false,
+    bool RequiereConcepto = false,
     bool Activo = true,
     string? PinAutorizacionAdmin = null);

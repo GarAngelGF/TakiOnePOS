@@ -6,38 +6,98 @@
     xmlns:controls="using:TakiOneWUI.Presentation.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    Title="TakiOne POS (Pruebas Funcionales)"
+    Title="TakiOne POS"
     mc:Ignorable="d">
 
-    <Grid x:Name="RootGrid">
+    <Grid x:Name="RootGrid" RequestedTheme="Light" Background="{StaticResource SurfaceCanvasBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TitleBar x:Name="AppTitleBar" Title="TakiOne POS — Modo Pruebas">
+        <TitleBar x:Name="AppTitleBar" Title="TakiOne POS">
             <TitleBar.IconSource>
                 <ImageIconSource ImageSource="Assets/AppIcon.ico" />
             </TitleBar.IconSource>
         </TitleBar>
 
-        <!-- Barra de estado de sesión (solo visible al iniciar sesión) -->
-        <Grid x:Name="SessionBar" Grid.Row="1" Padding="12,6" Visibility="Collapsed" ColumnSpacing="12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+        <!-- Barra superior táctil limpia (visible solo al iniciar sesión) -->
+        <Border
+            x:Name="SessionBar"
+            Grid.Row="1"
+            Visibility="Collapsed"
+            Background="{StaticResource SurfaceCardBrush}"
+            BorderBrush="{StaticResource BorderSubtleBrush}"
+            BorderThickness="0,0,0,1"
+            Padding="12,8">
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
 
-            <TextBlock x:Name="SessionStatusText" VerticalAlignment="Center" />
-            <Button Grid.Column="1" Content="Cambiar Usuario (PIN)" Click="OnSwitchUserClick" />
-            <Button Grid.Column="2" Content="Cerrar Sesión" Click="OnLogoutClick" />
-        </Grid>
+                <Button
+                    x:Name="GoToPosBtn"
+                    Grid.Column="0"
+                    Content="← Punto de Venta"
+                    Style="{StaticResource TouchPrimaryButtonStyle}"
+                    MinHeight="48"
+                    Padding="14,6"
+                    Visibility="Collapsed"
+                    Click="OnGoToPosClick" />
 
-        <!-- Barra de notificaciones Toast / Errores de conexión -->
-        <StackPanel Grid.Row="2" Padding="12,0" Spacing="4">
+                <Button
+                    x:Name="GoToMenuBtn"
+                    Grid.Column="1"
+                    Content="☰ Menú"
+                    Style="{StaticResource TouchButtonStyle}"
+                    MinHeight="48"
+                    Padding="14,6"
+                    Click="OnGoToMenuClick" />
+
+                <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="6,0,0,0">
+                    <TextBlock x:Name="SessionStatusText" FontWeight="SemiBold" FontSize="14" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="SessionSubText" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+
+                <Button
+                    x:Name="KeyboardModeToggleBtn"
+                    Grid.Column="3"
+                    Content="⌨ Teclado: Completo"
+                    ToolTipService.ToolTip="Alternar modo de teclado virtual (Completo / Solo Numérico / Desactivado)"
+                    Style="{StaticResource TouchButtonStyle}"
+                    MinHeight="48"
+                    FontSize="13"
+                    AllowFocusOnInteraction="False"
+                    Click="OnToggleKeyboardModeClick" />
+
+                <Button
+                    Grid.Column="4"
+                    Content="Cambiar Usuario"
+                    Style="{StaticResource TouchButtonStyle}"
+                    MinHeight="48"
+                    FontSize="13"
+                    Click="OnSwitchUserClick" />
+
+                <Button
+                    Grid.Column="5"
+                    Content="Salir"
+                    Style="{StaticResource TouchDangerButtonStyle}"
+                    MinHeight="48"
+                    FontSize="13"
+                    Click="OnLogoutClick" />
+            </Grid>
+        </Border>
+
+        <!-- Notificaciones Toast y alertas de conexión -->
+        <StackPanel Grid.Row="2" Padding="12,4,12,0" Spacing="4">
             <controls:AlertToastHost x:Name="ToastHost" />
             <InfoBar x:Name="StartupErrorBar" IsOpen="False" Severity="Error" Title="Error de conexión a SQL Server">
                 <InfoBar.ActionButton>
@@ -46,43 +106,13 @@
             </InfoBar>
         </StackPanel>
 
-        <!-- Navegación principal (single-window) -->
-        <NavigationView
-            x:Name="MainNav"
-            Grid.Row="3"
-            IsBackButtonVisible="Collapsed"
-            IsSettingsVisible="False"
-            IsPaneVisible="False"
-            PaneDisplayMode="Left"
-            ItemInvoked="OnNavItemInvoked">
-            <NavigationView.MenuItems>
-                <NavigationViewItem Content="POS / Venta Mostrador" Tag="PosMain" />
-                <NavigationViewItem Content="Anticipo / Contra Entrega" Tag="CheckoutAdvance" />
-                <NavigationViewItem Content="Sesión de Caja" Tag="CashSession" />
-                <NavigationViewItemSeparator />
-                <NavigationViewItem Content="Pedidos Pendientes" Tag="PendingOrders" />
-                <NavigationViewItem Content="Historial de Pedidos" Tag="OrdersHistory" />
-                <NavigationViewItemSeparator />
-                <NavigationViewItem Content="Flujo de Efectivo" Tag="CashFlow" />
-                <NavigationViewItem x:Name="NavCashCategories" Content="Categorías de Efectivo (Admin)" Tag="CashCategories" />
-                <NavigationViewItem Content="Gastos Recurrentes" Tag="RecurringExpenses" />
-                <NavigationViewItemSeparator />
-                <NavigationViewItem Content="Inventario y Productos" Tag="Inventory" />
-                <NavigationViewItem Content="Alta / Edición Producto" Tag="ProductEditor" />
-                <NavigationViewItem Content="Promociones" Tag="Promotions" />
-                <NavigationViewItem Content="Compras y Devoluciones" Tag="PurchasesReturns" />
-                <NavigationViewItem Content="Proveedores" Tag="Suppliers" />
-                <NavigationViewItem Content="Órdenes de Compra" Tag="PurchaseOrders" />
-                <NavigationViewItemSeparator />
-                <NavigationViewItem Content="Reporte de Ventas" Tag="SalesReport" />
-                <NavigationViewItem Content="Reporte Corte de Caja" Tag="CashCutReport" />
-                <NavigationViewItemSeparator />
-                <NavigationViewItem x:Name="NavUsers" Content="Usuarios (Admin)" Tag="UsersSettings" />
-                <NavigationViewItem x:Name="NavHardware" Content="Config. Caja y Hardware" Tag="HardwareSettings" />
-                <NavigationViewItem x:Name="NavMercadoPago" Content="Mercado Pago Point" Tag="MercadoPagoLink" />
-            </NavigationView.MenuItems>
+        <!-- Contenedor principal single-window (ocupa 100% cuando el teclado QWERTY está oculto) -->
+        <Frame x:Name="RootFrame" Grid.Row="3" />
 
-            <Frame x:Name="RootFrame" Padding="16" />
-        </NavigationView>
+        <!-- Fila colapsable del Teclado Virtual QWERTY integrado (altura 0 al estar Collapsed) -->
+        <controls:TouchKeyboardControl
+            x:Name="GlobalTouchKeyboard"
+            Grid.Row="4"
+            Visibility="Collapsed" />
     </Grid>
 </Window>

@@ -4,8 +4,8 @@ using TakiOneWUI.Data.Generated.Entities;
 using TakiOneWUI.Modules.Inventory.Services;
 using TakiOneWUI.Modules.Promotions.DTOs;
 using TakiOneWUI.Modules.Promotions.Services;
+using TakiOneWUI.Modules.Sales.CashClosings;
 using TakiOneWUI.Modules.Sales.CashFlow;
-using TakiOneWUI.Modules.Sales.CashSessions;
 using TakiOneWUI.Modules.Sales.DTOs;
 using TakiOneWUI.Modules.Sales.Sales;
 using TakiOneWUI.Shared.Abstractions;
@@ -91,6 +91,7 @@ public sealed class PedidoClienteService
         return periodo switch
         {
             PeriodoHistorialPedidos.Dia => (refUtc.Date, finDia),
+            PeriodoHistorialPedidos.Ayer => (refUtc.Date.AddDays(-1), refUtc.Date.AddSeconds(-1)),
             PeriodoHistorialPedidos.Semana => (refUtc.Date.AddDays(-6), finDia),
             PeriodoHistorialPedidos.Mes => (refUtc.Date.AddMonths(-1), finDia),
             PeriodoHistorialPedidos.Ultimos3Meses => (refUtc.Date.AddMonths(-3), finDia),
@@ -119,15 +120,13 @@ public sealed class PedidoClienteService
 
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
 
-        var sesion = await db.SesionesCaja
-            .FirstOrDefaultAsync(s => s.SesionCajaId == request.SesionCajaId && s.CajaId == request.CajaId, cancellationToken)
+        var cajaActiva = await db.Cajas
+            .AsNoTracking()
+            .AnyAsync(c => c.CajaId == request.CajaId && c.SucursalId == request.SucursalId && c.Activo, cancellationToken)
             .ConfigureAwait(false);
 
-        if (sesion is null)
-            return Result.Fail<PedidoClienteDto>(ErrorCodes.NotFound, "Sesión de caja no encontrada.");
-
-        if (!string.Equals(sesion.Estado, EstadosConstants.SesionCaja.Abierta, StringComparison.OrdinalIgnoreCase))
-            return Result.Fail<PedidoClienteDto>(ErrorCodes.CashSessionClosed, "La sesión de caja está cerrada.");
+        if (!cajaActiva)
+            return Result.Fail<PedidoClienteDto>(ErrorCodes.NotFound, "Estación de caja no encontrada o inactiva.");
 
         var codigos = request.Items.Select(i => i.CodigoProducto.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var productos = await db.Productos
@@ -312,7 +311,8 @@ public sealed class PedidoClienteService
             var abono = new AbonosPedidoCliente
             {
                 PedidoClienteId = pedido.PedidoClienteId,
-                SesionCajaId = request.SesionCajaId,
+                CajaId = request.CajaId,
+                CorteCajaId = null,
                 UsuarioId = request.UsuarioId,
                 MetodoPagoCodigo = metodo,
                 TipoAbono = abonoCheck.Value.TipoAbono,
@@ -329,7 +329,7 @@ public sealed class PedidoClienteService
             {
                 var asiento = await FlujoEfectivoService.RegistrarAsientoEnContextoAsync(
                     db,
-                    sesion,
+                    request.CajaId,
                     request.UsuarioId,
                     NaturalezasFlujoConstants.AnticipoPedido,
                     request.MontoAnticipo,
@@ -346,7 +346,7 @@ public sealed class PedidoClienteService
 
                 AperturaCajonService.AgregarRegistroEnContexto(
                     db,
-                    sesion.SesionCajaId,
+                    request.CajaId,
                     request.UsuarioId,
                     "ANTICIPO_PEDIDO",
                     "ABONO_PEDIDO",
@@ -399,12 +399,13 @@ public sealed class PedidoClienteService
         if (pedido is null)
             return Result.Fail<AbonoPedidoDto>(ErrorCodes.NotFound, "Pedido de cliente no encontrado.");
 
-        var sesion = await db.SesionesCaja
-            .FirstOrDefaultAsync(s => s.SesionCajaId == request.SesionCajaId && s.CajaId == request.CajaId, cancellationToken)
+        var cajaActiva = await db.Cajas
+            .AsNoTracking()
+            .AnyAsync(c => c.CajaId == request.CajaId && c.Activo, cancellationToken)
             .ConfigureAwait(false);
 
-        if (sesion is null || !string.Equals(sesion.Estado, EstadosConstants.SesionCaja.Abierta, StringComparison.OrdinalIgnoreCase))
-            return Result.Fail<AbonoPedidoDto>(ErrorCodes.CashSessionClosed, "Se requiere una sesión de caja abierta para cobrar el abono.");
+        if (!cajaActiva)
+            return Result.Fail<AbonoPedidoDto>(ErrorCodes.NotFound, "Estación de caja no encontrada o inactiva.");
 
         var totalPedido = pedido.TotalPedido ?? (pedido.SubtotalBruto - pedido.DescuentoRapidoGlobal - pedido.DescuentoPromociones);
         var abonadoActual = pedido.AbonosPedidoCliente.Sum(a => a.MontoAbonado);
@@ -451,7 +452,8 @@ public sealed class PedidoClienteService
             var abono = new AbonosPedidoCliente
             {
                 PedidoClienteId = pedido.PedidoClienteId,
-                SesionCajaId = request.SesionCajaId,
+                CajaId = request.CajaId,
+                CorteCajaId = null,
                 UsuarioId = request.UsuarioId,
                 MetodoPagoCodigo = metodo,
                 TipoAbono = check.Value.TipoAbono,
@@ -469,7 +471,7 @@ public sealed class PedidoClienteService
             {
                 var asiento = await FlujoEfectivoService.RegistrarAsientoEnContextoAsync(
                     db,
-                    sesion,
+                    request.CajaId,
                     request.UsuarioId,
                     NaturalezasFlujoConstants.LiquidacionPedido,
                     request.MontoAbonado,
@@ -486,7 +488,7 @@ public sealed class PedidoClienteService
 
                 AperturaCajonService.AgregarRegistroEnContexto(
                     db,
-                    sesion.SesionCajaId,
+                    request.CajaId,
                     request.UsuarioId,
                     "LIQUIDACION_PEDIDO",
                     "ABONO_PEDIDO",
@@ -504,7 +506,7 @@ public sealed class PedidoClienteService
             return Result.Ok(new AbonoPedidoDto(
                 abono.AbonoPedidoId,
                 abono.PedidoClienteId,
-                abono.SesionCajaId,
+                abono.CajaId,
                 abono.UsuarioId,
                 abono.MetodoPagoCodigo,
                 abono.TipoAbono,
@@ -560,7 +562,6 @@ public sealed class PedidoClienteService
                 new RegistrarAbonoPedidoRequestDto(
                     request.PedidoClienteId,
                     request.CajaId,
-                    request.SesionCajaId,
                     request.UsuarioEntregaId,
                     request.MetodoPagoSaldoRestante,
                     saldoPendiente,
@@ -668,24 +669,25 @@ public sealed class PedidoClienteService
                     cancellationToken).ConfigureAwait(false);
             }
 
-            if (request.ReembolsarAbonosEnEfectivo && request.SesionCajaId.HasValue)
+            if (request.ReembolsarAbonosEnEfectivo && request.CajaId.HasValue)
             {
                 var totalAbonado = pedido.AbonosPedidoCliente.Sum(a => a.MontoAbonado);
                 if (totalAbonado > 0m)
                 {
-                    var sesion = await db.SesionesCaja
-                        .FirstOrDefaultAsync(s => s.SesionCajaId == request.SesionCajaId.Value && s.Estado == EstadosConstants.SesionCaja.Abierta, cancellationToken)
+                    var cajaValida = await db.Cajas
+                        .AsNoTracking()
+                        .AnyAsync(c => c.CajaId == request.CajaId.Value && c.Activo, cancellationToken)
                         .ConfigureAwait(false);
 
-                    if (sesion is null)
+                    if (!cajaValida)
                     {
                         await tx.RollbackAsync(cancellationToken).ConfigureAwait(false);
-                        return Result.Fail(ErrorCodes.CashSessionClosed, "Se requiere una sesión de caja abierta para reembolsar el anticipo.");
+                        return Result.Fail(ErrorCodes.NotFound, "Estación de caja no encontrada para reembolsar el anticipo.");
                     }
 
                     var asiento = await FlujoEfectivoService.RegistrarAsientoEnContextoAsync(
                         db,
-                        sesion,
+                        request.CajaId.Value,
                         request.UsuarioId,
                         NaturalezasFlujoConstants.DevolucionEfectivo,
                         totalAbonado,

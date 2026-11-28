@@ -5,37 +5,77 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="{StaticResource SurfaceCanvasBrush}"
     mc:Ignorable="d">
 
-    <ScrollViewer>
-        <StackPanel Spacing="10" MaxWidth="560" HorizontalAlignment="Left">
-            <TextBlock Text="Configuración de Caja, Impresora, Arranque y Licencia" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
+    <ScrollViewer Padding="16">
+        <StackPanel Spacing="14" MaxWidth="760" HorizontalAlignment="Left">
+            <TextBlock Text="Configuración de Caja, Teclado Virtual y Hardware" Style="{StaticResource PageTitleTextStyle}" TextWrapping="Wrap" />
             <InfoBar x:Name="StatusBar" IsOpen="False" />
 
-            <TextBox x:Name="NombreCajaBox" Header="Nombre Caja" />
-            <ComboBox x:Name="ModoBox" Header="Modo de Impresora" SelectedIndex="0" HorizontalAlignment="Stretch">
-                <ComboBoxItem Content="SPOOLER" />
-                <ComboBoxItem Content="ESCPOS_TCP" />
-                <ComboBoxItem Content="ESCPOS_SERIAL" />
-                <ComboBoxItem Content="ESCPOS_USB" />
-            </ComboBox>
-            <TextBox x:Name="ImpresoraNombreBox" Header="Nombre Impresora Windows (Spooler)" />
-            <TextBox x:Name="PuertoOIpBox" Header="IP:Puerto o Puerto Serial/USB (ESC/POS)" />
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <ComboBox x:Name="AnchoPapelBox" Header="Ancho Papel" SelectedIndex="1" Width="150">
-                    <ComboBoxItem Content="58" />
-                    <ComboBoxItem Content="80" />
-                </ComboBox>
-                <TextBox x:Name="CajonHexBox" Header="Comando Cajón HEX" Text="1B700019FA" Width="220" />
-            </StackPanel>
-            <CheckBox x:Name="AutoPrintCheck" Content="Imprimir ticket automáticamente al cobrar" />
-            <Button Content="Guardar Configuración de Caja" Click="OnGuardarCajaClick" />
+            <!-- Sección 1: Teclado Virtual Integrado y Cuadrícula Táctil POS -->
+            <Border Style="{StaticResource TouchCardBorderStyle}">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Teclado Virtual Integrado y Pantalla POS (Reflow Automático)" Style="{StaticResource SectionTitleTextStyle}" />
+                    <TextBlock Text="Desactiva el teclado virtual si esta estación usa teclado físico y lector de barras; el POS aprovechará el 100% del ancho automáticamente." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
 
-            <TextBlock Text="Sistema Operativo y Plataforma" FontWeight="SemiBold" Margin="0,10,0,0" />
-            <CheckBox x:Name="StartupCheck" Content="Arrancar TakiOne POS automáticamente con Windows" Click="OnStartupToggleClick" />
-            <TextBlock x:Name="LicenciaText" TextWrapping="Wrap" />
-            <TextBlock x:Name="HuellaText" FontSize="12" TextWrapping="Wrap" />
-            <Button Content="Verificar Actualizaciones" Click="OnCheckUpdatesClick" />
+                    <ComboBox x:Name="TecladoModoBox" Header="Modo de Teclado Virtual" SelectedIndex="0" HorizontalAlignment="Stretch" MinHeight="48">
+                        <ComboBoxItem Content="COMPLETO — NumPad embebido + Teclado QWERTY táctil" Tag="COMPLETO" />
+                        <ComboBoxItem Content="SOLO_NUMERICO — Solo NumPad embebido (sin QWERTY)" Tag="SOLO_NUMERICO" />
+                        <ComboBoxItem Content="DESACTIVADO — Sin teclado virtual (teclado físico / reflow 100%)" Tag="DESACTIVADO" />
+                    </ComboBox>
+
+                    <CheckBox x:Name="MostrarPadNumericoCheck" Content="Mostrar panel numérico (NumPad) embebido en Punto de Venta" IsChecked="True" />
+                    <CheckBox x:Name="MostrarCuadriculaCheck" Content="Mostrar cuadrícula de accesos rápidos en la zona superior del POS" IsChecked="True" />
+
+                    <ComboBox x:Name="ColumnasCuadriculaBox" Header="Columnas de la cuadrícula de accesos rápidos (3 a 10)" SelectedIndex="1" Width="260" MinHeight="48">
+                        <ComboBoxItem Content="3" />
+                        <ComboBoxItem Content="4" />
+                        <ComboBoxItem Content="5" />
+                        <ComboBoxItem Content="6" />
+                        <ComboBoxItem Content="7" />
+                        <ComboBoxItem Content="8" />
+                        <ComboBoxItem Content="9" />
+                        <ComboBoxItem Content="10" />
+                    </ComboBox>
+                </StackPanel>
+            </Border>
+
+            <!-- Sección 2: Caja, Impresora Térmica y Cajón -->
+            <Border Style="{StaticResource TouchCardBorderStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Estación de Caja, Impresora Térmica y Cajón" Style="{StaticResource SectionTitleTextStyle}" />
+                    <TextBox x:Name="NombreCajaBox" Header="Nombre Caja" MinHeight="48" />
+                    <ComboBox x:Name="ModoBox" Header="Modo de Impresora" SelectedIndex="0" HorizontalAlignment="Stretch" MinHeight="48">
+                        <ComboBoxItem Content="SPOOLER" />
+                        <ComboBoxItem Content="ESCPOS_TCP" />
+                        <ComboBoxItem Content="ESCPOS_SERIAL" />
+                        <ComboBoxItem Content="ESCPOS_USB" />
+                    </ComboBox>
+                    <TextBox x:Name="ImpresoraNombreBox" Header="Nombre Impresora Windows (Spooler)" MinHeight="48" />
+                    <TextBox x:Name="PuertoOIpBox" Header="IP:Puerto o Puerto Serial/USB (ESC/POS)" MinHeight="48" />
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <ComboBox x:Name="AnchoPapelBox" Header="Ancho Papel (mm)" SelectedIndex="1" Width="160" MinHeight="48">
+                            <ComboBoxItem Content="58" />
+                            <ComboBoxItem Content="80" />
+                        </ComboBox>
+                        <TextBox x:Name="CajonHexBox" Header="Comando Cajón HEX" Text="1B700019FA" Width="220" MinHeight="48" />
+                    </StackPanel>
+                    <CheckBox x:Name="AutoPrintCheck" Content="Imprimir ticket automáticamente al cobrar" />
+                    <Button Content="Guardar Configuración de Caja y Teclado" Style="{StaticResource TouchPrimaryButtonStyle}" Click="OnGuardarCajaClick" />
+                </StackPanel>
+            </Border>
+
+            <!-- Sección 3: Sistema Operativo y Licencia -->
+            <Border Style="{StaticResource TouchCardBorderStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Sistema Operativo y Plataforma" Style="{StaticResource SectionTitleTextStyle}" />
+                    <CheckBox x:Name="StartupCheck" Content="Arrancar TakiOne POS automáticamente con Windows" Click="OnStartupToggleClick" />
+                    <TextBlock x:Name="LicenciaText" TextWrapping="Wrap" />
+                    <TextBlock x:Name="HuellaText" Style="{StaticResource CaptionMutedTextStyle}" TextWrapping="Wrap" />
+                    <Button Content="Verificar Actualizaciones" Style="{StaticResource TouchButtonStyle}" Click="OnCheckUpdatesClick" />
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </Page>

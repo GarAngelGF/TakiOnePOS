@@ -99,7 +99,10 @@ public sealed class ProductoService
                 reservado,
                 disponible,
                 inv?.StockMinimo ?? 0m,
-                p.Activo);
+                p.Activo,
+                p.ImagenRuta,
+                p.ColorTarjetaHex,
+                p.PermiteVentaPorMonto);
         }).ToList();
 
         return Result.Ok<IReadOnlyList<ProductoDto>>(resultado);
@@ -151,7 +154,10 @@ public sealed class ProductoService
             reservado,
             inv?.StockDisponible ?? (actual - reservado),
             inv?.StockMinimo ?? 0m,
-            p.Activo));
+            p.Activo,
+            p.ImagenRuta,
+            p.ColorTarjetaHex,
+            p.PermiteVentaPorMonto));
     }
 
     public async Task<Result<ProductoDto>> GuardarAsync(
@@ -226,6 +232,9 @@ public sealed class ProductoService
         entity.UnidadMedida = unidad;
         entity.CostoCompra = request.CostoCompra;
         entity.PrecioVenta = request.PrecioVenta;
+        entity.ImagenRuta = string.IsNullOrWhiteSpace(request.ImagenRuta) ? null : request.ImagenRuta.Trim();
+        entity.ColorTarjetaHex = DepartamentoService.NormalizarHex(request.ColorTarjetaHex, "#F8FAFC");
+        entity.PermiteVentaPorMonto = request.PermiteVentaPorMonto;
         entity.Activo = request.Activo;
         entity.FechaActualizacionUtc = ahora;
 
@@ -308,7 +317,10 @@ public sealed class ProductoService
             stockReservado,
             stockActual - stockReservado,
             inv?.StockMinimo ?? 0m,
-            entity.Activo));
+            entity.Activo,
+            entity.ImagenRuta,
+            entity.ColorTarjetaHex,
+            entity.PermiteVentaPorMonto));
     }
 
     public async Task<Result> DesactivarAsync(

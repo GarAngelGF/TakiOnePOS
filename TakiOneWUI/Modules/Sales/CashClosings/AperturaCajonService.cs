@@ -5,16 +5,16 @@ using TakiOneWUI.Modules.Sales.DTOs;
 using TakiOneWUI.Shared.Abstractions;
 using TakiOneWUI.Shared.Results;
 
-namespace TakiOneWUI.Modules.Sales.CashSessions;
+namespace TakiOneWUI.Modules.Sales.CashClosings;
 
 /// <summary>
-/// Bitácora auditable de aperturas físicas del cajón (pulso ESC/POS 0x1B 0x70).
+/// Bitácora auditable de aperturas físicas del cajón (pulso ESC/POS 0x1B 0x70) por estación de caja y corte.
 /// </summary>
 public sealed class AperturaCajonService
 {
     private static readonly HashSet<string> MotivosValidos = new(StringComparer.OrdinalIgnoreCase)
     {
-        "APERTURA_TURNO", "VENTA_EFECTIVO", "ANTICIPO_PEDIDO", "LIQUIDACION_PEDIDO",
+        "VENTA_EFECTIVO", "ANTICIPO_PEDIDO", "LIQUIDACION_PEDIDO",
         "GASTO_OPERATIVO", "RETIRO_CAJA", "INGRESO_EXTRA", "DEVOLUCION",
         "COMPRA_PROVEEDOR", "CORTE_CAJA", "MANUAL_SIN_VENTA"
     };
@@ -43,17 +43,18 @@ public sealed class AperturaCajonService
 
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
 
-        var sesion = await db.SesionesCaja
-            .Include(s => s.Caja)
-            .FirstOrDefaultAsync(s => s.SesionCajaId == request.SesionCajaId, cancellationToken)
+        var caja = await db.Cajas
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.CajaId == request.CajaId && c.Activo, cancellationToken)
             .ConfigureAwait(false);
 
-        if (sesion is null)
-            return Result.Fail<long>(ErrorCodes.NotFound, "Sesión de caja no encontrada.");
+        if (caja is null)
+            return Result.Fail<long>(ErrorCodes.NotFound, "Estación de caja no encontrada o inactiva.");
 
         var entity = new AperturasCajon
         {
-            SesionCajaId = request.SesionCajaId,
+            CajaId = request.CajaId,
+            CorteCajaId = null,
             UsuarioId = request.UsuarioId,
             MotivoApertura = motivo,
             ReferenciaTipo = string.IsNullOrWhiteSpace(request.ReferenciaTipo) ? null : request.ReferenciaTipo.Trim().ToUpperInvariant(),
@@ -65,15 +66,14 @@ public sealed class AperturaCajonService
         db.AperturasCajon.Add(entity);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        // Graceful degradation: si falla la impresora/cajón físico, la bitácora ya quedó registrada
-        if (request.EnviarPulsoFisico && sesion.Caja is not null)
+        if (request.EnviarPulsoFisico)
         {
             var settings = new PrinterSettings(
-                sesion.Caja.ImpresoraModo,
-                sesion.Caja.ImpresoraNombre,
-                sesion.Caja.ImpresoraPuertoOIp,
-                sesion.Caja.AnchoPapelMm,
-                sesion.Caja.ComandoAbrirCajonHex);
+                caja.ImpresoraModo,
+                caja.ImpresoraNombre,
+                caja.ImpresoraPuertoOIp,
+                caja.AnchoPapelMm,
+                caja.ComandoAbrirCajonHex);
 
             _ = await _printerService.AbrirCajonAsync(settings, cancellationToken).ConfigureAwait(false);
         }
@@ -83,16 +83,18 @@ public sealed class AperturaCajonService
 
     public static void AgregarRegistroEnContexto(
         TakiOneDbContext db,
-        long sesionCajaId,
+        int cajaId,
         int usuarioId,
         string motivoApertura,
         string? referenciaTipo = null,
         long? referenciaId = null,
-        string? observacion = null)
+        string? observacion = null,
+        long? corteCajaId = null)
     {
         db.AperturasCajon.Add(new AperturasCajon
         {
-            SesionCajaId = sesionCajaId,
+            CajaId = cajaId,
+            CorteCajaId = corteCajaId,
             UsuarioId = usuarioId,
             MotivoApertura = motivoApertura,
             ReferenciaTipo = referenciaTipo,

@@ -2,8 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using TakiOneWUI.Data.Generated.Context;
 using TakiOneWUI.Data.Generated.Entities;
 using TakiOneWUI.Modules.Inventory.Services;
+using TakiOneWUI.Modules.Sales.CashClosings;
 using TakiOneWUI.Modules.Sales.CashFlow;
-using TakiOneWUI.Modules.Sales.CashSessions;
 using TakiOneWUI.Modules.Sales.DTOs;
 using TakiOneWUI.Shared.Constants;
 using TakiOneWUI.Shared.Results;
@@ -42,8 +42,8 @@ public sealed class DevolucionService
         if (!origenValido)
             return Result.Fail<DevolucionDto>(ErrorCodes.ValidationError, "El tipo de devolución no coincide con el documento de origen proporcionado.");
 
-        if (request.AfectaCajaEfectivo && !request.SesionCajaId.HasValue)
-            return Result.Fail<DevolucionDto>(ErrorCodes.CashSessionClosed, "Se requiere una sesión de caja abierta cuando la devolución afecta efectivo.");
+        if (request.AfectaCajaEfectivo && !request.CajaId.HasValue)
+            return Result.Fail<DevolucionDto>(ErrorCodes.ValidationError, "Se requiere una estación de caja activa cuando la devolución afecta efectivo.");
 
         decimal montoReembolsado = 0m;
         foreach (var item in request.Items)
@@ -56,15 +56,16 @@ public sealed class DevolucionService
 
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
 
-        SesionesCaja? sesion = null;
-        if (request.AfectaCajaEfectivo && request.SesionCajaId.HasValue)
+        Cajas? caja = null;
+        if (request.AfectaCajaEfectivo && request.CajaId.HasValue)
         {
-            sesion = await db.SesionesCaja
-                .FirstOrDefaultAsync(s => s.SesionCajaId == request.SesionCajaId.Value && s.Estado == EstadosConstants.SesionCaja.Abierta, cancellationToken)
+            caja = await db.Cajas
+                .AsNoTracking()
+                .FirstOrDefaultAsync(c => c.CajaId == request.CajaId.Value && c.Activo, cancellationToken)
                 .ConfigureAwait(false);
 
-            if (sesion is null)
-                return Result.Fail<DevolucionDto>(ErrorCodes.CashSessionClosed, "Sesión de caja no encontrada o cerrada.");
+            if (caja is null)
+                return Result.Fail<DevolucionDto>(ErrorCodes.NotFound, "Estación de caja no encontrada o inactiva.");
         }
 
         await using var tx = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
@@ -75,7 +76,8 @@ public sealed class DevolucionService
             {
                 SyncId = Guid.NewGuid(),
                 SucursalId = request.SucursalId,
-                SesionCajaId = request.AfectaCajaEfectivo ? request.SesionCajaId : null,
+                CajaId = request.AfectaCajaEfectivo ? request.CajaId : null,
+                CorteCajaId = null,
                 UsuarioId = request.UsuarioId,
                 TipoDevolucion = tipo,
                 VentaId = request.VentaId,
@@ -136,7 +138,7 @@ public sealed class DevolucionService
                 }
             }
 
-            if (request.AfectaCajaEfectivo && sesion is not null && montoReembolsado > 0m)
+            if (request.AfectaCajaEfectivo && caja is not null && montoReembolsado > 0m)
             {
                 var naturaleza = tipo == "PROVEEDOR"
                     ? NaturalezasFlujoConstants.IngresoExtra
@@ -144,7 +146,7 @@ public sealed class DevolucionService
 
                 var asiento = await FlujoEfectivoService.RegistrarAsientoEnContextoAsync(
                     db,
-                    sesion,
+                    caja.CajaId,
                     request.UsuarioId,
                     naturaleza,
                     montoReembolsado,
@@ -161,7 +163,7 @@ public sealed class DevolucionService
 
                 AperturaCajonService.AgregarRegistroEnContexto(
                     db,
-                    sesion.SesionCajaId,
+                    caja.CajaId,
                     request.UsuarioId,
                     "DEVOLUCION",
                     "DEVOLUCION",
@@ -175,7 +177,7 @@ public sealed class DevolucionService
             return Result.Ok(new DevolucionDto(
                 dev.DevolucionId,
                 dev.SucursalId,
-                dev.SesionCajaId,
+                dev.CajaId,
                 dev.TipoDevolucion,
                 dev.VentaId,
                 dev.PedidoClienteId,
@@ -215,7 +217,7 @@ public sealed class DevolucionService
             .Select(d => new DevolucionDto(
                 d.DevolucionId,
                 d.SucursalId,
-                d.SesionCajaId,
+                d.CajaId,
                 d.TipoDevolucion,
                 d.VentaId,
                 d.PedidoClienteId,
