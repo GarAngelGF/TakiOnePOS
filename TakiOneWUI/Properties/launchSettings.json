@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "TakiOneWUI (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "TakiOneWUI (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}

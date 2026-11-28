@@ -1,0 +1,15 @@
+{
+  "CodeGenerationMode": 5,
+  "ContextClassName": "TakiOneDbContext",
+  "ContextNamespace": "TakiOneWUI.Data.Generated.Context",
+  "ModelNamespace": "TakiOneWUI.Data.Generated.Entities",
+  "OutputContextPath": "Data\\Generated\\Context",
+  "OutputPath": "Data\\Generated\\Entities",
+  "RootNamespace": "TakiOneWUI",
+  "UseDbContextSplitting": false,
+  "UseFluentApiOnly": true,
+  "UseInflector": false,
+  "UseNullableReferences": true,
+  "UseSchemaFolders": false,
+  "UseSchemaNamespaces": false
+}

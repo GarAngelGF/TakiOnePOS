@@ -1,0 +1,64 @@
+namespace TakiOneWUI.Shared.Constants;
+
+public static class EstadosConstants
+{
+    public static class SesionCaja
+    {
+        public const string Abierta = "ABIERTA";
+        public const string Cerrada = "CERRADA";
+    }
+
+    public static class Venta
+    {
+        public const string Completada = "COMPLETADA";
+        public const string DevueltaParcial = "DEVUELTA_PARCIAL";
+        public const string DevueltaTotal = "DEVUELTA_TOTAL";
+        public const string Cancelada = "CANCELADA";
+    }
+
+    public static class PedidoCliente
+    {
+        public const string Pendiente = "PENDIENTE";
+        public const string LiquidadoPorEntregar = "LIQUIDADO_POR_ENTREGAR";
+        public const string Entregado = "ENTREGADO";
+        public const string Cancelado = "CANCELADO";
+    }
+
+    public static class OrdenCompra
+    {
+        public const string Pendiente = "PENDIENTE";
+        public const string Enviada = "ENVIADA";
+        public const string Parcial = "PARCIAL";
+        public const string Recibida = "RECIBIDA";
+        public const string Cancelada = "CANCELADA";
+    }
+
+    public static class Compra
+    {
+        public const string Registrada = "REGISTRADA";
+        public const string Cancelada = "CANCELADA";
+    }
+
+    public static class Licencia
+    {
+        public const string Pendiente = "PENDIENTE";
+        public const string Activa = "ACTIVA";
+        public const string Vencida = "VENCIDA";
+        public const string Suspendida = "SUSPENDIDA";
+        public const string Revocada = "REVOCADA";
+    }
+
+    public static class IntencionPagoMp
+    {
+        public const string Creada = "CREADA";
+        public const string Open = "OPEN";
+        public const string OnTerminal = "ON_TERMINAL";
+        public const string Processing = "PROCESSING";
+        public const string Processed = "PROCESSED";
+        public const string Finished = "FINISHED";
+        public const string Canceled = "CANCELED";
+        public const string Abandoned = "ABANDONED";
+        public const string Error = "ERROR";
+        public const string Timeout = "TIMEOUT";
+    }
+}
