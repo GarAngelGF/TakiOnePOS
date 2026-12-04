@@ -9,107 +9,128 @@
     Background="{StaticResource SurfaceCanvasBrush}"
     mc:Ignorable="d">
 
-    <Grid Padding="16" RowSpacing="12">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+    <Grid>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="LayoutStates">
+                <VisualState x:Name="WideState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="960" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="FlowRightColDef.Width" Value="370" />
+                        <Setter Target="FlowCaptureCard.(Grid.Row)" Value="0" />
+                        <Setter Target="FlowCaptureCard.(Grid.Column)" Value="1" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="NarrowState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="FlowRightColDef.Width" Value="0" />
+                        <Setter Target="FlowCaptureCard.(Grid.Row)" Value="1" />
+                        <Setter Target="FlowCaptureCard.(Grid.Column)" Value="0" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
 
-        <Grid Grid.Row="0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel Spacing="2">
-                <TextBlock Text="Registrar Flujo de Efectivo" Style="{StaticResource PageTitleTextStyle}" />
-                <TextBlock Text="Elige el tipo, toca la categoría y captura el monto en efectivo" Style="{StaticResource BodySecondaryTextStyle}" />
-            </StackPanel>
-            <Button Grid.Column="1" Content="↻ Actualizar categorías" Style="{StaticResource TouchButtonStyle}" Click="OnReloadClick" />
-        </Grid>
-
-        <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" />
-
-        <Grid Grid.Row="2" ColumnSpacing="16">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1.25*" />
-                <ColumnDefinition Width="380" />
-            </Grid.ColumnDefinitions>
-
-            <!-- Columna izquierda: Naturaleza 1-tap + Tarjetas táctiles de categorías activas (solo registro) -->
-            <Grid Grid.Column="0" RowSpacing="12">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-
-                <Grid Grid.Row="0" ColumnSpacing="8">
+        <ScrollViewer Padding="20" VerticalScrollBarVisibility="Auto">
+            <StackPanel MaxWidth="1280" HorizontalAlignment="Center" Spacing="14">
+                <Grid ColumnSpacing="12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Button x:Name="NatGastoBtn" Grid.Column="0" Content="Gasto Operativo" Style="{StaticResource TouchPrimaryButtonStyle}" HorizontalAlignment="Stretch" Click="OnSelectNaturalezaClick" Tag="GASTO_OPERATIVO" />
-                    <Button x:Name="NatRetiroBtn" Grid.Column="1" Content="Retiro / Sangría" Style="{StaticResource TouchButtonStyle}" HorizontalAlignment="Stretch" Click="OnSelectNaturalezaClick" Tag="RETIRO_CAJA" />
-                    <Button x:Name="NatIngresoBtn" Grid.Column="2" Content="Ingreso Extra" Style="{StaticResource TouchButtonStyle}" HorizontalAlignment="Stretch" Click="OnSelectNaturalezaClick" Tag="INGRESO_EXTRA" />
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Registrar Flujo de Efectivo" Style="{StaticResource PageTitleTextStyle}" />
+                        <TextBlock Text="Elige el tipo, toca la categoría y captura el monto en efectivo." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="↻ Actualizar categorías" Style="{StaticResource TouchButtonStyle}" VerticalAlignment="Center" Click="OnReloadClick" />
                 </Grid>
 
-                <Border Grid.Row="1" Style="{StaticResource TouchCardBorderStyle}">
-                    <Grid RowSpacing="10">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" />
-                        </Grid.RowDefinitions>
-                        <TextBlock Text="Categorías disponibles (toca una tarjeta para seleccionar)" Style="{StaticResource SectionTitleTextStyle}" />
-                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                            <Grid x:Name="CategoriesCardsGrid" RowSpacing="10" ColumnSpacing="10" />
-                        </ScrollViewer>
-                    </Grid>
-                </Border>
-            </Grid>
+                <InfoBar x:Name="StatusBar" IsOpen="False" />
 
-            <!-- Columna derecha: Captura rápida de monto + NumPad + Concepto condicional -->
-            <Border Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}">
-                <StackPanel Spacing="12">
-                    <StackPanel Spacing="2">
-                        <TextBlock Text="Captura de Movimiento" Style="{StaticResource SectionTitleTextStyle}" />
-                        <TextBlock x:Name="SelectedCategoryText" Text="Selecciona una categoría a la izquierda" Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
+                <Grid ColumnSpacing="16" RowSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition x:Name="FlowRightColDef" Width="370" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Columna izquierda: Naturaleza + Tarjetas táctiles -->
+                    <StackPanel Grid.Row="0" Grid.Column="0" Spacing="12">
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="NatGastoBtn" Grid.Column="0" Content="Gasto Operativo" Style="{StaticResource TouchPrimaryButtonStyle}" HorizontalAlignment="Stretch" Click="OnSelectNaturalezaClick" Tag="GASTO_OPERATIVO" />
+                            <Button x:Name="NatRetiroBtn" Grid.Column="1" Content="Retiro / Sangría" Style="{StaticResource TouchButtonStyle}" HorizontalAlignment="Stretch" Click="OnSelectNaturalezaClick" Tag="RETIRO_CAJA" />
+                            <Button x:Name="NatIngresoBtn" Grid.Column="2" Content="Ingreso Extra" Style="{StaticResource TouchButtonStyle}" HorizontalAlignment="Stretch" Click="OnSelectNaturalezaClick" Tag="INGRESO_EXTRA" />
+                        </Grid>
+
+                        <Border Style="{StaticResource TouchCardBorderStyle}" MinHeight="420">
+                            <Grid RowSpacing="12">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="Categorías disponibles (toca una tarjeta para seleccionar)" Style="{StaticResource SectionTitleTextStyle}" TextWrapping="Wrap" />
+                                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="440">
+                                    <Grid x:Name="CategoriesCardsGrid" RowSpacing="10" ColumnSpacing="10" />
+                                </ScrollViewer>
+                            </Grid>
+                        </Border>
                     </StackPanel>
 
-                    <TextBox
-                        x:Name="MontoBox"
-                        Header="Monto ($)"
-                        FontSize="26"
-                        FontWeight="Bold"
-                        MinHeight="56"
-                        Tag="NoQwerty" />
+                    <!-- Columna derecha: Captura rápida + NumPad -->
+                    <Border x:Name="FlowCaptureCard" Grid.Row="0" Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}">
+                        <StackPanel Spacing="12">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Captura de Movimiento" Style="{StaticResource SectionTitleTextStyle}" />
+                                <TextBlock x:Name="SelectedCategoryText" Text="Selecciona una categoría a la izquierda" Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
+                            </StackPanel>
 
-                    <!-- Solo visible y obligatorio cuando RequiereConcepto == true -->
-                    <TextBox
-                        x:Name="ConceptoBox"
-                        Header="Concepto explicativo *"
-                        MinHeight="48"
-                        Visibility="Collapsed"
-                        PlaceholderText="Describe brevemente el movimiento..." />
+                            <TextBox
+                                x:Name="MontoBox"
+                                Header="Monto ($)"
+                                FontSize="26"
+                                FontWeight="Bold"
+                                MinHeight="56"
+                                Tag="NoQwerty" />
 
-                    <controls:NumPadControl
-                        x:Name="CashFlowNumPad"
-                        ShowDecimalKey="True"
-                        ShowPlusKey="False"
-                        AcceptLabel="Registrar"
-                        KeyPressed="OnNumPadKey"
-                        BackspacePressed="OnNumPadBackspace"
-                        ClearPressed="OnNumPadClear"
-                        EnterPressed="OnNumPadEnter" />
+                            <TextBox
+                                x:Name="ConceptoBox"
+                                Header="Concepto explicativo *"
+                                MinHeight="48"
+                                Visibility="Collapsed"
+                                PlaceholderText="Describe brevemente el movimiento..." />
 
-                    <Button
-                        x:Name="RegistrarBtn"
-                        Content="REGISTRAR MOVIMIENTO"
-                        Style="{StaticResource TouchCobrarButtonStyle}"
-                        HorizontalAlignment="Stretch"
-                        Click="OnRegistrarClick" />
-                </StackPanel>
-            </Border>
-        </Grid>
+                            <controls:NumPadControl
+                                x:Name="CashFlowNumPad"
+                                ShowDecimalKey="True"
+                                ShowPlusKey="False"
+                                AcceptLabel="Registrar"
+                                KeyPressed="OnNumPadKey"
+                                BackspacePressed="OnNumPadBackspace"
+                                ClearPressed="OnNumPadClear"
+                                EnterPressed="OnNumPadEnter" />
+
+                            <Button
+                                x:Name="RegistrarBtn"
+                                Content="REGISTRAR MOVIMIENTO"
+                                Style="{StaticResource TouchCobrarButtonStyle}"
+                                HorizontalAlignment="Stretch"
+                                Click="OnRegistrarClick" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
     </Grid>
 </Page>

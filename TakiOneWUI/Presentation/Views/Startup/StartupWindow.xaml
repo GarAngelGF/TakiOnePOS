@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Window
+    x:Class="TakiOneWUI.Presentation.Views.Startup.StartupWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:TakiOneWUI.Presentation.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Title="TakiOne POS — Iniciando"
+    mc:Ignorable="d">
+
+    <Grid RequestedTheme="Light" Background="{StaticResource SurfaceCanvasBrush}" Padding="24">
+        <Border
+            Style="{StaticResource TouchCardBorderStyle}"
+            MaxWidth="520"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Center"
+            Padding="28">
+            <StackPanel Spacing="16">
+                <Border
+                    Background="{StaticResource AccentPrimaryBrush}"
+                    CornerRadius="8"
+                    Padding="14,6"
+                    HorizontalAlignment="Center">
+                    <TextBlock
+                        Text="TAKIONE POS"
+                        Foreground="{StaticResource TextOnPrimaryBrush}"
+                        FontSize="13"
+                        FontWeight="Bold"
+                        CharacterSpacing="100" />
+                </Border>
+
+                <TextBlock
+                    x:Name="TitleText"
+                    Text="Preparando entorno y base de datos..."
+                    Style="{StaticResource PageTitleTextStyle}"
+                    HorizontalAlignment="Center"
+                    TextAlignment="Center"
+                    TextWrapping="Wrap" />
+
+                <StackPanel x:Name="LoadingPanel" Spacing="12" HorizontalAlignment="Center">
+                    <ProgressRing
+                        x:Name="InitProgressRing"
+                        IsActive="True"
+                        Width="44"
+                        Height="44"
+                        Foreground="{StaticResource AccentPrimaryBrush}" />
+                    <TextBlock
+                        x:Name="StatusText"
+                        Text="Verificando configuración local..."
+                        Style="{StaticResource BodySecondaryTextStyle}"
+                        HorizontalAlignment="Center"
+                        TextAlignment="Center"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+
+                <StackPanel x:Name="ErrorPanel" Visibility="Collapsed" Spacing="12">
+                    <InfoBar
+                        x:Name="ErrorInfoBar"
+                        IsOpen="True"
+                        IsClosable="False"
+                        Severity="Error"
+                        Title="No se pudo conectar con SQL Server" />
+
+                    <TextBlock
+                        x:Name="ConfigPathHintText"
+                        Style="{StaticResource CaptionMutedTextStyle}"
+                        TextWrapping="Wrap"
+                        IsTextSelectionEnabled="True" />
+
+                    <controls:WrapPanel Spacing="12" LineSpacing="10" HorizontalAlignment="Center">
+                        <Button
+                            x:Name="RetryBtn"
+                            Content="Reintentar"
+                            Style="{StaticResource TouchPrimaryButtonStyle}"
+                            MinWidth="160"
+                            Click="OnRetryClick" />
+                        <Button
+                            x:Name="OpenConfigBtn"
+                            Content="Abrir carpeta de configuración"
+                            Style="{StaticResource TouchButtonStyle}"
+                            Click="OnOpenConfigFolderClick" />
+                    </controls:WrapPanel>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

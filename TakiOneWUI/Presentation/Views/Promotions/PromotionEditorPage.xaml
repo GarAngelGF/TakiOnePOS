@@ -5,53 +5,100 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="{StaticResource SurfaceCanvasBrush}"
     mc:Ignorable="d">
 
-    <ScrollViewer>
-        <StackPanel Spacing="10" MaxWidth="580" HorizontalAlignment="Left">
-            <TextBlock Text="Editor de Promoción / Descuento" FontSize="22" FontWeight="SemiBold" />
-            <InfoBar x:Name="StatusBar" IsOpen="False" />
+    <ScrollViewer Padding="20" VerticalScrollBarVisibility="Auto">
+        <Border
+            Style="{StaticResource TouchCardBorderStyle}"
+            MaxWidth="740"
+            HorizontalAlignment="Center"
+            Padding="24">
+            <StackPanel Spacing="16">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Editor de Promoción / Descuento" Style="{StaticResource PageTitleTextStyle}" TextWrapping="Wrap" />
+                        <TextBlock Text="Define condiciones, beneficios y periodo de vigencia de la promoción." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="← Promociones" Style="{StaticResource TouchButtonStyle}" VerticalAlignment="Center" Click="OnVolverClick" />
+                </Grid>
 
-            <TextBox x:Name="NombreBox" Header="Nombre *" PlaceholderText="Ej. 25% en compras > $200 / 2x1 Cable" />
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <ComboBox x:Name="TipoBox" Header="Tipo" SelectedIndex="0" Width="200">
-                    <ComboBoxItem Content="PORCENTAJE" />
-                    <ComboBoxItem Content="MONTO_FIJO" />
-                    <ComboBoxItem Content="NXM" />
-                    <ComboBoxItem Content="REGALO_COMPRA" />
-                </ComboBox>
-                <ComboBox x:Name="AlcanceBox" Header="Alcance" SelectedIndex="0" Width="240">
-                    <ComboBoxItem Content="COMPRA_GENERAL" />
-                    <ComboBoxItem Content="PRODUCTOS_ESPECIFICOS" />
-                </ComboBox>
-            </StackPanel>
+                <InfoBar x:Name="StatusBar" IsOpen="False" />
 
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <TextBox x:Name="ValorDescBox" Header="Valor (% o $)" Text="10" Width="150" />
-                <TextBox x:Name="NCompraBox" Header="NxM: Compra N" Width="130" />
-                <TextBox x:Name="MPagaBox" Header="NxM: Paga M" Width="130" />
-                <TextBox x:Name="MontoMinBox" Header="Monto mín. ($)" Width="140" />
-            </StackPanel>
+                <TextBox x:Name="NombreBox" Header="Nombre *" PlaceholderText="Ej. 25% en compras > $200 / 2x1 Cable" MinHeight="48" />
 
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <TextBox x:Name="CodigoCondBox" Header="Código prod. condición (opc.)" Width="220" />
-                <TextBox x:Name="CantCondBox" Header="Cant. req." Text="1" Width="100" />
-            </StackPanel>
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <ComboBox x:Name="TipoBox" Grid.Column="0" Header="Tipo" SelectedIndex="0" HorizontalAlignment="Stretch" MinHeight="48">
+                        <ComboBoxItem Content="PORCENTAJE" />
+                        <ComboBoxItem Content="MONTO_FIJO" />
+                        <ComboBoxItem Content="NXM" />
+                        <ComboBoxItem Content="REGALO_COMPRA" />
+                    </ComboBox>
+                    <ComboBox x:Name="AlcanceBox" Grid.Column="1" Header="Alcance" SelectedIndex="0" HorizontalAlignment="Stretch" MinHeight="48">
+                        <ComboBoxItem Content="COMPRA_GENERAL" />
+                        <ComboBoxItem Content="PRODUCTOS_ESPECIFICOS" />
+                    </ComboBox>
+                </Grid>
 
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <TextBox x:Name="CodigoBenBox" Header="Código prod. beneficio/regalo (opc.)" Width="240" />
-                <TextBox x:Name="CantBenBox" Header="Cant. ben." Text="1" Width="100" />
-            </StackPanel>
+                <Grid ColumnSpacing="12" RowSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBox x:Name="ValorDescBox" Grid.Row="0" Grid.Column="0" Header="Valor (% o $)" Text="10" MinHeight="48" />
+                    <TextBox x:Name="MontoMinBox" Grid.Row="0" Grid.Column="1" Header="Monto mínimo ($)" MinHeight="48" />
+                    <TextBox x:Name="NCompraBox" Grid.Row="1" Grid.Column="0" Header="NxM: Compra N" MinHeight="48" />
+                    <TextBox x:Name="MPagaBox" Grid.Row="1" Grid.Column="1" Header="NxM: Paga M" MinHeight="48" />
+                </Grid>
 
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <DatePicker x:Name="InicioPicker" Header="Fecha Inicio" />
-                <DatePicker x:Name="FinPicker" Header="Fecha Vencimiento" />
-            </StackPanel>
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="CodigoCondBox" Grid.Column="0" Header="Código prod. condición (opc.)" MinHeight="48" />
+                    <TextBox x:Name="CantCondBox" Grid.Column="1" Header="Cant. requerida" Text="1" MinHeight="48" />
+                </Grid>
 
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Content="Guardar Promoción" Click="OnGuardarClick" MinHeight="48" />
-                <Button Content="Volver a Promociones" Click="OnVolverClick" MinHeight="48" />
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="CodigoBenBox" Grid.Column="0" Header="Código prod. beneficio/regalo (opc.)" MinHeight="48" />
+                    <TextBox x:Name="CantBenBox" Grid.Column="1" Header="Cant. beneficio" Text="1" MinHeight="48" />
+                </Grid>
+
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <DatePicker x:Name="InicioPicker" Grid.Column="0" Header="Fecha Inicio" HorizontalAlignment="Stretch" />
+                    <DatePicker x:Name="FinPicker" Grid.Column="1" Header="Fecha Vencimiento" HorizontalAlignment="Stretch" />
+                </Grid>
+
+                <Grid ColumnSpacing="12" Margin="0,6,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0" Content="Volver a Promociones" Style="{StaticResource TouchButtonStyle}" Click="OnVolverClick" MinHeight="54" />
+                    <Button Grid.Column="1" Content="Guardar Promoción" Style="{StaticResource TouchPrimaryButtonStyle}" Click="OnGuardarClick" HorizontalAlignment="Stretch" MinHeight="54" />
+                </Grid>
             </StackPanel>
-        </StackPanel>
+        </Border>
     </ScrollViewer>
 </Page>

@@ -5,55 +5,184 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="{StaticResource SurfaceCanvasBrush}"
     mc:Ignorable="d">
 
-    <ScrollViewer>
-        <StackPanel Spacing="10" MaxWidth="620" HorizontalAlignment="Left">
-            <TextBlock Text="Configuración Inicial (First-Time Setup)" FontSize="22" FontWeight="SemiBold" />
-            <Button Content="Ya tengo cuenta — Iniciar sesión con Correo (Admin)" Click="OnGoAdminLoginClick" />
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20">
+        <Border
+            Style="{StaticResource TouchCardBorderStyle}"
+            HorizontalAlignment="Center"
+            MaxWidth="740"
+            Padding="24">
+            <StackPanel Spacing="16">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Configuración Inicial" Style="{StaticResource PageTitleTextStyle}" />
+                        <TextBlock
+                            Text="Registra los datos de tu negocio y tu cuenta de Administrador Principal."
+                            Style="{StaticResource BodySecondaryTextStyle}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button
+                        Grid.Column="1"
+                        Content="Ya tengo cuenta (Admin)"
+                        Click="OnGoAdminLoginClick"
+                        Style="{StaticResource TouchButtonStyle}"
+                        VerticalAlignment="Center"
+                        MinHeight="48" />
+                </Grid>
 
-            <InfoBar x:Name="StatusBar" IsOpen="False" />
+                <InfoBar x:Name="StatusBar" IsOpen="False" />
 
-            <TextBlock Text="1. Datos del Negocio y Sucursal" FontWeight="SemiBold" Margin="0,8,0,0" />
-            <TextBox x:Name="NombreComercialBox" Header="Nombre del Negocio *" PlaceholderText="Ej. Ferretería TakiOne" />
-            <TextBox x:Name="GiroBox" Header="Giro *" PlaceholderText="Ej. Material Eléctrico / Ferretería" />
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <TextBox x:Name="RfcBox" Header="RFC (opcional, 12-13 chars)" Width="240" />
-                <TextBox x:Name="MargenBox" Header="Margen Ganancia Default (%)" Text="30" Width="200" />
+                <!-- Sección 1 -->
+                <Border
+                    Background="{StaticResource SurfaceSubtleBrush}"
+                    BorderBrush="{StaticResource BorderSubtleBrush}"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Padding="16">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="1. Datos del Negocio y Sucursal" Style="{StaticResource SectionTitleTextStyle}" />
+                        <Grid ColumnSpacing="12" RowSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBox
+                                x:Name="NombreComercialBox"
+                                Grid.Row="0"
+                                Grid.Column="0"
+                                Header="Nombre del Negocio *"
+                                PlaceholderText="Ej. Ferretería TakiOne" />
+                            <TextBox
+                                x:Name="GiroBox"
+                                Grid.Row="0"
+                                Grid.Column="1"
+                                Header="Giro *"
+                                PlaceholderText="Ej. Material Eléctrico / Ferretería" />
+                            <TextBox
+                                x:Name="RfcBox"
+                                Grid.Row="1"
+                                Grid.Column="0"
+                                Header="RFC (opcional, 12-13 chars)" />
+                            <TextBox
+                                x:Name="MargenBox"
+                                Grid.Row="1"
+                                Grid.Column="1"
+                                Header="Margen Ganancia Default (%)"
+                                Text="30" />
+                        </Grid>
+
+                        <Grid ColumnSpacing="12" RowSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="150" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="SucursalNombreBox" Grid.Column="0" Header="Sucursal" Text="Sucursal Principal" />
+                            <TextBox x:Name="SucursalCodigoBox" Grid.Column="1" Header="Código" Text="MATRIZ" />
+                            <TextBox x:Name="CajaNombreBox" Grid.Column="2" Header="Caja Local" Text="Caja Principal" />
+                        </Grid>
+
+                        <ComboBox x:Name="AnchoPapelBox" Header="Ancho Impresora Térmica" SelectedIndex="1" MinWidth="220" HorizontalAlignment="Left">
+                            <ComboBoxItem Content="58 mm" Tag="58" />
+                            <ComboBoxItem Content="80 mm" Tag="80" />
+                        </ComboBox>
+                    </StackPanel>
+                </Border>
+
+                <!-- Sección 2 -->
+                <Border
+                    Background="{StaticResource SurfaceSubtleBrush}"
+                    BorderBrush="{StaticResource BorderSubtleBrush}"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Padding="16">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="2. Administrador Principal" Style="{StaticResource SectionTitleTextStyle}" />
+                        <Grid ColumnSpacing="12" RowSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBox
+                                x:Name="AdminNombreBox"
+                                Grid.Row="0"
+                                Grid.Column="0"
+                                Header="Nombre a mostrar *"
+                                PlaceholderText="Ej. Ángel García" />
+                            <TextBox
+                                x:Name="AdminCorreoBox"
+                                Grid.Row="0"
+                                Grid.Column="1"
+                                Header="Correo electrónico *"
+                                PlaceholderText="admin@negocio.com" />
+                            <PasswordBox
+                                x:Name="AdminPasswordBox"
+                                Grid.Row="1"
+                                Grid.Column="0"
+                                Header="Contraseña * (mín. 8 chars, letra+número)" />
+                            <PasswordBox
+                                x:Name="AdminPinBox"
+                                Grid.Row="1"
+                                Grid.Column="1"
+                                Header="PIN táctil * (4-8 dígitos)"
+                                MaxLength="8" />
+                        </Grid>
+
+                        <CheckBox
+                            x:Name="AgregarExtraCheck"
+                            Content="Agregar un usuario extra ahora (opcional)"
+                            Checked="OnToggleExtra"
+                            Unchecked="OnToggleExtra" />
+
+                        <StackPanel x:Name="ExtraUserPanel" Visibility="Collapsed" Spacing="12" Padding="12,4,0,0">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="180" />
+                                    <ColumnDefinition Width="180" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="ExtraNombreBox" Grid.Column="0" Header="Nombre usuario extra *" PlaceholderText="Ej. Cajero 1" />
+                                <ComboBox x:Name="ExtraRolBox" Grid.Column="1" Header="Rol" SelectedIndex="0" HorizontalAlignment="Stretch" SelectionChanged="OnExtraRolChanged">
+                                    <ComboBoxItem Content="VENDEDOR" />
+                                    <ComboBoxItem Content="ADMIN" />
+                                </ComboBox>
+                                <PasswordBox x:Name="ExtraPinBox" Grid.Column="2" Header="PIN táctil * (4-8)" MaxLength="8" />
+                            </Grid>
+                            <Grid x:Name="ExtraAdminCredsPanel" Visibility="Collapsed" ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="ExtraCorreoBox" Grid.Column="0" Header="Correo (requerido para ADMIN)" />
+                                <PasswordBox x:Name="ExtraPasswordBox" Grid.Column="1" Header="Contraseña (requerida para ADMIN)" />
+                            </Grid>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Button
+                    x:Name="GuardarBtn"
+                    Content="Guardar Configuración y Entrar"
+                    Click="OnGuardarClick"
+                    Style="{StaticResource TouchPrimaryButtonStyle}"
+                    HorizontalAlignment="Stretch"
+                    MinHeight="56"
+                    Margin="0,4,0,0" />
             </StackPanel>
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <TextBox x:Name="SucursalNombreBox" Header="Sucursal" Text="Sucursal Principal" Width="220" />
-                <TextBox x:Name="SucursalCodigoBox" Header="Código" Text="MATRIZ" Width="120" />
-                <TextBox x:Name="CajaNombreBox" Header="Caja Local" Text="Caja Principal" Width="180" />
-            </StackPanel>
-            <ComboBox x:Name="AnchoPapelBox" Header="Ancho Impresora Térmica" SelectedIndex="1" Width="180">
-                <ComboBoxItem Content="58 mm" Tag="58" />
-                <ComboBoxItem Content="80 mm" Tag="80" />
-            </ComboBox>
-
-            <TextBlock Text="2. Administrador Principal (App POS + futura App Móvil)" FontWeight="SemiBold" Margin="0,8,0,0" />
-            <TextBox x:Name="AdminNombreBox" Header="Nombre a mostrar *" PlaceholderText="Ej. Ángel García" />
-            <TextBox x:Name="AdminCorreoBox" Header="Correo electrónico *" PlaceholderText="admin@negocio.com" />
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <PasswordBox x:Name="AdminPasswordBox" Header="Contraseña * (mín. 8 chars, letra+número)" Width="300" />
-                <PasswordBox x:Name="AdminPinBox" Header="PIN táctil * (4-8 dígitos)" MaxLength="8" Width="200" />
-            </StackPanel>
-
-            <CheckBox x:Name="AgregarExtraCheck" Content="Agregar un usuario extra ahora (opcional)" Checked="OnToggleExtra" Unchecked="OnToggleExtra" />
-            <StackPanel x:Name="ExtraUserPanel" Visibility="Collapsed" Spacing="8" Padding="12,0,0,0">
-                <TextBox x:Name="ExtraNombreBox" Header="Nombre usuario extra *" PlaceholderText="Ej. Cajero 1" />
-                <ComboBox x:Name="ExtraRolBox" Header="Rol" SelectedIndex="0" Width="180" SelectionChanged="OnExtraRolChanged">
-                    <ComboBoxItem Content="VENDEDOR" />
-                    <ComboBoxItem Content="ADMIN" />
-                </ComboBox>
-                <PasswordBox x:Name="ExtraPinBox" Header="PIN táctil * (4-8 dígitos)" MaxLength="8" Width="200" HorizontalAlignment="Left" />
-                <StackPanel x:Name="ExtraAdminCredsPanel" Visibility="Collapsed" Spacing="8">
-                    <TextBox x:Name="ExtraCorreoBox" Header="Correo (requerido para ADMIN)" />
-                    <PasswordBox x:Name="ExtraPasswordBox" Header="Contraseña (requerida para ADMIN)" />
-                </StackPanel>
-            </StackPanel>
-
-            <Button x:Name="GuardarBtn" Content="Guardar Configuración y Entrar" Click="OnGuardarClick" Margin="0,12,0,24" />
-        </StackPanel>
+        </Border>
     </ScrollViewer>
 </Page>

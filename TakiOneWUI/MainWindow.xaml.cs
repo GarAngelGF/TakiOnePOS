@@ -1,3 +1,4 @@
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
@@ -26,9 +27,7 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
 
-        ExtendsContentIntoTitleBar = true;
-        SetTitleBar(AppTitleBar);
-        AppWindow.SetIcon("Assets/AppIcon.ico");
+        ConfigurarBarraTituloEIcono();
 
         _navigation = App.GetRequiredService<INavigationService>();
         _dialogService = App.GetRequiredService<IDialogService>();
@@ -49,6 +48,37 @@ public sealed partial class MainWindow : Window
         RootFrame.GotFocus += OnRootFrameGotFocus;
         GlobalCheckoutModal.GotFocus += OnRootFrameGotFocus;
         RootGrid.Loaded += OnRootGridLoaded;
+    }
+
+    private void ConfigurarBarraTituloEIcono()
+    {
+        try
+        {
+            if (AppWindowTitleBar.IsCustomizationSupported())
+            {
+                ExtendsContentIntoTitleBar = true;
+                SetTitleBar(AppTitleBar);
+            }
+            else
+            {
+                AppTitleBar.Visibility = Visibility.Collapsed;
+            }
+        }
+        catch
+        {
+            AppTitleBar.Visibility = Visibility.Collapsed;
+        }
+
+        try
+        {
+            var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
+            if (File.Exists(iconPath))
+                AppWindow.SetIcon(iconPath);
+        }
+        catch
+        {
+            // Mantener icono embebido del ejecutable si no está disponible en disco
+        }
     }
 
     private async void OnRootGridLoaded(object sender, RoutedEventArgs e)

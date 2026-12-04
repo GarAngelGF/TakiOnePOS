@@ -16,6 +16,13 @@ public sealed record RegistrarCompraRequestDto(
     string? FolioDocumento = null,
     string? Notas = null);
 
+public sealed record DetalleCompraDto(
+    string CodigoProducto,
+    string ProductoNombre,
+    decimal Cantidad,
+    decimal CostoUnitario,
+    decimal Subtotal);
+
 public sealed record CompraDto(
     long CompraId,
     int SucursalId,
@@ -28,4 +35,5 @@ public sealed record CompraDto(
     bool PagadaDesdeCaja,
     string Estado,
     DateTime FechaCompraUtc,
-    string? Notas);
+    string? Notas,
+    IReadOnlyList<DetalleCompraDto>? Detalles = null);

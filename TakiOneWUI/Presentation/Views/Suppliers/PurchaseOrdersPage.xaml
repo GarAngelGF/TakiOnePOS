@@ -3,55 +3,206 @@
     x:Class="TakiOneWUI.Presentation.Views.Suppliers.PurchaseOrdersPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:TakiOneWUI.Presentation.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="{StaticResource SurfaceCanvasBrush}"
     mc:Ignorable="d">
 
-    <Grid RowSpacing="10" ColumnSpacing="16">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="380" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
+    <ScrollViewer Padding="20" VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="1040" HorizontalAlignment="Center" Spacing="16">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Nueva Orden de Compra" Style="{StaticResource PageTitleTextStyle}" />
+                    <TextBlock Text="Prepara solicitudes de resurtido para tus proveedores con múltiples partidas." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
+                </StackPanel>
+                <controls:WrapPanel Grid.Column="1" Spacing="10" LineSpacing="8" VerticalAlignment="Center">
+                    <Button Content="↻ Recargar catálogo" Style="{StaticResource TouchButtonStyle}" Click="OnReloadClick" />
+                    <Button Content="Historial de Órdenes →" Style="{StaticResource TouchButtonStyle}" Click="OnGoHistoryClick" />
+                </controls:WrapPanel>
+            </Grid>
 
-        <TextBlock Grid.ColumnSpan="2" Text="Órdenes de Compra a Proveedores" FontSize="22" FontWeight="SemiBold" />
-        <InfoBar x:Name="StatusBar" Grid.Row="1" Grid.ColumnSpan="2" IsOpen="False" />
+            <InfoBar x:Name="StatusBar" IsOpen="False" />
 
-        <StackPanel Grid.Row="2" Grid.Column="0" Spacing="8">
-            <ComboBox x:Name="ProveedorBox" Header="Proveedor *" DisplayMemberPath="NombreComercial" HorizontalAlignment="Stretch" />
-            <TextBox x:Name="CodigoBox" Header="Código Producto *" />
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <TextBox x:Name="CantidadBox" Header="Cantidad" Text="10" Width="120" />
-                <TextBox x:Name="CostoBox" Header="Costo Estimado ($)" Text="45" Width="150" />
-            </StackPanel>
-            <DatePicker x:Name="FechaEntregaPicker" Header="Fecha Estimada Entrega" />
-            <TextBox x:Name="ObsBox" Header="Observaciones" />
-            <Button Content="Levantar Orden de Compra" Click="OnCrearClick" />
-            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
-                <Button Content="Marcar ENVIADA" Click="OnEnviadaClick" />
-                <Button Content="Marcar RECIBIDA" Click="OnRecibidaClick" />
-                <Button Content="CANCELAR" Click="OnCancelarClick" />
-            </StackPanel>
+            <!-- Datos generales de la orden -->
+            <Border Style="{StaticResource TouchCardBorderStyle}" Padding="18">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="1. Datos de la Orden" Style="{StaticResource SectionTitleTextStyle}" />
+
+                    <Grid ColumnSpacing="12" RowSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.4*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="1.3*" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox
+                            x:Name="ProveedorBox"
+                            Grid.Column="0"
+                            Header="Proveedor *"
+                            DisplayMemberPath="NombreComercial"
+                            HorizontalAlignment="Stretch"
+                            MinHeight="48" />
+                        <DatePicker x:Name="FechaEntregaPicker" Grid.Column="1" Header="Fecha Estimada Entrega" HorizontalAlignment="Stretch" />
+                        <TextBox x:Name="ObsBox" Grid.Column="2" Header="Observaciones (opc.)" MinHeight="48" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Buscador y captura de partida -->
+            <Border Style="{StaticResource TouchCardBorderStyle}" Padding="18">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="2. Buscar y Agregar Partidas" Style="{StaticResource SectionTitleTextStyle}" />
+
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox
+                            x:Name="SearchProductBox"
+                            Grid.Column="0"
+                            Header="Buscar producto por nombre o código"
+                            PlaceholderText="Escribe para filtrar productos del catálogo..."
+                            MinHeight="48"
+                            TextChanged="OnSearchProductChanged" />
+                        <Button
+                            Grid.Column="1"
+                            Content="Buscar"
+                            Style="{StaticResource TouchButtonStyle}"
+                            VerticalAlignment="Bottom"
+                            Click="OnBuscarProductosClick" />
+                    </Grid>
+
+                    <ListView
+                        x:Name="ProductSearchResultsList"
+                        MaxHeight="160"
+                        Visibility="Collapsed"
+                        SelectionMode="Single"
+                        IsItemClickEnabled="True"
+                        ItemClick="OnProductSuggestionClick">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="MinHeight" Value="48" />
+                                <Setter Property="Padding" Value="0,3" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="12,8">
+                                    <Grid ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" MinWidth="110" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding CodigoProducto}" FontWeight="Bold" Foreground="{StaticResource AccentPrimaryBrush}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Nombre}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="2" Text="{Binding CostoCompra}" Style="{StaticResource CaptionMutedTextStyle}" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.4*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="CodigoBox" Grid.Column="0" Header="Código Producto *" MinHeight="48" />
+                        <TextBox x:Name="CantidadBox" Grid.Column="1" Header="Cantidad Solicitada *" Text="10" MinHeight="48" />
+                        <TextBox x:Name="CostoBox" Grid.Column="2" Header="Costo Estimado ($) *" Text="0.00" MinHeight="48" />
+                        <Button
+                            Grid.Column="3"
+                            Content="+ Agregar Partida"
+                            Style="{StaticResource TouchPrimaryButtonStyle}"
+                            VerticalAlignment="Bottom"
+                            MinHeight="48"
+                            Click="OnAgregarPartidaClick" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Partidas de la orden + Total + Guardar -->
+            <Border Style="{StaticResource TouchCardBorderStyle}" Padding="18">
+                <StackPanel Spacing="14">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="PartidasHeaderText" Text="3. Partidas de la Orden (0)" Style="{StaticResource SectionTitleTextStyle}" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Content="Vaciar partidas" Style="{StaticResource TouchButtonStyle}" Click="OnVaciarPartidasClick" />
+                    </Grid>
+
+                    <ListView x:Name="PartidasList" MaxHeight="260" SelectionMode="None">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="MinHeight" Value="58" />
+                                <Setter Property="Padding" Value="0,4" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="12,8">
+                                    <Grid ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding NombreProducto}" FontWeight="SemiBold" FontSize="15" />
+                                            <TextBlock Text="{Binding CodigoProducto}" Style="{StaticResource CaptionMutedTextStyle}" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding CantidadYCostoTexto}" Style="{StaticResource BodySecondaryTextStyle}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Text="{Binding SubtotalTexto}" FontWeight="Bold" FontSize="16" Foreground="{StaticResource AccentPrimaryBrush}" VerticalAlignment="Center" />
+                                        <Button
+                                            Grid.Column="3"
+                                            Content="✕"
+                                            Style="{StaticResource TouchDangerButtonStyle}"
+                                            MinWidth="48"
+                                            MinHeight="48"
+                                            Padding="0"
+                                            Tag="{Binding}"
+                                            Click="OnQuitarPartidaClick" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+
+                    <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="16">
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="TOTAL ESTIMADO DE LA ORDEN" Style="{StaticResource CaptionMutedTextStyle}" />
+                                <TextBlock x:Name="TotalOrdenText" Text="$0.00" Style="{StaticResource TotalGiantTextStyle}" />
+                            </StackPanel>
+                            <Button
+                                x:Name="GuardarOrdenBtn"
+                                Grid.Column="1"
+                                Content="Guardar Orden de Compra"
+                                Style="{StaticResource TouchCobrarButtonStyle}"
+                                MinWidth="260"
+                                VerticalAlignment="Center"
+                                Click="OnCrearClick" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Border>
         </StackPanel>
-
-        <ListView x:Name="OrdersList" Grid.Row="2" Grid.Column="1" SelectionMode="Single">
-            <ListView.ItemTemplate>
-                <DataTemplate>
-                    <StackPanel Padding="4">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <TextBlock Text="{Binding FolioOrden}" FontWeight="SemiBold" />
-                            <TextBlock Text="{Binding ProveedorNombre}" />
-                            <TextBlock Text="{Binding Estado}" FontWeight="SemiBold" />
-                            <TextBlock Text="Est:" />
-                            <TextBlock Text="{Binding TotalEstimado}" />
-                        </StackPanel>
-                    </StackPanel>
-                </DataTemplate>
-            </ListView.ItemTemplate>
-        </ListView>
-    </Grid>
+    </ScrollViewer>
 </Page>

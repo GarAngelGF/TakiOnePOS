@@ -4,8 +4,8 @@ using TakiOneWUI.Shared.Results;
 namespace TakiOneWUI.Infrastructure.Platform.Storage;
 
 /// <summary>
-/// Administra copias locales persistentes de imágenes en LocalAppData\TakiOnePOS\Images
-/// (subcarpetas Products, Departments y Business), compatible tanto con despliegue MSIX como unpackaged.
+/// Administra copias locales persistentes de imágenes en LocalAppData\TakiOne\Images
+/// (subcarpetas Products, Departments y Business), compatible con despliegue unpackaged y MSIX.
 /// </summary>
 public sealed class LocalImageStorageService : ILocalImageStorageService
 {
@@ -25,8 +25,7 @@ public sealed class LocalImageStorageService : ILocalImageStorageService
 
     public LocalImageStorageService()
         : this(Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "TakiOnePOS",
+            Configuration.AppConfigurationService.GetDefaultUserAppDataDirectory(),
             "Images"))
     {
     }

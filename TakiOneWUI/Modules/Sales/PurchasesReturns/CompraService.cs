@@ -190,6 +190,7 @@ public sealed class CompraService
         int sucursalId,
         DateTime? desdeUtc = null,
         DateTime? hastaUtc = null,
+        int? proveedorId = null,
         CancellationToken cancellationToken = default)
     {
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
@@ -197,7 +198,12 @@ public sealed class CompraService
         var query = db.Compras
             .AsNoTracking()
             .Include(c => c.Proveedor)
+            .Include(c => c.DetalleCompras)
+                .ThenInclude(d => d.CodigoProductoNavigation)
             .Where(c => c.SucursalId == sucursalId);
+
+        if (proveedorId.HasValue)
+            query = query.Where(c => c.ProveedorId == proveedorId.Value);
 
         if (desdeUtc.HasValue)
             query = query.Where(c => c.FechaCompraUtc >= desdeUtc.Value);
@@ -205,9 +211,23 @@ public sealed class CompraService
         if (hastaUtc.HasValue)
             query = query.Where(c => c.FechaCompraUtc <= hastaUtc.Value);
 
-        var list = await query
+        var rows = await query
             .OrderByDescending(c => c.FechaCompraUtc)
-            .Select(c => new CompraDto(
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        var list = rows.Select(c =>
+        {
+            var detalles = c.DetalleCompras
+                .Select(d => new DetalleCompraDto(
+                    d.CodigoProducto,
+                    d.CodigoProductoNavigation.Nombre,
+                    d.Cantidad,
+                    d.CostoUnitario,
+                    d.Subtotal ?? Math.Round(d.Cantidad * d.CostoUnitario, 2, MidpointRounding.AwayFromZero)))
+                .ToList();
+
+            return new CompraDto(
                 c.CompraId,
                 c.SucursalId,
                 c.ProveedorId,
@@ -219,9 +239,9 @@ public sealed class CompraService
                 c.PagadaDesdeCaja,
                 c.Estado,
                 c.FechaCompraUtc,
-                c.Notas))
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+                c.Notas,
+                detalles);
+        }).ToList();
 
         return Result.Ok<IReadOnlyList<CompraDto>>(list);
     }

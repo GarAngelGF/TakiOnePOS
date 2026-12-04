@@ -3,212 +3,220 @@
     x:Class="TakiOneWUI.Presentation.Views.Reports.SalesReportPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:TakiOneWUI.Presentation.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     Background="{StaticResource SurfaceCanvasBrush}"
     mc:Ignorable="d">
 
-    <Grid Padding="16" RowSpacing="12">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+    <Grid Padding="20">
+        <Grid MaxWidth="1360" HorizontalAlignment="Center" RowSpacing="14">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
 
-        <!-- Encabezado y Exportaciones -->
-        <Grid Grid.Row="0" ColumnSpacing="8">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel Spacing="2">
-                <TextBlock Text="Reporte de Ventas, Utilidad y Productos" Style="{StaticResource PageTitleTextStyle}" />
-                <TextBlock x:Name="PeriodoResumenText" Style="{StaticResource BodySecondaryTextStyle}" />
-            </StackPanel>
-            <Button Grid.Column="1" Content="Exportar CSV" Style="{StaticResource TouchButtonStyle}" Click="OnCsvClick" />
-            <Button Grid.Column="2" Content="Exportar PDF" Style="{StaticResource TouchButtonStyle}" Click="OnPdfClick" />
-            <Button Grid.Column="3" Content="Imprimir (Sin Cajón)" Style="{StaticResource TouchPrimaryButtonStyle}" Click="OnPrintClick" />
-        </Grid>
-
-        <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" />
-
-        <!-- Botones grandes de periodo rápido -->
-        <StackPanel Grid.Row="2" Spacing="8">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button x:Name="PeriodHoyBtn" Content="Hoy" Style="{StaticResource TouchPrimaryButtonStyle}" MinWidth="92" Tag="HOY" Click="OnPeriodPresetClick" />
-                <Button x:Name="PeriodAyerBtn" Content="Ayer" Style="{StaticResource TouchPeriodButtonStyle}" Tag="AYER" Click="OnPeriodPresetClick" />
-                <Button x:Name="PeriodSemanaBtn" Content="Semana" Style="{StaticResource TouchPeriodButtonStyle}" Tag="SEMANA" Click="OnPeriodPresetClick" />
-                <Button x:Name="PeriodMesBtn" Content="Mes" Style="{StaticResource TouchPeriodButtonStyle}" Tag="MES" Click="OnPeriodPresetClick" />
-                <Button x:Name="Period3MesesBtn" Content="3 Meses" Style="{StaticResource TouchPeriodButtonStyle}" Tag="3MESES" Click="OnPeriodPresetClick" />
-                <Button x:Name="PeriodCustomBtn" Content="Personalizado" Style="{StaticResource TouchPeriodButtonStyle}" Tag="CUSTOM" Click="OnPeriodPresetClick" />
-            </StackPanel>
-
-            <StackPanel x:Name="CustomDatePanel" Orientation="Horizontal" Spacing="10" Visibility="Collapsed">
-                <DatePicker x:Name="DesdePicker" Header="Desde" />
-                <DatePicker x:Name="HastaPicker" Header="Hasta" />
-                <Button Content="Consultar Rango" Style="{StaticResource TouchPrimaryButtonStyle}" VerticalAlignment="Bottom" Click="OnGenerarCustomClick" />
-            </StackPanel>
-        </StackPanel>
-
-        <!-- Tarjetas KPI de resumen -->
-        <Grid Grid.Row="3" ColumnSpacing="10">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-
-            <Border Grid.Column="0" Style="{StaticResource TouchCardBorderStyle}">
-                <StackPanel Spacing="2">
-                    <TextBlock Text="INGRESO TOTAL" Style="{StaticResource CaptionMutedTextStyle}" />
-                    <TextBlock x:Name="KpiIngresoTotal" Text="$0.00" Style="{StaticResource KpiValueTextStyle}" Foreground="{StaticResource AccentPrimaryBrush}" />
+            <!-- Encabezado y Exportaciones -->
+            <Grid Grid.Row="0" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="4" VerticalAlignment="Center">
+                    <TextBlock Text="Reporte de Ventas, Utilidad y Productos" Style="{StaticResource PageTitleTextStyle}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="PeriodoResumenText" Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
                 </StackPanel>
-            </Border>
-            <Border Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}">
-                <StackPanel Spacing="2">
-                    <TextBlock Text="UTILIDAD BRUTA" Style="{StaticResource CaptionMutedTextStyle}" />
-                    <TextBlock x:Name="KpiUtilidadTotal" Text="$0.00" Style="{StaticResource KpiValueTextStyle}" Foreground="{StaticResource SuccessBrush}" />
-                </StackPanel>
-            </Border>
-            <Border Grid.Column="2" Style="{StaticResource TouchCardBorderStyle}">
-                <StackPanel Spacing="2">
-                    <TextBlock Text="MOSTRADOR" Style="{StaticResource CaptionMutedTextStyle}" />
-                    <TextBlock x:Name="KpiMostrador" Text="$0.00" Style="{StaticResource KpiValueTextStyle}" />
-                    <TextBlock x:Name="KpiMostradorDocs" Style="{StaticResource CaptionMutedTextStyle}" />
-                </StackPanel>
-            </Border>
-            <Border Grid.Column="3" Style="{StaticResource TouchCardBorderStyle}">
-                <StackPanel Spacing="2">
-                    <TextBlock Text="PEDIDOS CON ANTICIPO" Style="{StaticResource CaptionMutedTextStyle}" />
-                    <TextBlock x:Name="KpiPedidos" Text="$0.00" Style="{StaticResource KpiValueTextStyle}" />
-                    <TextBlock x:Name="KpiPedidosDocs" Style="{StaticResource CaptionMutedTextStyle}" />
-                </StackPanel>
-            </Border>
-        </Grid>
-
-        <!-- Pestañas táctiles limpias -->
-        <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="8">
-            <Button x:Name="TabMostradorBtn" Content="Ventas Mostrador" Style="{StaticResource TouchPrimaryButtonStyle}" Tag="MOSTRADOR" Click="OnTabClick" />
-            <Button x:Name="TabPedidosBtn" Content="Pedidos con Anticipo" Style="{StaticResource TouchButtonStyle}" Tag="PEDIDOS" Click="OnTabClick" />
-            <Button x:Name="TabProductosBtn" Content="Venta por Producto" Style="{StaticResource TouchButtonStyle}" Tag="PRODUCTOS" Click="OnTabClick" />
-        </StackPanel>
-
-        <!-- Listas limpias tipo tarjeta -->
-        <Border Grid.Row="5" Style="{StaticResource TouchCardBorderStyle}">
-            <Grid>
-                <ListView x:Name="MostradorList" SelectionMode="None">
-                    <ListView.ItemContainerStyle>
-                        <Style TargetType="ListViewItem">
-                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                            <Setter Property="Padding" Value="0,3" />
-                        </Style>
-                    </ListView.ItemContainerStyle>
-                    <ListView.ItemTemplate>
-                        <DataTemplate>
-                            <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="12,8">
-                                <Grid ColumnSpacing="12">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding Folio}" FontWeight="SemiBold" FontSize="15" />
-                                        <TextBlock Text="{Binding Estado}" Style="{StaticResource CaptionMutedTextStyle}" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="1" HorizontalAlignment="Right">
-                                        <TextBlock Text="Ingreso" Style="{StaticResource CaptionMutedTextStyle}" HorizontalAlignment="Right" />
-                                        <TextBlock Text="{Binding IngresoVenta}" FontWeight="Bold" FontSize="15" HorizontalAlignment="Right" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2" HorizontalAlignment="Right">
-                                        <TextBlock Text="Utilidad" Style="{StaticResource CaptionMutedTextStyle}" HorizontalAlignment="Right" />
-                                        <TextBlock Text="{Binding GananciaBruta}" FontWeight="Bold" FontSize="15" Foreground="{StaticResource SuccessBrush}" HorizontalAlignment="Right" />
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
-
-                <ListView x:Name="PedidosList" Visibility="Collapsed" SelectionMode="None">
-                    <ListView.ItemContainerStyle>
-                        <Style TargetType="ListViewItem">
-                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                            <Setter Property="Padding" Value="0,3" />
-                        </Style>
-                    </ListView.ItemContainerStyle>
-                    <ListView.ItemTemplate>
-                        <DataTemplate>
-                            <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="12,8">
-                                <Grid ColumnSpacing="12">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding Folio}" FontWeight="SemiBold" FontSize="15" />
-                                        <TextBlock Text="{Binding Estado}" Style="{StaticResource CaptionMutedTextStyle}" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="1" HorizontalAlignment="Right">
-                                        <TextBlock Text="Cobrado" Style="{StaticResource CaptionMutedTextStyle}" HorizontalAlignment="Right" />
-                                        <TextBlock Text="{Binding IngresoVenta}" FontWeight="Bold" FontSize="15" HorizontalAlignment="Right" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2" HorizontalAlignment="Right">
-                                        <TextBlock Text="Utilidad" Style="{StaticResource CaptionMutedTextStyle}" HorizontalAlignment="Right" />
-                                        <TextBlock Text="{Binding GananciaBruta}" FontWeight="Bold" FontSize="15" Foreground="{StaticResource SuccessBrush}" HorizontalAlignment="Right" />
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
-
-                <ListView x:Name="ProductosList" Visibility="Collapsed" SelectionMode="None">
-                    <ListView.ItemContainerStyle>
-                        <Style TargetType="ListViewItem">
-                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                            <Setter Property="Padding" Value="0,3" />
-                        </Style>
-                    </ListView.ItemContainerStyle>
-                    <ListView.ItemTemplate>
-                        <DataTemplate>
-                            <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="12,8">
-                                <Grid ColumnSpacing="12">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding ProductoNombre}" FontWeight="SemiBold" FontSize="15" />
-                                        <TextBlock Text="{Binding DepartamentoNombre}" Style="{StaticResource CaptionMutedTextStyle}" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="1" HorizontalAlignment="Right">
-                                        <TextBlock Text="Cantidad" Style="{StaticResource CaptionMutedTextStyle}" HorizontalAlignment="Right" />
-                                        <TextBlock Text="{Binding CantidadVendida}" FontWeight="SemiBold" HorizontalAlignment="Right" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2" HorizontalAlignment="Right">
-                                        <TextBlock Text="Ingreso" Style="{StaticResource CaptionMutedTextStyle}" HorizontalAlignment="Right" />
-                                        <TextBlock Text="{Binding IngresoTotal}" FontWeight="Bold" HorizontalAlignment="Right" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="3" HorizontalAlignment="Right">
-                                        <TextBlock Text="Utilidad" Style="{StaticResource CaptionMutedTextStyle}" HorizontalAlignment="Right" />
-                                        <TextBlock Text="{Binding UtilidadBruta}" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}" HorizontalAlignment="Right" />
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
+                <controls:WrapPanel Grid.Column="1" Spacing="10" LineSpacing="8" VerticalAlignment="Center">
+                    <Button Content="Exportar CSV" Style="{StaticResource TouchButtonStyle}" Click="OnCsvClick" />
+                    <Button Content="Exportar PDF" Style="{StaticResource TouchButtonStyle}" Click="OnPdfClick" />
+                    <Button Content="Imprimir (Sin Cajón)" Style="{StaticResource TouchPrimaryButtonStyle}" Click="OnPrintClick" />
+                </controls:WrapPanel>
             </Grid>
-        </Border>
+
+            <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" />
+
+            <!-- Botones táctiles de periodo rápido -->
+            <Border Grid.Row="2" Style="{StaticResource TouchCardBorderStyle}" Padding="14">
+                <StackPanel Spacing="10">
+                    <controls:WrapPanel Spacing="10" LineSpacing="8">
+                        <Button x:Name="PeriodHoyBtn" Content="Hoy" Style="{StaticResource TouchPrimaryButtonStyle}" MinWidth="92" Tag="HOY" Click="OnPeriodPresetClick" />
+                        <Button x:Name="PeriodAyerBtn" Content="Ayer" Style="{StaticResource TouchPeriodButtonStyle}" Tag="AYER" Click="OnPeriodPresetClick" />
+                        <Button x:Name="PeriodSemanaBtn" Content="Semana" Style="{StaticResource TouchPeriodButtonStyle}" Tag="SEMANA" Click="OnPeriodPresetClick" />
+                        <Button x:Name="PeriodMesBtn" Content="Mes" Style="{StaticResource TouchPeriodButtonStyle}" Tag="MES" Click="OnPeriodPresetClick" />
+                        <Button x:Name="Period3MesesBtn" Content="3 Meses" Style="{StaticResource TouchPeriodButtonStyle}" Tag="3MESES" Click="OnPeriodPresetClick" />
+                        <Button x:Name="PeriodCustomBtn" Content="Personalizado" Style="{StaticResource TouchPeriodButtonStyle}" Tag="CUSTOM" Click="OnPeriodPresetClick" />
+                    </controls:WrapPanel>
+
+                    <controls:WrapPanel x:Name="CustomDatePanel" Spacing="12" LineSpacing="10" Visibility="Collapsed">
+                        <DatePicker x:Name="DesdePicker" Header="Desde" />
+                        <DatePicker x:Name="HastaPicker" Header="Hasta" />
+                        <Button Content="Consultar Rango" Style="{StaticResource TouchPrimaryButtonStyle}" VerticalAlignment="Bottom" Click="OnGenerarCustomClick" />
+                    </controls:WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Tarjetas KPI -->
+            <Grid Grid.Row="3" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{StaticResource TouchCardBorderStyle}">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="INGRESO TOTAL" Style="{StaticResource CaptionMutedTextStyle}" />
+                        <TextBlock x:Name="KpiIngresoTotal" Text="$0.00" Style="{StaticResource KpiValueTextStyle}" Foreground="{StaticResource AccentPrimaryBrush}" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="UTILIDAD BRUTA" Style="{StaticResource CaptionMutedTextStyle}" />
+                        <TextBlock x:Name="KpiUtilidadTotal" Text="$0.00" Style="{StaticResource KpiValueTextStyle}" Foreground="{StaticResource SuccessBrush}" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource TouchCardBorderStyle}">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="MOSTRADOR" Style="{StaticResource CaptionMutedTextStyle}" />
+                        <TextBlock x:Name="KpiMostrador" Text="$0.00" Style="{StaticResource KpiValueTextStyle}" />
+                        <TextBlock x:Name="KpiMostradorDocs" Style="{StaticResource CaptionMutedTextStyle}" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="3" Style="{StaticResource TouchCardBorderStyle}">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="PEDIDOS CON ANTICIPO" Style="{StaticResource CaptionMutedTextStyle}" />
+                        <TextBlock x:Name="KpiPedidos" Text="$0.00" Style="{StaticResource KpiValueTextStyle}" />
+                        <TextBlock x:Name="KpiPedidosDocs" Style="{StaticResource CaptionMutedTextStyle}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Pestañas táctiles -->
+            <controls:WrapPanel Grid.Row="4" Spacing="10" LineSpacing="8">
+                <Button x:Name="TabMostradorBtn" Content="Ventas Mostrador" Style="{StaticResource TouchPrimaryButtonStyle}" Tag="MOSTRADOR" Click="OnTabClick" />
+                <Button x:Name="TabPedidosBtn" Content="Pedidos con Anticipo" Style="{StaticResource TouchButtonStyle}" Tag="PEDIDOS" Click="OnTabClick" />
+                <Button x:Name="TabProductosBtn" Content="Venta por Producto" Style="{StaticResource TouchButtonStyle}" Tag="PRODUCTOS" Click="OnTabClick" />
+            </controls:WrapPanel>
+
+            <!-- Listas tipo tarjeta -->
+            <Border Grid.Row="5" Style="{StaticResource TouchCardBorderStyle}" Padding="14">
+                <Grid>
+                    <ListView x:Name="MostradorList" SelectionMode="None">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="MinHeight" Value="58" />
+                                <Setter Property="Padding" Value="0,4" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="14,10">
+                                    <Grid ColumnSpacing="14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="{Binding Folio}" FontWeight="SemiBold" FontSize="15" />
+                                            <TextBlock Text="{Binding Estado}" Style="{StaticResource CaptionMutedTextStyle}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                                            <TextBlock Text="Ingreso" Style="{StaticResource CaptionMutedTextStyle}" HorizontalAlignment="Right" />
+                                            <TextBlock Text="{Binding IngresoVenta}" FontWeight="Bold" FontSize="15" HorizontalAlignment="Right" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" HorizontalAlignment="Right">
+                                            <TextBlock Text="Utilidad" Style="{StaticResource CaptionMutedTextStyle}" HorizontalAlignment="Right" />
+                                            <TextBlock Text="{Binding GananciaBruta}" FontWeight="Bold" FontSize="15" Foreground="{StaticResource SuccessBrush}" HorizontalAlignment="Right" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+
+                    <ListView x:Name="PedidosList" Visibility="Collapsed" SelectionMode="None">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="MinHeight" Value="58" />
+                                <Setter Property="Padding" Value="0,4" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="14,10">
+                                    <Grid ColumnSpacing="14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="{Binding Folio}" FontWeight="SemiBold" FontSize="15" />
+                                            <TextBlock Text="{Binding Estado}" Style="{StaticResource CaptionMutedTextStyle}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                                            <TextBlock Text="Cobrado" Style="{StaticResource CaptionMutedTextStyle}" HorizontalAlignment="Right" />
+                                            <TextBlock Text="{Binding IngresoVenta}" FontWeight="Bold" FontSize="15" HorizontalAlignment="Right" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" HorizontalAlignment="Right">
+                                            <TextBlock Text="Utilidad" Style="{StaticResource CaptionMutedTextStyle}" HorizontalAlignment="Right" />
+                                            <TextBlock Text="{Binding GananciaBruta}" FontWeight="Bold" FontSize="15" Foreground="{StaticResource SuccessBrush}" HorizontalAlignment="Right" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+
+                    <ListView x:Name="ProductosList" Visibility="Collapsed" SelectionMode="None">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="MinHeight" Value="58" />
+                                <Setter Property="Padding" Value="0,4" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="14,10">
+                                    <Grid ColumnSpacing="14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="{Binding ProductoNombre}" FontWeight="SemiBold" FontSize="15" />
+                                            <TextBlock Text="{Binding DepartamentoNombre}" Style="{StaticResource CaptionMutedTextStyle}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                                            <TextBlock Text="Cantidad" Style="{StaticResource CaptionMutedTextStyle}" HorizontalAlignment="Right" />
+                                            <TextBlock Text="{Binding CantidadVendida}" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" HorizontalAlignment="Right">
+                                            <TextBlock Text="Ingreso" Style="{StaticResource CaptionMutedTextStyle}" HorizontalAlignment="Right" />
+                                            <TextBlock Text="{Binding IngresoTotal}" FontWeight="Bold" HorizontalAlignment="Right" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="3" HorizontalAlignment="Right">
+                                            <TextBlock Text="Utilidad" Style="{StaticResource CaptionMutedTextStyle}" HorizontalAlignment="Right" />
+                                            <TextBlock Text="{Binding UtilidadBruta}" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}" HorizontalAlignment="Right" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+            </Border>
+        </Grid>
     </Grid>
 </Page>

@@ -3,30 +3,46 @@
     x:Class="TakiOneWUI.Presentation.Views.Inventory.ProductEditorPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:TakiOneWUI.Presentation.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     Background="{StaticResource SurfaceCanvasBrush}"
     mc:Ignorable="d">
 
-    <ScrollViewer Padding="16">
-        <StackPanel Spacing="12" MaxWidth="720" HorizontalAlignment="Left">
-            <TextBlock Text="Alta / Edición de Producto o Servicio" Style="{StaticResource PageTitleTextStyle}" />
+    <ScrollViewer Padding="20" VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="16" MaxWidth="820" HorizontalAlignment="Center">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Alta / Edición de Producto o Servicio" Style="{StaticResource PageTitleTextStyle}" TextWrapping="Wrap" />
+                    <TextBlock Text="Configura código, departamento, margen de ganancia, stock y tarjeta visual." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="← Inventario" Style="{StaticResource TouchButtonStyle}" VerticalAlignment="Center" Click="OnVolverClick" />
+            </Grid>
+
             <InfoBar x:Name="StatusBar" IsOpen="False" />
 
             <Border Style="{StaticResource TouchCardBorderStyle}">
-                <StackPanel Spacing="10">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <TextBox x:Name="CodigoBox" Header="Código de Barras o Corto (Ej. 1, 2, 5; vacío = autogenerar)" Width="310" MinHeight="48" />
-                        <ComboBox x:Name="TipoCodigoBox" Header="Formato" SelectedIndex="0" Width="130" MinHeight="48">
+                <StackPanel Spacing="12">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.6*" />
+                            <ColumnDefinition Width="140" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="CodigoBox" Grid.Column="0" Header="Código de Barras o Corto (vacío = autogenerar)" MinHeight="48" />
+                        <ComboBox x:Name="TipoCodigoBox" Grid.Column="1" Header="Formato" SelectedIndex="0" HorizontalAlignment="Stretch" MinHeight="48">
                             <ComboBoxItem Content="EAN13" />
                             <ComboBoxItem Content="CODE128" />
                             <ComboBoxItem Content="INTERNO" />
                         </ComboBox>
-                        <Button Content="Generar Código" Style="{StaticResource TouchButtonStyle}" Click="OnGenerarCodigoClick" VerticalAlignment="Bottom" />
-                    </StackPanel>
+                        <Button Grid.Column="2" Content="Generar" Style="{StaticResource TouchButtonStyle}" Click="OnGenerarCodigoClick" VerticalAlignment="Bottom" />
+                    </Grid>
 
-                    <!-- Selector jerárquico Departamento raíz + Subdepartamento opcional -->
-                    <Grid ColumnSpacing="10">
+                    <Grid ColumnSpacing="12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
@@ -51,9 +67,19 @@
                     <TextBox x:Name="NombreBox" Header="Nombre *" PlaceholderText="Ej. Tortillas 1 kg / Cable calibre 12 / Instalación" MinHeight="48" />
                     <TextBox x:Name="DescripcionBox" Header="Descripción (opcional)" MinHeight="48" />
 
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <CheckBox x:Name="EsServicioCheck" Content="Es Servicio / Intangible (omite stock)" Checked="OnServicioToggled" Unchecked="OnServicioToggled" />
-                        <ComboBox x:Name="UnidadBox" Header="Unidad" SelectedIndex="0" Width="120" MinHeight="48">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="160" />
+                        </Grid.ColumnDefinitions>
+                        <CheckBox
+                            x:Name="EsServicioCheck"
+                            Grid.Column="0"
+                            Content="Es Servicio / Intangible (omite stock)"
+                            VerticalAlignment="Bottom"
+                            Checked="OnServicioToggled"
+                            Unchecked="OnServicioToggled" />
+                        <ComboBox x:Name="UnidadBox" Grid.Column="1" Header="Unidad" SelectedIndex="0" HorizontalAlignment="Stretch" MinHeight="48">
                             <ComboBoxItem Content="PZA" />
                             <ComboBoxItem Content="KG" />
                             <ComboBoxItem Content="LT" />
@@ -61,32 +87,47 @@
                             <ComboBoxItem Content="CAJA" />
                             <ComboBoxItem Content="SRV" />
                         </ComboBox>
-                    </StackPanel>
+                    </Grid>
 
-                    <TextBlock Text="Calculadora de Márgenes Embebida" Style="{StaticResource CardTitleTextStyle}" Margin="0,4,0,0" />
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <TextBox x:Name="CostoBox" Header="Costo Compra ($)" Text="0" Width="150" MinHeight="48" />
-                        <TextBox x:Name="MargenBox" Header="Margen Ganancia (%)" Text="30" Width="160" MinHeight="48" />
-                        <Button Content="Calcular Precio Sugerido" Style="{StaticResource TouchButtonStyle}" Click="OnCalcularMargenClick" VerticalAlignment="Bottom" />
-                    </StackPanel>
-                    <TextBlock x:Name="MargenInfoText" Style="{StaticResource BodySecondaryTextStyle}" />
+                    <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="14">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="Calculadora de Márgenes Embebida" Style="{StaticResource CardTitleTextStyle}" />
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="CostoBox" Grid.Column="0" Header="Costo Compra ($)" Text="0" MinHeight="48" />
+                                <TextBox x:Name="MargenBox" Grid.Column="1" Header="Margen Ganancia (%)" Text="30" MinHeight="48" />
+                                <Button Grid.Column="2" Content="Calcular Sugerido" Style="{StaticResource TouchButtonStyle}" Click="OnCalcularMargenClick" VerticalAlignment="Bottom" />
+                            </Grid>
+                            <TextBlock x:Name="MargenInfoText" Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
 
-                    <TextBox x:Name="PrecioVentaBox" Header="Precio de Venta ($) *" Text="0" Width="220" HorizontalAlignment="Left" MinHeight="48" />
-
-                    <StackPanel x:Name="StockPanel" Orientation="Horizontal" Spacing="8">
-                        <TextBox x:Name="StockInicialBox" Header="Stock Inicial" Text="10" Width="150" MinHeight="48" />
-                        <TextBox x:Name="StockMinimoBox" Header="Stock Mínimo (alerta)" Text="3" Width="180" MinHeight="48" />
-                    </StackPanel>
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="PrecioVentaBox" Grid.Column="0" Header="Precio de Venta ($) *" Text="0" MinHeight="48" />
+                        <StackPanel x:Name="StockPanel" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="12">
+                            <TextBox x:Name="StockInicialBox" Header="Stock Inicial" Text="10" MinWidth="150" MinHeight="48" />
+                            <TextBox x:Name="StockMinimoBox" Header="Stock Mínimo (alerta)" Text="3" MinWidth="170" MinHeight="48" />
+                        </StackPanel>
+                    </Grid>
                 </StackPanel>
             </Border>
 
-            <!-- Tarjeta visual e imagen local fuera de la BD -->
+            <!-- Tarjeta visual e imagen local -->
             <Border Style="{StaticResource TouchCardBorderStyle}">
-                <StackPanel Spacing="10">
+                <StackPanel Spacing="12">
                     <TextBlock Text="Configuración Táctil e Imagen Local en POS" Style="{StaticResource SectionTitleTextStyle}" />
                     <CheckBox x:Name="PermiteMontoLibreCheck" Content="Permitir venta por monto libre en pesos (ej. '$20 de producto' calculando cantidad exacta)" />
 
-                    <TextBox x:Name="ColorHexBox" Header="Color de tarjeta (HEX)" Text="#F8FAFC" Width="180" HorizontalAlignment="Left" MinHeight="48" />
+                    <TextBox x:Name="ColorHexBox" Header="Color de tarjeta (HEX)" Text="#F5F7FA" MaxWidth="220" HorizontalAlignment="Left" MinHeight="48" />
 
                     <Grid ColumnSpacing="14">
                         <Grid.ColumnDefinitions>
@@ -108,21 +149,25 @@
                             </Grid>
                         </Border>
 
-                        <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
+                        <StackPanel Grid.Column="1" Spacing="10" VerticalAlignment="Center">
                             <TextBlock Text="La imagen se guarda localmente en la app (no en SQL Server)." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
-                            <StackPanel Orientation="Horizontal" Spacing="8">
+                            <controls:WrapPanel Spacing="10" LineSpacing="8">
                                 <Button Content="Seleccionar imagen..." Style="{StaticResource TouchButtonStyle}" Click="OnSelectImageClick" />
                                 <Button Content="Quitar imagen" Style="{StaticResource TouchDangerButtonStyle}" Click="OnRemoveImageClick" />
-                            </StackPanel>
+                            </controls:WrapPanel>
                         </StackPanel>
                     </Grid>
                 </StackPanel>
             </Border>
 
-            <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,4,0,16">
-                <Button Content="Guardar Producto" Style="{StaticResource TouchPrimaryButtonStyle}" Click="OnGuardarClick" MinHeight="52" />
-                <Button Content="Volver a Inventario" Style="{StaticResource TouchButtonStyle}" Click="OnVolverClick" MinHeight="52" />
-            </StackPanel>
+            <Grid ColumnSpacing="12" Margin="0,4,0,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Button Grid.Column="0" Content="Volver a Inventario" Style="{StaticResource TouchButtonStyle}" Click="OnVolverClick" MinHeight="54" />
+                <Button Grid.Column="1" Content="Guardar Producto" Style="{StaticResource TouchPrimaryButtonStyle}" Click="OnGuardarClick" HorizontalAlignment="Stretch" MinHeight="54" />
+            </Grid>
         </StackPanel>
     </ScrollViewer>
 </Page>

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using TakiOneWUI.Modules.Inventory.Calculators;
@@ -27,9 +28,34 @@ public sealed partial class ProductEditWindow : Window
         _vm = App.GetRequiredService<ProductEditorViewModel>();
 
         Title = $"Editar Producto — {producto.Nombre}";
-        AppWindow.Resize(new SizeInt32(820, 860));
+        ConfigurarVentanaSegura(820, 860);
 
         _ = CargarDatosAsync();
+    }
+
+    private void ConfigurarVentanaSegura(int desiredWidth, int desiredHeight)
+    {
+        try
+        {
+            var width = desiredWidth;
+            var height = desiredHeight;
+            var displayArea = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
+            if (displayArea is not null)
+            {
+                width = Math.Min(desiredWidth, Math.Max(480, displayArea.WorkArea.Width - 40));
+                height = Math.Min(desiredHeight, Math.Max(480, displayArea.WorkArea.Height - 40));
+            }
+
+            AppWindow.Resize(new SizeInt32(width, height));
+
+            var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
+            if (File.Exists(iconPath))
+                AppWindow.SetIcon(iconPath);
+        }
+        catch
+        {
+            // Continuar con tamaño e icono por defecto en entornos restringidos
+        }
     }
 
     private async Task CargarDatosAsync()

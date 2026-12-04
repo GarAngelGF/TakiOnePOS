@@ -125,6 +125,8 @@ public sealed class OrdenCompraService
         int sucursalId,
         int? proveedorId = null,
         string? estado = null,
+        DateTime? desdeUtc = null,
+        DateTime? hastaUtc = null,
         CancellationToken cancellationToken = default)
     {
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
@@ -141,6 +143,12 @@ public sealed class OrdenCompraService
 
         if (!string.IsNullOrWhiteSpace(estado))
             query = query.Where(o => o.Estado == estado.Trim().ToUpperInvariant());
+
+        if (desdeUtc.HasValue)
+            query = query.Where(o => o.FechaEmisionUtc >= desdeUtc.Value);
+
+        if (hastaUtc.HasValue)
+            query = query.Where(o => o.FechaEmisionUtc <= hastaUtc.Value);
 
         var rows = await query
             .OrderByDescending(o => o.FechaEmisionUtc)

@@ -9,40 +9,56 @@
     Background="{StaticResource SurfaceCanvasBrush}"
     mc:Ignorable="d">
 
-    <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24">
-        <Border Style="{StaticResource TouchCardBorderStyle}" Width="380" Padding="24">
-            <StackPanel Spacing="16">
-                <StackPanel Spacing="4">
-                    <TextBlock Text="Ingresa tu PIN" Style="{StaticResource PageTitleTextStyle}" />
-                    <TextBlock x:Name="SelectedUserText" Style="{StaticResource BodySecondaryTextStyle}" />
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20">
+        <Grid MinHeight="560">
+            <Border
+                Style="{StaticResource TouchCardBorderStyle}"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                MaxWidth="420"
+                MinWidth="320"
+                Padding="24">
+                <StackPanel Spacing="16">
+                    <StackPanel Spacing="4" HorizontalAlignment="Center">
+                        <TextBlock
+                            Text="Ingresa tu PIN"
+                            Style="{StaticResource PageTitleTextStyle}"
+                            HorizontalAlignment="Center" />
+                        <TextBlock
+                            x:Name="SelectedUserText"
+                            Style="{StaticResource BodySecondaryTextStyle}"
+                            HorizontalAlignment="Center"
+                            TextAlignment="Center" />
+                    </StackPanel>
+
+                    <InfoBar x:Name="StatusBar" IsOpen="False" />
+
+                    <PasswordBox
+                        x:Name="PinBox"
+                        Header="PIN (4-8 dígitos)"
+                        MaxLength="8"
+                        FontSize="24"
+                        Tag="NoQwerty"
+                        KeyDown="OnPinKeyDown" />
+
+                    <controls:NumPadControl
+                        x:Name="PinNumPad"
+                        ShowDecimalKey="False"
+                        ShowPlusKey="False"
+                        AcceptLabel="Entrar"
+                        KeyPressed="OnPadDigitPressed"
+                        BackspacePressed="OnPadBackspace"
+                        ClearPressed="OnPadClear"
+                        EnterPressed="OnPadEnter" />
+
+                    <Button
+                        Content="← Cambiar Usuario"
+                        HorizontalAlignment="Stretch"
+                        Style="{StaticResource TouchButtonStyle}"
+                        MinHeight="50"
+                        Click="OnVolverClick" />
                 </StackPanel>
-
-                <InfoBar x:Name="StatusBar" IsOpen="False" />
-
-                <PasswordBox
-                    x:Name="PinBox"
-                    Header="PIN (4-8 dígitos)"
-                    MaxLength="8"
-                    FontSize="22"
-                    Tag="NoQwerty"
-                    KeyDown="OnPinKeyDown" />
-
-                <controls:NumPadControl
-                    x:Name="PinNumPad"
-                    ShowDecimalKey="False"
-                    ShowPlusKey="False"
-                    AcceptLabel="Entrar"
-                    KeyPressed="OnPadDigitPressed"
-                    BackspacePressed="OnPadBackspace"
-                    ClearPressed="OnPadClear"
-                    EnterPressed="OnPadEnter" />
-
-                <Button
-                    Content="← Cambiar Usuario"
-                    HorizontalAlignment="Stretch"
-                    Style="{StaticResource TouchButtonStyle}"
-                    Click="OnVolverClick" />
-            </StackPanel>
-        </Border>
-    </Grid>
+            </Border>
+        </Grid>
+    </ScrollViewer>
 </Page>

@@ -3,49 +3,75 @@
     x:Class="TakiOneWUI.Presentation.Views.Suppliers.SuppliersPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:TakiOneWUI.Presentation.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="{StaticResource SurfaceCanvasBrush}"
     mc:Ignorable="d">
 
-    <Grid RowSpacing="10" ColumnSpacing="16">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="360" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
+    <ScrollViewer Padding="20" VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="780" HorizontalAlignment="Center" Spacing="16">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Alta de Proveedor" Style="{StaticResource PageTitleTextStyle}" />
+                    <TextBlock Text="Registra un nuevo proveedor y sus datos fiscales o de contacto." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
+                </StackPanel>
+                <Button
+                    Grid.Column="1"
+                    Content="Directorio en Reportes →"
+                    Style="{StaticResource TouchButtonStyle}"
+                    VerticalAlignment="Center"
+                    Click="OnGoHistoryClick" />
+            </Grid>
 
-        <TextBlock Grid.ColumnSpan="2" Text="Agenda de Proveedores" FontSize="22" FontWeight="SemiBold" />
-        <InfoBar x:Name="StatusBar" Grid.Row="1" Grid.ColumnSpan="2" IsOpen="False" />
+            <InfoBar x:Name="StatusBar" IsOpen="False" />
 
-        <StackPanel Grid.Row="2" Grid.Column="0" Spacing="8">
-            <TextBox x:Name="NombreBox" Header="Nombre Comercial *" />
-            <TextBox x:Name="ContactoBox" Header="Nombre de Contacto" />
-            <TextBox x:Name="TelefonoBox" Header="Teléfono * (mín. 7 dígitos)" />
-            <TextBox x:Name="CorreoBox" Header="Correo (opcional)" />
-            <TextBox x:Name="NotasBox" Header="Notas (opcional)" />
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Content="Guardar Proveedor" Click="OnGuardarClick" />
-                <Button Content="Desactivar Seleccionado" Click="OnDesactivarClick" />
-            </StackPanel>
+            <Border Style="{StaticResource TouchCardBorderStyle}" Padding="24">
+                <StackPanel Spacing="14">
+                    <TextBlock Text="Datos del Proveedor" Style="{StaticResource SectionTitleTextStyle}" />
+
+                    <TextBox
+                        x:Name="NombreBox"
+                        Header="Nombre Comercial / Razón Social *"
+                        PlaceholderText="Ej. Distribuidora Central S.A."
+                        MinHeight="48" />
+
+                    <Grid ColumnSpacing="12" RowSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="ContactoBox" Grid.Column="0" Header="Nombre de Contacto" PlaceholderText="Ej. Laura Mendoza" MinHeight="48" />
+                        <TextBox x:Name="TelefonoBox" Grid.Column="1" Header="Teléfono * (mín. 7 dígitos)" PlaceholderText="Ej. 5512345678" MinHeight="48" />
+                    </Grid>
+
+                    <Grid ColumnSpacing="12" RowSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.3*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="CorreoBox" Grid.Column="0" Header="Correo electrónico (opcional)" PlaceholderText="ventas@proveedor.com" MinHeight="48" />
+                        <TextBox x:Name="RfcBox" Grid.Column="1" Header="RFC / Datos fiscales (opcional)" PlaceholderText="12 o 13 caracteres" MaxLength="13" MinHeight="48" />
+                    </Grid>
+
+                    <TextBox
+                        x:Name="NotasBox"
+                        Header="Notas y condiciones comerciales (opcional)"
+                        PlaceholderText="Ej. Días de entrega, crédito, condiciones de pago"
+                        AcceptsReturn="True"
+                        TextWrapping="Wrap"
+                        MinHeight="72" />
+
+                    <controls:WrapPanel Spacing="12" LineSpacing="10" Margin="0,4,0,0">
+                        <Button Content="Limpiar Formulario" Style="{StaticResource TouchButtonStyle}" MinHeight="52" Click="OnLimpiarClick" />
+                        <Button x:Name="GuardarBtn" Content="Guardar Proveedor" Style="{StaticResource TouchPrimaryButtonStyle}" MinHeight="52" MinWidth="220" Click="OnGuardarClick" />
+                    </controls:WrapPanel>
+                </StackPanel>
+            </Border>
         </StackPanel>
-
-        <ListView x:Name="SuppliersList" Grid.Row="2" Grid.Column="1" SelectionMode="Single">
-            <ListView.ItemTemplate>
-                <DataTemplate>
-                    <StackPanel Padding="4">
-                        <TextBlock Text="{Binding NombreComercial}" FontWeight="SemiBold" />
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <TextBlock Text="{Binding NombreContacto}" FontSize="12" />
-                            <TextBlock Text="{Binding Telefono}" FontSize="12" />
-                            <TextBlock Text="{Binding Correo}" FontSize="12" />
-                        </StackPanel>
-                    </StackPanel>
-                </DataTemplate>
-            </ListView.ItemTemplate>
-        </ListView>
-    </Grid>
+    </ScrollViewer>
 </Page>

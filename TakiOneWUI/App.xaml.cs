@@ -1,5 +1,4 @@
-﻿using System.Text.Json;
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
@@ -8,6 +7,7 @@ using TakiOneWUI.Infrastructure.Hardware;
 using TakiOneWUI.Infrastructure.MercadoPago;
 using TakiOneWUI.Infrastructure.MercadoPago.Gateway;
 using TakiOneWUI.Infrastructure.Platform;
+using TakiOneWUI.Infrastructure.Platform.Configuration;
 using TakiOneWUI.Modules.Auth;
 using TakiOneWUI.Modules.Inventory;
 using TakiOneWUI.Modules.Promotions;
@@ -15,18 +15,18 @@ using TakiOneWUI.Modules.Reports;
 using TakiOneWUI.Modules.Sales;
 using TakiOneWUI.Modules.Suppliers;
 using TakiOneWUI.Presentation;
+using TakiOneWUI.Presentation.Views.Startup;
 using TakiOneWUI.Shared;
 using Windows.ApplicationModel.Activation;
 
 namespace TakiOneWUI;
 
-// Composition Root: DI centralizado de todas las capas, lectura de appsettings.json y manejo global de excepciones.
+// Composition Root: DI centralizado de todas las capas, configuración persistente en %LocalAppData%\TakiOne
+// e inicialización automática de TakiOneBD antes de abrir la ventana principal.
 public partial class App : Application
 {
-    private const string FallbackConnectionString =
-        @"Server=localhost;Database=TakiOneBD;Trusted_Connection=True;TrustServerCertificate=True;";
-
     private Window? _window;
+    private StartupWindow? _startupWindow;
 
     public static Window? MainAppWindow { get; private set; }
 
@@ -36,12 +36,19 @@ public partial class App : Application
     {
         InitializeComponent();
 
-        var (connectionString, gatewayOptions) = ResolveAppSettings();
-        Services = ConfigureServices(connectionString, gatewayOptions);
+        ReloadServicesFromUserConfig();
 
         UnhandledException += OnAppUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
+    }
+
+    public static TakiOneAppSettings ReloadServicesFromUserConfig()
+    {
+        var configService = new AppConfigurationService();
+        var settings = configService.LoadSettings();
+        Services = ConfigureServices(settings.ConnectionString, settings.GatewayOptions);
+        return settings;
     }
 
     public static ServiceProvider ConfigureServices(
@@ -74,9 +81,19 @@ public partial class App : Application
     {
         TryAttachProtocolActivation();
 
+        _startupWindow = new StartupWindow(AbrirVentanaPrincipal);
+        MainAppWindow = _startupWindow;
+        _startupWindow.Activate();
+    }
+
+    private void AbrirVentanaPrincipal()
+    {
         _window = new MainWindow();
         MainAppWindow = _window;
         _window.Activate();
+
+        _startupWindow?.Close();
+        _startupWindow = null;
     }
 
     private static void TryAttachProtocolActivation()
@@ -101,43 +118,6 @@ public partial class App : Application
             var broker = Services?.GetService<OAuthDesktopCallbackBroker>();
             broker?.TryHandleProtocolUri(protocolArgs.Uri);
         }
-    }
-
-    private static (string ConnectionString, MercadoPagoGatewayOptions GatewayOptions) ResolveAppSettings()
-    {
-        var connectionString = FallbackConnectionString;
-        var baseUrl = "https://localhost:7145";
-        string? apiKey = null;
-
-        try
-        {
-            var settingsPath = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
-            if (File.Exists(settingsPath))
-            {
-                using var doc = JsonDocument.Parse(File.ReadAllText(settingsPath));
-                if (doc.RootElement.TryGetProperty("ConnectionStrings", out var csSection) &&
-                    csSection.TryGetProperty("TakiOneBD", out var csValue) &&
-                    !string.IsNullOrWhiteSpace(csValue.GetString()))
-                {
-                    connectionString = csValue.GetString()!;
-                }
-
-                if (doc.RootElement.TryGetProperty("MercadoPagoGateway", out var mpSection))
-                {
-                    if (mpSection.TryGetProperty("BaseUrl", out var urlVal) && !string.IsNullOrWhiteSpace(urlVal.GetString()))
-                        baseUrl = urlVal.GetString()!;
-
-                    if (mpSection.TryGetProperty("GatewayApiKey", out var keyVal) && !string.IsNullOrWhiteSpace(keyVal.GetString()))
-                        apiKey = keyVal.GetString();
-                }
-            }
-        }
-        catch
-        {
-            // Degradación segura a valores locales por defecto
-        }
-
-        return (connectionString, new MercadoPagoGatewayOptions(baseUrl, apiKey));
     }
 
     private static void OnAppUnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)

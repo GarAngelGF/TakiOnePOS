@@ -54,6 +54,9 @@ public static class DependencyInjection
         services.AddTransient<CashCutReportViewModel>();
         services.AddTransient<CashFlowReportViewModel>();
         services.AddTransient<DrawerOpeningsReportViewModel>();
+        services.AddTransient<PurchasesHistoryViewModel>();
+        services.AddTransient<SuppliersHistoryViewModel>();
+        services.AddTransient<PurchaseOrdersHistoryViewModel>();
 
         services.AddTransient<HardwareSettingsViewModel>();
         services.AddTransient<ExcelInventoryImportViewModel>();

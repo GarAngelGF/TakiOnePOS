@@ -66,11 +66,16 @@ public sealed partial class PosMainPage : Page
         });
     }
 
+    private void OnPageSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        ActualizarAnchoPanelDerecho(e.NewSize.Width);
+    }
+
     private void AplicarReflowTactil()
     {
         var mostrarNumPad = _vm.Session.DebeMostrarNumPadPos;
         RightPanelBorder.Visibility = mostrarNumPad ? Visibility.Visible : Visibility.Collapsed;
-        RightPanelColumn.Width = mostrarNumPad ? new GridLength(350) : new GridLength(0);
+        ActualizarAnchoPanelDerecho(ActualWidth > 0 ? ActualWidth : 1280);
         CompactActionBar.Visibility = mostrarNumPad ? Visibility.Collapsed : Visibility.Visible;
 
         AmountSaleNumPad.Visibility = mostrarNumPad ? Visibility.Visible : Visibility.Collapsed;
@@ -80,6 +85,17 @@ public sealed partial class PosMainPage : Page
         QuickZoneRow.Height = mostrarCuadricula ? new GridLength(1.15, GridUnitType.Star) : new GridLength(0);
 
         ActiveUserText.Text = $"{_vm.Session.NombreUsuario} ({_vm.Session.RolCodigo}) · {_vm.Session.NombreCaja}";
+    }
+
+    private void ActualizarAnchoPanelDerecho(double pageWidth)
+    {
+        if (!_vm.Session.DebeMostrarNumPadPos)
+        {
+            RightPanelColumn.Width = new GridLength(0);
+            return;
+        }
+
+        RightPanelColumn.Width = new GridLength(pageWidth < 1140 ? 316 : 356);
     }
 
     private async Task CargarDatosInicialesAsync()
@@ -305,10 +321,11 @@ public sealed partial class PosMainPage : Page
             var btn = new Button
             {
                 Content = l == "TODOS" ? "★" : l,
-                MinWidth = 44,
-                MinHeight = 36,
-                Padding = new Thickness(2),
-                FontSize = 13,
+                Style = (Style)Application.Current.Resources["TouchButtonStyle"],
+                MinWidth = 48,
+                MinHeight = 48,
+                Padding = new Thickness(0),
+                FontSize = 14,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 AllowFocusOnInteraction = false
@@ -391,16 +408,14 @@ public sealed partial class PosMainPage : Page
 
         var btn = new Button
         {
+            Style = (Style)Application.Current.Resources["TouchButtonStyle"],
             Content = content,
             MinHeight = bitmap is not null ? 108 : 88,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             VerticalContentAlignment = VerticalAlignment.Top,
-            Padding = new Thickness(10, 8, 10, 8),
+            Padding = new Thickness(12, 10, 12, 10),
             CornerRadius = new CornerRadius(10),
-            Background = (Brush)Application.Current.Resources["SurfaceCardBrush"],
-            BorderBrush = (Brush)Application.Current.Resources["BorderStrongBrush"],
-            BorderThickness = new Thickness(1),
             AllowFocusOnInteraction = false
         };
         btn.Click += (_, _) => onClick();

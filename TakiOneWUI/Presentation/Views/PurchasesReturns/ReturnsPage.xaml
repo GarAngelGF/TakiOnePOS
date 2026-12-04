@@ -3,111 +3,117 @@
     x:Class="TakiOneWUI.Presentation.Views.PurchasesReturns.ReturnsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:TakiOneWUI.Presentation.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     Background="{StaticResource SurfaceCanvasBrush}"
     mc:Ignorable="d">
 
-    <Grid Padding="20" RowSpacing="12">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+    <Grid Padding="20">
+        <Grid MaxWidth="1280" HorizontalAlignment="Center" RowSpacing="14">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
 
-        <Grid Grid.Row="0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel Spacing="2">
-                <TextBlock Text="Devoluciones" Style="{StaticResource PageTitleTextStyle}" />
-                <TextBlock Text="Gestiona devoluciones de clientes o hacia proveedores, reingreso a inventario y reembolsos." Style="{StaticResource BodySecondaryTextStyle}" />
-            </StackPanel>
-            <Button Grid.Column="1" Content="↻ Recargar" Style="{StaticResource TouchButtonStyle}" Click="OnReloadClick" />
-        </Grid>
-
-        <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" />
-
-        <!-- Formulario de devolución -->
-        <Border Grid.Row="2" Style="{StaticResource TouchCardBorderStyle}" Padding="16">
-            <StackPanel Spacing="12">
-                <TextBlock Text="Registrar Devolución" Style="{StaticResource SectionTitleTextStyle}" />
-
-                <Grid ColumnSpacing="10">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="180" />
-                        <ColumnDefinition Width="170" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="100" />
-                        <ColumnDefinition Width="130" />
-                    </Grid.ColumnDefinitions>
-
-                    <ComboBox x:Name="TipoDevBox" Grid.Column="0" Header="Tipo Devolución" SelectedIndex="0" HorizontalAlignment="Stretch" MinHeight="48">
-                        <ComboBoxItem Content="CLIENTE_VENTA" />
-                        <ComboBoxItem Content="CLIENTE_PEDIDO" />
-                        <ComboBoxItem Content="PROVEEDOR" />
-                    </ComboBox>
-                    <TextBox x:Name="DevDocIdBox" Grid.Column="1" Header="ID Venta/Pedido/Compra *" MinHeight="48" />
-                    <TextBox x:Name="DevCodigoBox" Grid.Column="2" Header="Código Producto *" MinHeight="48" />
-                    <TextBox x:Name="DevCantBox" Grid.Column="3" Header="Cant." Text="1" MinHeight="48" />
-                    <TextBox x:Name="DevMontoBox" Grid.Column="4" Header="Monto Unit. ($)" Text="0" MinHeight="48" />
-                </Grid>
-
-                <TextBox x:Name="DevMotivoBox" Header="Motivo de devolución *" PlaceholderText="Ej. Producto defectuoso o cambio de artículo" MinHeight="48" />
-
-                <StackPanel Orientation="Horizontal" Spacing="14">
-                    <CheckBox x:Name="ReingresaCheck" Content="Reingresa a inventario" IsChecked="True" />
-                    <CheckBox x:Name="AfectaCajaCheck" Content="Afecta efectivo de caja" IsChecked="True" />
-                    <Button
-                        x:Name="RegistrarDevBtn"
-                        Content="Registrar Devolución"
-                        Style="{StaticResource TouchWarningButtonStyle}"
-                        MinHeight="48"
-                        Click="OnRegistrarDevolucionClick" />
+            <Grid Grid.Row="0" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Devoluciones" Style="{StaticResource PageTitleTextStyle}" />
+                    <TextBlock Text="Gestiona devoluciones de clientes o hacia proveedores, reingreso a inventario y reembolsos." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
                 </StackPanel>
-            </StackPanel>
-        </Border>
-
-        <!-- Historial de devoluciones -->
-        <Border Grid.Row="3" Style="{StaticResource TouchCardBorderStyle}" Padding="12">
-            <Grid RowSpacing="8">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-                <TextBlock Text="Devoluciones Registradas" Style="{StaticResource CardTitleTextStyle}" />
-                <ListView x:Name="DevolucionesList" Grid.Row="1" SelectionMode="None">
-                    <ListView.ItemContainerStyle>
-                        <Style TargetType="ListViewItem">
-                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                            <Setter Property="Padding" Value="0,4" />
-                        </Style>
-                    </ListView.ItemContainerStyle>
-                    <ListView.ItemTemplate>
-                        <DataTemplate>
-                            <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="12,8">
-                                <Grid ColumnSpacing="12">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="100" />
-                                        <ColumnDefinition Width="150" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="140" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="{Binding FolioTexto}" FontWeight="Bold" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="{Binding TipoTexto}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Motivo}" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Text="{Binding FechaTexto}" Style="{StaticResource CaptionMutedTextStyle}" />
-                                    </StackPanel>
-                                    <TextBlock Grid.Column="3" Text="{Binding MontoTexto}" FontWeight="Bold" FontSize="16" Foreground="{StaticResource DangerBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
+                <Button Grid.Column="1" Content="↻ Recargar" Style="{StaticResource TouchButtonStyle}" VerticalAlignment="Center" Click="OnReloadClick" />
             </Grid>
-        </Border>
+
+            <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" />
+
+            <!-- Formulario de devolución -->
+            <Border Grid.Row="2" Style="{StaticResource TouchCardBorderStyle}" Padding="18">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Registrar Devolución" Style="{StaticResource SectionTitleTextStyle}" />
+
+                    <Grid ColumnSpacing="12" RowSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <ComboBox x:Name="TipoDevBox" Grid.Row="0" Grid.Column="0" Header="Tipo Devolución" SelectedIndex="0" HorizontalAlignment="Stretch" MinHeight="48">
+                            <ComboBoxItem Content="CLIENTE_VENTA" />
+                            <ComboBoxItem Content="CLIENTE_PEDIDO" />
+                            <ComboBoxItem Content="PROVEEDOR" />
+                        </ComboBox>
+                        <TextBox x:Name="DevDocIdBox" Grid.Row="0" Grid.Column="1" Header="ID Venta/Pedido/Compra *" MinHeight="48" />
+                        <TextBox x:Name="DevCodigoBox" Grid.Row="0" Grid.Column="2" Header="Código Producto *" MinHeight="48" />
+
+                        <TextBox x:Name="DevCantBox" Grid.Row="1" Grid.Column="0" Header="Cantidad" Text="1" MinHeight="48" />
+                        <TextBox x:Name="DevMontoBox" Grid.Row="1" Grid.Column="1" Header="Monto Unit. ($)" Text="0" MinHeight="48" />
+                        <TextBox x:Name="DevMotivoBox" Grid.Row="1" Grid.Column="2" Header="Motivo de devolución *" PlaceholderText="Ej. Producto defectuoso" MinHeight="48" />
+                    </Grid>
+
+                    <controls:WrapPanel Spacing="16" LineSpacing="10">
+                        <CheckBox x:Name="ReingresaCheck" Content="Reingresa a inventario" IsChecked="True" />
+                        <CheckBox x:Name="AfectaCajaCheck" Content="Afecta efectivo de caja" IsChecked="True" />
+                        <Button
+                            x:Name="RegistrarDevBtn"
+                            Content="Registrar Devolución"
+                            Style="{StaticResource TouchPrimaryButtonStyle}"
+                            MinHeight="48"
+                            Click="OnRegistrarDevolucionClick" />
+                    </controls:WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Historial de devoluciones -->
+            <Border Grid.Row="3" Style="{StaticResource TouchCardBorderStyle}" Padding="14">
+                <Grid RowSpacing="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Devoluciones Registradas" Style="{StaticResource CardTitleTextStyle}" />
+                    <ListView x:Name="DevolucionesList" Grid.Row="1" SelectionMode="None">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="MinHeight" Value="60" />
+                                <Setter Property="Padding" Value="0,4" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="14,10">
+                                    <Grid ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" MinWidth="90" />
+                                            <ColumnDefinition Width="Auto" MinWidth="140" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" MinWidth="120" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding FolioTexto}" FontWeight="Bold" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{Binding TipoTexto}" FontWeight="SemiBold" Foreground="{StaticResource AccentPrimaryBrush}" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
+                                            <TextBlock Text="{Binding Motivo}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding FechaTexto}" Style="{StaticResource CaptionMutedTextStyle}" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="3" Text="{Binding MontoTexto}" FontWeight="Bold" FontSize="16" Foreground="{StaticResource DangerBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+            </Border>
+        </Grid>
     </Grid>
 </Page>

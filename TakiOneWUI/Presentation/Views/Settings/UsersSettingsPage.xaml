@@ -3,58 +3,123 @@
     x:Class="TakiOneWUI.Presentation.Views.Settings.UsersSettingsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:TakiOneWUI.Presentation.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="{StaticResource SurfaceCanvasBrush}"
     mc:Ignorable="d">
 
-    <Grid RowSpacing="10" ColumnSpacing="16">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="380" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
+    <Grid Padding="20">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="LayoutStates">
+                <VisualState x:Name="WideState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="920" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="UsersRightColDef.Width" Value="*" />
+                        <Setter Target="UsersListCard.(Grid.Row)" Value="0" />
+                        <Setter Target="UsersListCard.(Grid.Column)" Value="1" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="NarrowState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="UsersRightColDef.Width" Value="0" />
+                        <Setter Target="UsersListCard.(Grid.Row)" Value="1" />
+                        <Setter Target="UsersListCard.(Grid.Column)" Value="0" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
 
-        <TextBlock Grid.ColumnSpan="2" Text="Gestión de Usuarios (Solo Administrador)" FontSize="22" FontWeight="SemiBold" />
-        <InfoBar x:Name="StatusBar" Grid.Row="1" Grid.ColumnSpan="2" IsOpen="False" />
+        <Grid MaxWidth="1280" HorizontalAlignment="Center" RowSpacing="14">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="2" Grid.Column="0" Spacing="8">
-            <TextBox x:Name="NombreBox" Header="Nombre a mostrar *" />
-            <ComboBox x:Name="RolBox" Header="Rol" SelectedIndex="0" HorizontalAlignment="Stretch">
-                <ComboBoxItem Content="VENDEDOR" />
-                <ComboBoxItem Content="ADMIN" />
-            </ComboBox>
-            <PasswordBox x:Name="PinBox" Header="PIN táctil * (4-8 dígitos)" MaxLength="8" />
-            <TextBox x:Name="CorreoBox" Header="Correo (obligatorio para ADMIN)" />
-            <PasswordBox x:Name="PasswordBox" Header="Contraseña (obligatoria para ADMIN)" />
-            <TextBox x:Name="ColorBox" Header="Color Tarjeta (#RRGGBB)" Text="#10B981" />
-
-            <Button Content="Crear Usuario" Click="OnCrearClick" MinHeight="44" />
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Content="Activar Seleccionado" Click="OnActivarClick" />
-                <Button Content="Desactivar Seleccionado" Click="OnDesactivarClick" />
+            <StackPanel Grid.Row="0" Spacing="4">
+                <TextBlock Text="Gestión de Usuarios y Roles" Style="{StaticResource PageTitleTextStyle}" />
+                <TextBlock Text="Administra cajeros, administradores, PIN táctil de acceso y estado de cuentas." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
             </StackPanel>
-        </StackPanel>
 
-        <ListView x:Name="UsersList" Grid.Row="2" Grid.Column="1" SelectionMode="Single">
-            <ListView.ItemTemplate>
-                <DataTemplate>
-                    <StackPanel Padding="4">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <TextBlock Text="{Binding NombreMostrar}" FontWeight="SemiBold" />
-                            <TextBlock Text="{Binding RolCodigo}" />
-                            <TextBlock Text="{Binding Correo}" FontSize="12" />
-                            <TextBlock Text="Activo:" FontSize="12" />
-                            <TextBlock Text="{Binding Activo}" FontSize="12" />
-                            <TextBlock Text="Principal:" FontSize="12" />
-                            <TextBlock Text="{Binding EsAdministradorPrincipal}" FontSize="12" />
+            <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" />
+
+            <Grid Grid.Row="2" ColumnSpacing="16" RowSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="400" />
+                    <ColumnDefinition x:Name="UsersRightColDef" Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource TouchCardBorderStyle}" VerticalAlignment="Top">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="Crear Nuevo Usuario" Style="{StaticResource SectionTitleTextStyle}" />
+                            <TextBox x:Name="NombreBox" Header="Nombre a mostrar *" MinHeight="48" />
+                            <ComboBox x:Name="RolBox" Header="Rol" SelectedIndex="0" HorizontalAlignment="Stretch" MinHeight="48">
+                                <ComboBoxItem Content="VENDEDOR" />
+                                <ComboBoxItem Content="ADMIN" />
+                            </ComboBox>
+                            <PasswordBox x:Name="PinBox" Header="PIN táctil * (4-8 dígitos)" MaxLength="8" />
+                            <TextBox x:Name="CorreoBox" Header="Correo (obligatorio para ADMIN)" MinHeight="48" />
+                            <PasswordBox x:Name="PasswordBox" Header="Contraseña (obligatoria para ADMIN)" />
+                            <TextBox x:Name="ColorBox" Header="Color Tarjeta (#RRGGBB)" Text="#0F2744" MinHeight="48" />
+
+                            <Button Content="Crear Usuario" Style="{StaticResource TouchPrimaryButtonStyle}" HorizontalAlignment="Stretch" MinHeight="52" Click="OnCrearClick" />
+
+                            <Border BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+                                <controls:WrapPanel Spacing="10" LineSpacing="8">
+                                    <Button Content="Activar Seleccionado" Style="{StaticResource TouchButtonStyle}" Click="OnActivarClick" />
+                                    <Button Content="Desactivar" Style="{StaticResource TouchDangerButtonStyle}" Click="OnDesactivarClick" />
+                                </controls:WrapPanel>
+                            </Border>
                         </StackPanel>
-                    </StackPanel>
-                </DataTemplate>
-            </ListView.ItemTemplate>
-        </ListView>
+                    </ScrollViewer>
+                </Border>
+
+                <Border x:Name="UsersListCard" Grid.Row="0" Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}">
+                    <ListView x:Name="UsersList" SelectionMode="Single">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="MinHeight" Value="62" />
+                                <Setter Property="Padding" Value="0,4" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="14,10">
+                                    <StackPanel Spacing="4">
+                                        <controls:WrapPanel Spacing="12" LineSpacing="4">
+                                            <TextBlock Text="{Binding NombreMostrar}" FontWeight="Bold" FontSize="15" />
+                                            <TextBlock Text="{Binding RolCodigo}" FontWeight="SemiBold" Foreground="{StaticResource AccentPrimaryBrush}" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding Correo}" Style="{StaticResource CaptionMutedTextStyle}" VerticalAlignment="Center" />
+                                        </controls:WrapPanel>
+                                        <controls:WrapPanel Spacing="14" LineSpacing="4">
+                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                <TextBlock Text="Activo:" Style="{StaticResource CaptionMutedTextStyle}" />
+                                                <TextBlock Text="{Binding Activo}" FontWeight="SemiBold" FontSize="12" />
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                <TextBlock Text="Principal:" Style="{StaticResource CaptionMutedTextStyle}" />
+                                                <TextBlock Text="{Binding EsAdministradorPrincipal}" FontSize="12" />
+                                            </StackPanel>
+                                        </controls:WrapPanel>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Border>
+            </Grid>
+        </Grid>
     </Grid>
 </Page>

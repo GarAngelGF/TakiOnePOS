@@ -2,15 +2,6 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
 using TakiOneWUI.Presentation.Services;
-using TakiOneWUI.Presentation.Views.CashFlow;
-using TakiOneWUI.Presentation.Views.Inventory;
-using TakiOneWUI.Presentation.Views.Orders;
-using TakiOneWUI.Presentation.Views.Pos;
-using TakiOneWUI.Presentation.Views.Promotions;
-using TakiOneWUI.Presentation.Views.PurchasesReturns;
-using TakiOneWUI.Presentation.Views.Reports;
-using TakiOneWUI.Presentation.Views.Settings;
-using TakiOneWUI.Presentation.Views.Suppliers;
 using TakiOneWUI.Shared.Context;
 
 namespace TakiOneWUI.Presentation.Views.Navigation;
@@ -31,6 +22,12 @@ public sealed partial class MenuHubPage : Page
     {
         base.OnNavigatedTo(e);
         AplicarPermisosRol();
+        ActualizarLayoutResponsivo(ActualWidth > 0 ? ActualWidth : 1280);
+    }
+
+    private void OnPageSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        ActualizarLayoutResponsivo(e.NewSize.Width);
     }
 
     private void AplicarPermisosRol()
@@ -40,7 +37,6 @@ public sealed partial class MenuHubPage : Page
             ? $"Perfil Administrador · {_session.NombreUsuario} — Acceso completo"
             : $"Perfil Vendedor · {_session.NombreUsuario} — Operación diaria de mostrador";
 
-        // Ocultar por completo (sin opciones grises ni bloqueadas) las funciones sin permiso para VENDEDOR
         var adminVis = esAdmin ? Visibility.Visible : Visibility.Collapsed;
         ReportsColumnCard.Visibility = adminVis;
         SettingsColumnCard.Visibility = adminVis;
@@ -51,13 +47,68 @@ public sealed partial class MenuHubPage : Page
         TileSuppliers.Visibility = adminVis;
         TilePurchaseOrders.Visibility = adminVis;
 
-        // Ocultar apertura manual de cajón sin venta cuando fue deshabilitada por el Administrador Principal
         TileManualDrawerOpen.Visibility = _session.PermitirAperturaCajonSinVenta
             ? Visibility.Visible
             : Visibility.Collapsed;
+    }
 
-        ColReportsDef.Width = esAdmin ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
-        ColSettingsDef.Width = esAdmin ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+    private void ActualizarLayoutResponsivo(double width)
+    {
+        var esAdmin = _session.EsAdministrador;
+        var star = new GridLength(1, GridUnitType.Star);
+        var zero = new GridLength(0);
+
+        if (width < 700)
+        {
+            // 1 columna apilada
+            Col0Def.Width = star;
+            Col1Def.Width = zero;
+            ColReportsDef.Width = zero;
+            ColSettingsDef.Width = zero;
+
+            Grid.SetRow(OperationColumnCard, 0);
+            Grid.SetColumn(OperationColumnCard, 0);
+            Grid.SetRow(InventoryColumnCard, 1);
+            Grid.SetColumn(InventoryColumnCard, 0);
+            Grid.SetRow(ReportsColumnCard, 2);
+            Grid.SetColumn(ReportsColumnCard, 0);
+            Grid.SetRow(SettingsColumnCard, 3);
+            Grid.SetColumn(SettingsColumnCard, 0);
+        }
+        else if (width < 1140 || !esAdmin)
+        {
+            // 2 columnas simétricas (para pantalla mediana o perfil Vendedor)
+            Col0Def.Width = star;
+            Col1Def.Width = star;
+            ColReportsDef.Width = zero;
+            ColSettingsDef.Width = zero;
+
+            Grid.SetRow(OperationColumnCard, 0);
+            Grid.SetColumn(OperationColumnCard, 0);
+            Grid.SetRow(InventoryColumnCard, 0);
+            Grid.SetColumn(InventoryColumnCard, 1);
+            Grid.SetRow(ReportsColumnCard, 1);
+            Grid.SetColumn(ReportsColumnCard, 0);
+            Grid.SetRow(SettingsColumnCard, 1);
+            Grid.SetColumn(SettingsColumnCard, 1);
+        }
+        else
+        {
+            // 4 columnas simétricas (Admin en pantalla ancha)
+            Col0Def.Width = star;
+            Col1Def.Width = star;
+            ColReportsDef.Width = star;
+            ColSettingsDef.Width = star;
+
+            Grid.SetRow(OperationColumnCard, 0);
+            Grid.SetColumn(OperationColumnCard, 0);
+            Grid.SetRow(InventoryColumnCard, 0);
+            Grid.SetColumn(InventoryColumnCard, 1);
+            Grid.SetRow(ReportsColumnCard, 0);
+            Grid.SetColumn(ReportsColumnCard, 2);
+            Grid.SetRow(SettingsColumnCard, 0);
+            Grid.SetColumn(SettingsColumnCard, 3);
+        }
     }
 
     private void OnTileClick(object sender, RoutedEventArgs e)

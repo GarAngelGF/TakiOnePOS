@@ -8,77 +8,95 @@
     Background="{StaticResource SurfaceCanvasBrush}"
     mc:Ignorable="d">
 
-    <ScrollViewer Padding="20">
-        <Border
-            Style="{StaticResource TouchCardBorderStyle}"
-            MaxWidth="720"
-            HorizontalAlignment="Center"
-            Padding="24">
-            <StackPanel Spacing="14">
-                <StackPanel Spacing="2">
-                    <TextBlock Text="Registrar Pedido con Anticipo" Style="{StaticResource PageTitleTextStyle}" TextWrapping="Wrap" />
-                    <TextBlock Text="Utiliza los productos cargados en el ticket actual y cobra el anticipo en la ventana unificada de cobro." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
-                </StackPanel>
-
-                <InfoBar x:Name="StatusBar" IsOpen="False" />
-
-                <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="14">
-                    <StackPanel Spacing="8">
-                        <TextBlock x:Name="CartInfoText" Style="{StaticResource CardTitleTextStyle}" />
-                        <ListView x:Name="CartList" MaxHeight="160" SelectionMode="None">
-                            <ListView.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding ResumenLinea}" FontSize="14" />
-                                </DataTemplate>
-                            </ListView.ItemTemplate>
-                        </ListView>
+    <ScrollViewer Padding="20" VerticalScrollBarVisibility="Auto">
+        <Grid MinHeight="560">
+            <Border
+                Style="{StaticResource TouchCardBorderStyle}"
+                MaxWidth="740"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Padding="24">
+                <StackPanel Spacing="16">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Registrar Pedido con Anticipo" Style="{StaticResource PageTitleTextStyle}" TextWrapping="Wrap" />
+                        <TextBlock
+                            Text="Utiliza los productos cargados en el ticket actual y cobra el anticipo en la ventana unificada de cobro."
+                            Style="{StaticResource BodySecondaryTextStyle}"
+                            TextWrapping="Wrap" />
                     </StackPanel>
-                </Border>
 
-                <TextBox x:Name="ClienteNombreBox" Header="Nombre completo del cliente *" MinHeight="48" />
-                <TextBox x:Name="ClienteTelefonoBox" Header="Teléfono de contacto * (mín. 7 dígitos)" MinHeight="48" />
+                    <InfoBar x:Name="StatusBar" IsOpen="False" />
 
-                <CheckBox
-                    x:Name="NoDescontarInventarioCheck"
-                    Content="No descontar / reservar del inventario (producto aún sin existencia)" />
+                    <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="14">
+                        <StackPanel Spacing="8">
+                            <TextBlock x:Name="CartInfoText" Style="{StaticResource CardTitleTextStyle}" />
+                            <ListView x:Name="CartList" MaxHeight="160" SelectionMode="None">
+                                <ListView.ItemContainerStyle>
+                                    <Style TargetType="ListViewItem">
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                        <Setter Property="MinHeight" Value="48" />
+                                    </Style>
+                                </ListView.ItemContainerStyle>
+                                <ListView.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding ResumenLinea}" FontSize="14" VerticalAlignment="Center" />
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                        </StackPanel>
+                    </Border>
 
-                <TextBox
-                    x:Name="AnticipoBox"
-                    Header="Monto del anticipo a cobrar ($) *"
-                    PlaceholderText="Ej. 150.00"
-                    FontSize="20"
-                    FontWeight="SemiBold"
-                    MinHeight="52" />
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.4*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="ClienteNombreBox" Grid.Column="0" Header="Nombre completo del cliente *" MinHeight="48" />
+                        <TextBox x:Name="ClienteTelefonoBox" Grid.Column="1" Header="Teléfono * (mín. 7 dígitos)" MinHeight="48" />
+                    </Grid>
 
-                <TextBox
-                    x:Name="ObservacionesBox"
-                    Header="Observaciones (opcional)"
-                    PlaceholderText="Notas sobre el pedido o especificaciones del cliente"
-                    MinHeight="48" />
+                    <CheckBox
+                        x:Name="NoDescontarInventarioCheck"
+                        Content="No descontar / reservar del inventario (producto aún sin existencia)" />
 
-                <Grid ColumnSpacing="10">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
+                    <TextBox
+                        x:Name="AnticipoBox"
+                        Header="Monto del anticipo a cobrar ($) *"
+                        PlaceholderText="Ej. 150.00"
+                        FontSize="20"
+                        FontWeight="SemiBold"
+                        MinHeight="52" />
 
-                    <Button
-                        Grid.Column="0"
-                        Content="← Volver al POS"
-                        Style="{StaticResource TouchButtonStyle}"
-                        MinHeight="56"
-                        Click="OnVolverPosClick" />
+                    <TextBox
+                        x:Name="ObservacionesBox"
+                        Header="Observaciones (opcional)"
+                        PlaceholderText="Notas sobre el pedido o especificaciones del cliente"
+                        MinHeight="48" />
 
-                    <Button
-                        x:Name="ConfirmarBtn"
-                        Grid.Column="1"
-                        Content="Cobrar y Registrar Pedido"
-                        Style="{StaticResource TouchCobrarButtonStyle}"
-                        MinHeight="56"
-                        HorizontalAlignment="Stretch"
-                        Click="OnConfirmarClick" />
-                </Grid>
-            </StackPanel>
-        </Border>
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Button
+                            Grid.Column="0"
+                            Content="← Volver al POS"
+                            Style="{StaticResource TouchButtonStyle}"
+                            MinHeight="56"
+                            Click="OnVolverPosClick" />
+
+                        <Button
+                            x:Name="ConfirmarBtn"
+                            Grid.Column="1"
+                            Content="Cobrar y Registrar Pedido"
+                            Style="{StaticResource TouchCobrarButtonStyle}"
+                            MinHeight="56"
+                            HorizontalAlignment="Stretch"
+                            Click="OnConfirmarClick" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Grid>
     </ScrollViewer>
 </Page>

@@ -7,7 +7,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <Grid RowSpacing="8" ColumnSpacing="8" Width="260">
+    <Grid RowSpacing="8" ColumnSpacing="8" MaxWidth="340" HorizontalAlignment="Stretch">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -20,20 +20,20 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <Button Grid.Row="0" Grid.Column="0" Content="1" MinHeight="52" HorizontalAlignment="Stretch" Click="OnDigitClick" />
-        <Button Grid.Row="0" Grid.Column="1" Content="2" MinHeight="52" HorizontalAlignment="Stretch" Click="OnDigitClick" />
-        <Button Grid.Row="0" Grid.Column="2" Content="3" MinHeight="52" HorizontalAlignment="Stretch" Click="OnDigitClick" />
+        <Button Grid.Row="0" Grid.Column="0" Content="1" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
+        <Button Grid.Row="0" Grid.Column="1" Content="2" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
+        <Button Grid.Row="0" Grid.Column="2" Content="3" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
 
-        <Button Grid.Row="1" Grid.Column="0" Content="4" MinHeight="52" HorizontalAlignment="Stretch" Click="OnDigitClick" />
-        <Button Grid.Row="1" Grid.Column="1" Content="5" MinHeight="52" HorizontalAlignment="Stretch" Click="OnDigitClick" />
-        <Button Grid.Row="1" Grid.Column="2" Content="6" MinHeight="52" HorizontalAlignment="Stretch" Click="OnDigitClick" />
+        <Button Grid.Row="1" Grid.Column="0" Content="4" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
+        <Button Grid.Row="1" Grid.Column="1" Content="5" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
+        <Button Grid.Row="1" Grid.Column="2" Content="6" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
 
-        <Button Grid.Row="2" Grid.Column="0" Content="7" MinHeight="52" HorizontalAlignment="Stretch" Click="OnDigitClick" />
-        <Button Grid.Row="2" Grid.Column="1" Content="8" MinHeight="52" HorizontalAlignment="Stretch" Click="OnDigitClick" />
-        <Button Grid.Row="2" Grid.Column="2" Content="9" MinHeight="52" HorizontalAlignment="Stretch" Click="OnDigitClick" />
+        <Button Grid.Row="2" Grid.Column="0" Content="7" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
+        <Button Grid.Row="2" Grid.Column="1" Content="8" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
+        <Button Grid.Row="2" Grid.Column="2" Content="9" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
 
-        <Button Grid.Row="3" Grid.Column="0" Content="Limpiar" MinHeight="52" HorizontalAlignment="Stretch" Click="OnClearClick" />
-        <Button Grid.Row="3" Grid.Column="1" Content="0" MinHeight="52" HorizontalAlignment="Stretch" Click="OnDigitClick" />
-        <Button Grid.Row="3" Grid.Column="2" Content="Borrar" MinHeight="52" HorizontalAlignment="Stretch" Click="OnBackspaceClick" />
+        <Button Grid.Row="3" Grid.Column="0" Content="Limpiar" FontSize="14" Style="{StaticResource TouchDangerButtonStyle}" MinHeight="52" Padding="4" HorizontalAlignment="Stretch" AllowFocusOnInteraction="False" Click="OnClearClick" />
+        <Button Grid.Row="3" Grid.Column="1" Content="0" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
+        <Button Grid.Row="3" Grid.Column="2" Content="⌫" FontSize="18" Style="{StaticResource TouchNumPadKeyStyle}" Background="{StaticResource SurfaceSubtleBrush}" Click="OnBackspaceClick" />
     </Grid>
 </UserControl>

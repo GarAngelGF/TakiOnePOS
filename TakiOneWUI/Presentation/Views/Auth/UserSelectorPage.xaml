@@ -3,29 +3,116 @@
     x:Class="TakiOneWUI.Presentation.Views.Auth.UserSelectorPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:TakiOneWUI.Presentation.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="{StaticResource SurfaceCanvasBrush}"
     mc:Ignorable="d">
 
-    <StackPanel Spacing="12" MaxWidth="720" HorizontalAlignment="Left">
-        <TextBlock Text="Acceso Táctil — Paso 1: Selecciona tu Usuario" FontSize="22" FontWeight="SemiBold" />
-
-        <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Content="Recargar usuarios" Click="OnReloadClick" />
-            <Button Content="Iniciar sesión con Correo y Contraseña (Admin)" Click="OnGoAdminLoginClick" />
-        </StackPanel>
-
-        <InfoBar x:Name="StatusBar" IsOpen="False" />
-
-        <ListView x:Name="UsersList" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnUserCardClick">
-            <ListView.ItemTemplate>
-                <DataTemplate>
-                    <StackPanel Padding="8" Spacing="2">
-                        <TextBlock Text="{Binding NombreMostrar}" FontSize="18" FontWeight="SemiBold" />
-                        <TextBlock Text="{Binding RolCodigo}" FontSize="12" />
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20">
+        <Grid MinHeight="520">
+            <Border
+                Style="{StaticResource TouchCardBorderStyle}"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                MaxWidth="760"
+                MinWidth="340"
+                Padding="24">
+                <StackPanel Spacing="16">
+                    <StackPanel Spacing="6" HorizontalAlignment="Center">
+                        <Border
+                            Background="{StaticResource AccentPrimaryBrush}"
+                            CornerRadius="8"
+                            Padding="14,6"
+                            HorizontalAlignment="Center">
+                            <TextBlock
+                                Text="TAKIONE POS"
+                                Foreground="{StaticResource TextOnPrimaryBrush}"
+                                FontSize="13"
+                                FontWeight="Bold"
+                                CharacterSpacing="100" />
+                        </Border>
+                        <TextBlock
+                            Text="Selecciona tu Usuario"
+                            Style="{StaticResource PageTitleTextStyle}"
+                            HorizontalAlignment="Center"
+                            TextAlignment="Center" />
+                        <TextBlock
+                            Text="Toca tu perfil para ingresar con tu PIN táctil"
+                            Style="{StaticResource BodySecondaryTextStyle}"
+                            HorizontalAlignment="Center"
+                            TextAlignment="Center" />
                     </StackPanel>
-                </DataTemplate>
-            </ListView.ItemTemplate>
-        </ListView>
-    </StackPanel>
+
+                    <InfoBar x:Name="StatusBar" IsOpen="False" />
+
+                    <ListView
+                        x:Name="UsersList"
+                        SelectionMode="None"
+                        IsItemClickEnabled="True"
+                        ItemClick="OnUserCardClick"
+                        MaxHeight="380">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="MinHeight" Value="68" />
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="Margin" Value="0,4" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Border
+                                    Background="{StaticResource SurfaceCardBrush}"
+                                    BorderBrush="{StaticResource BorderStrongBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="10"
+                                    Padding="16,12">
+                                    <Grid ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            Text="{Binding NombreMostrar}"
+                                            FontSize="18"
+                                            FontWeight="SemiBold"
+                                            Foreground="{StaticResource TextPrimaryBrush}"
+                                            VerticalAlignment="Center" />
+                                        <Border
+                                            Grid.Column="1"
+                                            Background="{StaticResource AccentPrimarySoftBrush}"
+                                            BorderBrush="{StaticResource BorderStrongBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="6"
+                                            Padding="10,4"
+                                            VerticalAlignment="Center">
+                                            <TextBlock
+                                                Text="{Binding RolCodigo}"
+                                                FontSize="12"
+                                                FontWeight="SemiBold"
+                                                Foreground="{StaticResource AccentPrimaryBrush}" />
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+
+                    <controls:WrapPanel Spacing="12" LineSpacing="10" HorizontalAlignment="Center">
+                        <Button
+                            Content="Recargar usuarios"
+                            Click="OnReloadClick"
+                            Style="{StaticResource TouchButtonStyle}"
+                            MinHeight="50" />
+                        <Button
+                            Content="Acceso Correo y Contraseña (Admin)"
+                            Click="OnGoAdminLoginClick"
+                            Style="{StaticResource TouchPrimaryButtonStyle}"
+                            MinHeight="50" />
+                    </controls:WrapPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </ScrollViewer>
 </Page>

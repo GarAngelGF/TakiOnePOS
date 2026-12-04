@@ -9,116 +9,126 @@
     mc:Ignorable="d">
 
     <!-- Ventana modal persistente de Cambio: NO se cierra con clic externo ni temporizador; solo al pulsar "Cerrar" -->
-    <Grid Background="#D90F172A" IsHitTestVisible="True">
-        <Border
-            Style="{StaticResource TouchCardBorderStyle}"
-            Width="560"
-            Margin="24"
-            HorizontalAlignment="Center"
-            VerticalAlignment="Center"
-            Padding="28">
-            <StackPanel Spacing="18">
-                <StackPanel Spacing="4">
-                    <TextBlock
-                        x:Name="TitleText"
-                        Text="Cobro en Efectivo Completado"
-                        Style="{StaticResource PageTitleTextStyle}"
-                        HorizontalAlignment="Center"
-                        TextAlignment="Center" />
-                    <TextBlock
-                        x:Name="SubtitleText"
-                        Style="{StaticResource BodySecondaryTextStyle}"
-                        HorizontalAlignment="Center"
-                        TextAlignment="Center" />
-                </StackPanel>
-
-                <!-- Desglose Total y Efectivo Recibido -->
-                <Grid ColumnSpacing="12">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-
-                    <Border Grid.Column="0" Style="{StaticResource TouchSubtleCardStyle}" Padding="16">
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="TOTAL" Style="{StaticResource CaptionMutedTextStyle}" />
-                            <TextBlock
-                                x:Name="TotalAmountText"
-                                Text="$0.00"
-                                FontSize="30"
-                                FontWeight="Bold"
-                                Foreground="{StaticResource TextPrimaryBrush}" />
-                        </StackPanel>
-                    </Border>
-
-                    <Border Grid.Column="1" Style="{StaticResource TouchSubtleCardStyle}" Padding="16">
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="EFECTIVO RECIBIDO" Style="{StaticResource CaptionMutedTextStyle}" />
-                            <TextBlock
-                                x:Name="ReceivedAmountText"
-                                Text="$0.00"
-                                FontSize="30"
-                                FontWeight="Bold"
-                                Foreground="{StaticResource AccentPrimaryBrush}" />
-                        </StackPanel>
-                    </Border>
-                </Grid>
-
-                <!-- Cambio a Entregar destacado -->
-                <Border
-                    Background="#ECFDF5"
-                    BorderBrush="#10B981"
-                    BorderThickness="2"
-                    CornerRadius="12"
-                    Padding="20,18">
-                    <StackPanel Spacing="4" HorizontalAlignment="Center">
+    <Grid Background="{StaticResource ModalScrimBrush}" IsHitTestVisible="True" Padding="16">
+        <ScrollViewer
+            VerticalScrollBarVisibility="Auto"
+            HorizontalScrollBarVisibility="Disabled"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Center">
+            <Border
+                Style="{StaticResource TouchCardBorderStyle}"
+                MaxWidth="580"
+                MinWidth="340"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Padding="28">
+                <StackPanel Spacing="18">
+                    <StackPanel Spacing="4">
                         <TextBlock
-                            Text="CAMBIO A ENTREGAR"
-                            FontSize="14"
-                            FontWeight="SemiBold"
-                            Foreground="#047857"
-                            HorizontalAlignment="Center" />
+                            x:Name="TitleText"
+                            Text="Cobro en Efectivo Completado"
+                            Style="{StaticResource PageTitleTextStyle}"
+                            HorizontalAlignment="Center"
+                            TextAlignment="Center"
+                            TextWrapping="Wrap" />
                         <TextBlock
-                            x:Name="ChangeAmountText"
-                            Text="$0.00"
-                            FontSize="52"
-                            FontWeight="Bold"
-                            Foreground="#059669"
-                            HorizontalAlignment="Center" />
+                            x:Name="SubtitleText"
+                            Style="{StaticResource BodySecondaryTextStyle}"
+                            HorizontalAlignment="Center"
+                            TextAlignment="Center"
+                            TextWrapping="Wrap" />
                     </StackPanel>
-                </Border>
 
-                <InfoBar x:Name="PrintStatusBar" IsOpen="False" />
+                    <!-- Desglose simétrico: Total y Efectivo Recibido -->
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
 
-                <Grid ColumnSpacing="12">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition x:Name="ReprintColumn" Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Style="{StaticResource TouchSubtleCardStyle}" Padding="16">
+                            <StackPanel Spacing="4" HorizontalAlignment="Center">
+                                <TextBlock Text="TOTAL" Style="{StaticResource CaptionMutedTextStyle}" HorizontalAlignment="Center" />
+                                <TextBlock
+                                    x:Name="TotalAmountText"
+                                    Text="$0.00"
+                                    FontSize="28"
+                                    FontWeight="Bold"
+                                    Foreground="{StaticResource TextPrimaryBrush}"
+                                    HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
 
-                    <Button
-                        x:Name="ReprintBtn"
-                        Grid.Column="0"
-                        Content="Reimprimir ticket"
-                        Style="{StaticResource TouchButtonStyle}"
-                        MinHeight="60"
-                        Padding="20,0"
-                        FontSize="16"
-                        Visibility="Collapsed"
-                        Click="OnReprintClick" />
+                        <Border Grid.Column="1" Style="{StaticResource TouchSubtleCardStyle}" Padding="16">
+                            <StackPanel Spacing="4" HorizontalAlignment="Center">
+                                <TextBlock Text="EFECTIVO RECIBIDO" Style="{StaticResource CaptionMutedTextStyle}" HorizontalAlignment="Center" />
+                                <TextBlock
+                                    x:Name="ReceivedAmountText"
+                                    Text="$0.00"
+                                    FontSize="28"
+                                    FontWeight="Bold"
+                                    Foreground="{StaticResource AccentPrimaryBrush}"
+                                    HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
 
-                    <Button
-                        x:Name="CloseBtn"
-                        Grid.Column="1"
-                        Content="Cerrar"
-                        Style="{StaticResource TouchPrimaryButtonStyle}"
-                        MinHeight="60"
-                        FontSize="20"
-                        FontWeight="Bold"
-                        HorizontalAlignment="Stretch"
-                        Click="OnCloseClick" />
-                </Grid>
-            </StackPanel>
-        </Border>
+                    <!-- Cambio a Entregar en estilo minimalista Azul Marino / Blanco con acento semántico discreto -->
+                    <Border
+                        Background="{StaticResource AccentPrimarySoftBrush}"
+                        BorderBrush="{StaticResource AccentPrimaryBrush}"
+                        BorderThickness="2"
+                        CornerRadius="10"
+                        Padding="20,18">
+                        <StackPanel Spacing="4" HorizontalAlignment="Center">
+                            <TextBlock
+                                Text="CAMBIO A ENTREGAR"
+                                FontSize="14"
+                                FontWeight="SemiBold"
+                                Foreground="{StaticResource AccentPrimaryBrush}"
+                                HorizontalAlignment="Center" />
+                            <TextBlock
+                                x:Name="ChangeAmountText"
+                                Text="$0.00"
+                                FontSize="48"
+                                FontWeight="Bold"
+                                Foreground="{StaticResource SuccessBrush}"
+                                HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+
+                    <InfoBar x:Name="PrintStatusBar" IsOpen="False" />
+
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition x:Name="ReprintColumn" Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Button
+                            x:Name="ReprintBtn"
+                            Grid.Column="0"
+                            Content="Reimprimir ticket"
+                            Style="{StaticResource TouchButtonStyle}"
+                            MinHeight="56"
+                            Padding="20,0"
+                            FontSize="16"
+                            Visibility="Collapsed"
+                            Click="OnReprintClick" />
+
+                        <Button
+                            x:Name="CloseBtn"
+                            Grid.Column="1"
+                            Content="Cerrar"
+                            Style="{StaticResource TouchPrimaryButtonStyle}"
+                            MinHeight="56"
+                            FontSize="20"
+                            FontWeight="Bold"
+                            HorizontalAlignment="Stretch"
+                            Click="OnCloseClick" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </ScrollViewer>
     </Grid>
 </UserControl>

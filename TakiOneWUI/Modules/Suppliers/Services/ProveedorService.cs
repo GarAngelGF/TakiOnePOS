@@ -40,7 +40,9 @@ public sealed class ProveedorService
             var t = termino.Trim();
             query = query.Where(p => p.NombreComercial.Contains(t)
                 || (p.NombreContacto != null && p.NombreContacto.Contains(t))
-                || p.Telefono.Contains(t));
+                || p.Telefono.Contains(t)
+                || (p.Correo != null && p.Correo.Contains(t))
+                || (p.Rfc != null && p.Rfc.Contains(t)));
         }
 
         var rows = await query
@@ -123,9 +125,16 @@ public sealed class ProveedorService
             entity.FechaCreacionUtc));
     }
 
-    public async Task<Result> DesactivarAsync(
+    public Task<Result> DesactivarAsync(
         int negocioId,
         int proveedorId,
+        CancellationToken cancellationToken = default) =>
+        CambiarEstadoAsync(negocioId, proveedorId, activo: false, cancellationToken);
+
+    public async Task<Result> CambiarEstadoAsync(
+        int negocioId,
+        int proveedorId,
+        bool activo,
         CancellationToken cancellationToken = default)
     {
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
@@ -136,7 +145,7 @@ public sealed class ProveedorService
         if (entity is null)
             return Result.Fail(ErrorCodes.NotFound, "Proveedor no encontrado.");
 
-        entity.Activo = false;
+        entity.Activo = activo;
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Ok();
     }

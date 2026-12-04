@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="TakiOneWUI.Presentation.Views.Reports.PurchaseOrdersHistoryPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:TakiOneWUI.Presentation.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="{StaticResource SurfaceCanvasBrush}"
+    mc:Ignorable="d">
+
+    <Grid Padding="20">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="LayoutStates">
+                <VisualState x:Name="WideState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="960" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="OrderDetailColDef.Width" Value="1.15*" />
+                        <Setter Target="OrderDetailCard.(Grid.Row)" Value="0" />
+                        <Setter Target="OrderDetailCard.(Grid.Column)" Value="1" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="NarrowState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="OrderDetailColDef.Width" Value="0" />
+                        <Setter Target="OrderDetailCard.(Grid.Row)" Value="1" />
+                        <Setter Target="OrderDetailCard.(Grid.Column)" Value="0" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <Grid MaxWidth="1360" HorizontalAlignment="Center" RowSpacing="14">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Historial de Órdenes de Compra" Style="{StaticResource PageTitleTextStyle}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="PeriodoResumenText" Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
+                </StackPanel>
+                <controls:WrapPanel Grid.Column="1" Spacing="10" LineSpacing="8" VerticalAlignment="Center">
+                    <Button Content="Exportar CSV" Style="{StaticResource TouchButtonStyle}" Click="OnCsvClick" />
+                    <Button Content="Exportar PDF" Style="{StaticResource TouchPrimaryButtonStyle}" Click="OnPdfClick" />
+                </controls:WrapPanel>
+            </Grid>
+
+            <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" />
+
+            <!-- Filtros por fecha, proveedor y estado -->
+            <Border Grid.Row="2" Style="{StaticResource TouchCardBorderStyle}" Padding="14">
+                <StackPanel Spacing="12">
+                    <controls:WrapPanel Spacing="10" LineSpacing="8">
+                        <Button x:Name="PeriodHoyBtn" Content="Hoy" Style="{StaticResource TouchPeriodButtonStyle}" Tag="HOY" Click="OnPeriodPresetClick" />
+                        <Button x:Name="PeriodSemanaBtn" Content="Semana" Style="{StaticResource TouchPeriodButtonStyle}" Tag="SEMANA" Click="OnPeriodPresetClick" />
+                        <Button x:Name="PeriodMesBtn" Content="Mes" Style="{StaticResource TouchPrimaryButtonStyle}" Tag="MES" Click="OnPeriodPresetClick" />
+                        <Button x:Name="Period3MesesBtn" Content="3 Meses" Style="{StaticResource TouchPeriodButtonStyle}" Tag="3MESES" Click="OnPeriodPresetClick" />
+                        <Button x:Name="PeriodCustomBtn" Content="Personalizado" Style="{StaticResource TouchPeriodButtonStyle}" Tag="CUSTOM" Click="OnPeriodPresetClick" />
+                        <ComboBox
+                            x:Name="ProveedorFiltroBox"
+                            Header="Proveedor"
+                            DisplayMemberPath="Nombre"
+                            MinWidth="220"
+                            SelectionChanged="OnFiltroChanged" />
+                    </controls:WrapPanel>
+
+                    <controls:WrapPanel x:Name="CustomDatePanel" Spacing="12" LineSpacing="10" Visibility="Collapsed">
+                        <DatePicker x:Name="DesdePicker" Header="Desde" />
+                        <DatePicker x:Name="HastaPicker" Header="Hasta" />
+                        <Button Content="Consultar Rango" Style="{StaticResource TouchPrimaryButtonStyle}" VerticalAlignment="Bottom" Click="OnConsultarCustomClick" />
+                    </controls:WrapPanel>
+
+                    <controls:WrapPanel Spacing="10" LineSpacing="8">
+                        <TextBlock Text="Estado:" Style="{StaticResource BodySecondaryTextStyle}" VerticalAlignment="Center" />
+                        <Button x:Name="EstTodasBtn" Content="Todas" Style="{StaticResource TouchPrimaryButtonStyle}" Tag="" Click="OnEstadoFilterClick" />
+                        <Button x:Name="EstPendienteBtn" Content="Pendiente" Style="{StaticResource TouchButtonStyle}" Tag="PENDIENTE" Click="OnEstadoFilterClick" />
+                        <Button x:Name="EstEnviadaBtn" Content="Enviada" Style="{StaticResource TouchButtonStyle}" Tag="ENVIADA" Click="OnEstadoFilterClick" />
+                        <Button x:Name="EstRecibidaBtn" Content="Recibida" Style="{StaticResource TouchButtonStyle}" Tag="RECIBIDA" Click="OnEstadoFilterClick" />
+                        <Button x:Name="EstCanceladaBtn" Content="Cancelada" Style="{StaticResource TouchButtonStyle}" Tag="CANCELADA" Click="OnEstadoFilterClick" />
+                    </controls:WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- KPIs -->
+            <Grid Grid.Row="3" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Style="{StaticResource TouchCardBorderStyle}">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="ÓRDENES EN PERIODO" Style="{StaticResource CaptionMutedTextStyle}" />
+                        <TextBlock x:Name="KpiTotalOrdenes" Text="0" Style="{StaticResource KpiValueTextStyle}" Foreground="{StaticResource AccentPrimaryBrush}" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="MONTO ESTIMADO" Style="{StaticResource CaptionMutedTextStyle}" />
+                        <TextBlock x:Name="KpiMontoEstimado" Text="$0.00" Style="{StaticResource KpiValueTextStyle}" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource TouchCardBorderStyle}">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="PENDIENTES / ENVIADAS" Style="{StaticResource CaptionMutedTextStyle}" />
+                        <TextBlock x:Name="KpiAbiertas" Text="0" Style="{StaticResource KpiValueTextStyle}" Foreground="{StaticResource WarningBrush}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Maestro - Detalle -->
+            <Grid Grid.Row="4" ColumnSpacing="16" RowSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition x:Name="OrderDetailColDef" Width="1.15*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource TouchCardBorderStyle}" Padding="14">
+                    <ListView x:Name="OrdersList" SelectionMode="Single" SelectionChanged="OnOrderSelected">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="MinHeight" Value="64" />
+                                <Setter Property="Padding" Value="0,4" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="14,10">
+                                    <Grid ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="{Binding FolioOrden}" FontWeight="Bold" FontSize="15" />
+                                            <TextBlock Text="{Binding ProveedorNombre}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding SubtituloTexto}" Style="{StaticResource CaptionMutedTextStyle}" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="2">
+                                            <TextBlock Text="{Binding TotalTexto}" FontWeight="Bold" FontSize="16" Foreground="{StaticResource AccentPrimaryBrush}" HorizontalAlignment="Right" />
+                                            <TextBlock Text="{Binding Estado}" FontWeight="SemiBold" FontSize="12" Foreground="{Binding EstadoBrush}" HorizontalAlignment="Right" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Border>
+
+                <Border x:Name="OrderDetailCard" Grid.Row="0" Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}" Padding="16">
+                    <Grid RowSpacing="12">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock x:Name="DetalleTituloText" Grid.Row="0" Text="Detalle de Orden de Compra" Style="{StaticResource SectionTitleTextStyle}" />
+                        <TextBlock x:Name="DetalleSubtituloText" Grid.Row="1" Text="Selecciona una orden de compra para ver sus partidas y actualizar seguimiento." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
+
+                        <ListView x:Name="DetallePartidasList" Grid.Row="2" SelectionMode="None">
+                            <ListView.ItemContainerStyle>
+                                <Style TargetType="ListViewItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                    <Setter Property="MinHeight" Value="54" />
+                                    <Setter Property="Padding" Value="0,4" />
+                                </Style>
+                            </ListView.ItemContainerStyle>
+                            <ListView.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="12,8">
+                                        <Grid ColumnSpacing="12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Text="{Binding ProductoNombre}" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding CodigoProducto}" Style="{StaticResource CaptionMutedTextStyle}" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{Binding CantidadCostoTexto}" Style="{StaticResource BodySecondaryTextStyle}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Text="{Binding SubtotalTexto}" FontWeight="Bold" Foreground="{StaticResource AccentPrimaryBrush}" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+
+                        <Border Grid.Row="3" Style="{StaticResource TouchSubtleCardStyle}" Padding="14">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="Seguimiento de la orden" Style="{StaticResource CaptionMutedTextStyle}" />
+                                <controls:WrapPanel Spacing="10" LineSpacing="8">
+                                    <Button x:Name="MarcarEnviadaBtn" Content="Marcar ENVIADA" Style="{StaticResource TouchButtonStyle}" IsEnabled="False" Click="OnEnviadaClick" />
+                                    <Button x:Name="MarcarRecibidaBtn" Content="Marcar RECIBIDA" Style="{StaticResource TouchPrimaryButtonStyle}" IsEnabled="False" Click="OnRecibidaClick" />
+                                    <Button x:Name="CancelarOrdenBtn" Content="Cancelar Orden" Style="{StaticResource TouchDangerButtonStyle}" IsEnabled="False" Click="OnCancelarClick" />
+                                </controls:WrapPanel>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</Page>

@@ -3,12 +3,13 @@
     x:Class="TakiOneWUI.Presentation.Views.Inventory.DepartmentEditWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:TakiOneWUI.Presentation.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     Title="Editar Departamento"
     mc:Ignorable="d">
 
-    <Grid RequestedTheme="Light" Background="{StaticResource SurfaceCanvasBrush}" Padding="18" RowSpacing="12">
+    <Grid RequestedTheme="Light" Background="{StaticResource SurfaceCanvasBrush}" Padding="20" RowSpacing="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -16,38 +17,37 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Spacing="2">
-            <TextBlock x:Name="WindowHeaderText" Text="Editar Departamento" Style="{StaticResource PageTitleTextStyle}" />
-            <TextBlock x:Name="WindowSubheaderText" Style="{StaticResource BodySecondaryTextStyle}" />
+        <StackPanel Grid.Row="0" Spacing="2" MaxWidth="660" HorizontalAlignment="Center">
+            <TextBlock x:Name="WindowHeaderText" Text="Editar Departamento" Style="{StaticResource PageTitleTextStyle}" TextAlignment="Center" />
+            <TextBlock x:Name="WindowSubheaderText" Style="{StaticResource BodySecondaryTextStyle}" TextAlignment="Center" />
         </StackPanel>
 
-        <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" />
+        <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" MaxWidth="660" HorizontalAlignment="Stretch" />
 
-        <ScrollViewer Grid.Row="2">
-            <Border Style="{StaticResource TouchCardBorderStyle}">
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <Border Style="{StaticResource TouchCardBorderStyle}" MaxWidth="660" HorizontalAlignment="Center">
                 <StackPanel Spacing="12">
-                    <TextBox x:Name="NombreBox" Header="Nombre *" MinHeight="48" />
+                    <TextBox x:Name="NombreBox" Header="Nombre *" />
 
                     <ComboBox
                         x:Name="PadreBox"
                         Header="Departamento padre (vacío = Departamento principal)"
                         DisplayMemberPath="Nombre"
-                        HorizontalAlignment="Stretch"
-                        MinHeight="48" />
+                        HorizontalAlignment="Stretch" />
                     <TextBlock x:Name="PadreHintText" Style="{StaticResource CaptionMutedTextStyle}" TextWrapping="Wrap" />
 
-                    <TextBox x:Name="DescripcionBox" Header="Descripción (opcional)" MinHeight="48" />
+                    <TextBox x:Name="DescripcionBox" Header="Descripción (opcional)" />
 
                     <Grid ColumnSpacing="10">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <TextBox x:Name="ColorBox" Grid.Column="0" Header="Color tarjeta (HEX)" MinHeight="48" />
-                        <TextBox x:Name="OrdenBox" Grid.Column="1" Header="Orden visual" MinHeight="48" />
+                        <TextBox x:Name="ColorBox" Grid.Column="0" Header="Color tarjeta (HEX)" />
+                        <TextBox x:Name="OrdenBox" Grid.Column="1" Header="Orden visual" />
                     </Grid>
 
-                    <StackPanel Spacing="6">
+                    <StackPanel Spacing="8">
                         <TextBlock Text="Imagen local de tarjeta (opcional)" Style="{StaticResource CardTitleTextStyle}" />
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions>
@@ -69,18 +69,18 @@
                                 </Grid>
                             </Border>
 
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <controls:WrapPanel Grid.Column="1" Spacing="10" LineSpacing="8" VerticalAlignment="Center">
                                 <Button Content="Seleccionar imagen..." Style="{StaticResource TouchButtonStyle}" Click="OnSelectImageClick" />
                                 <Button Content="Quitar imagen" Style="{StaticResource TouchDangerButtonStyle}" Click="OnRemoveImageClick" />
-                            </StackPanel>
+                            </controls:WrapPanel>
                         </Grid>
                     </StackPanel>
                 </StackPanel>
             </Border>
         </ScrollViewer>
 
-        <!-- Acciones inferiores: Desactivar, Cancelar y Guardar -->
-        <Grid Grid.Row="3" ColumnSpacing="10">
+        <!-- Acciones inferiores simétricas -->
+        <Grid Grid.Row="3" ColumnSpacing="10" MaxWidth="660" HorizontalAlignment="Stretch">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
@@ -94,7 +94,7 @@
                 Content="Desactivar"
                 Style="{StaticResource TouchDangerButtonStyle}"
                 MinHeight="50"
-                MinWidth="140"
+                MinWidth="136"
                 Click="OnDesactivarClick" />
 
             <Button
@@ -110,7 +110,7 @@
                 Content="Guardar Cambios"
                 Style="{StaticResource TouchPrimaryButtonStyle}"
                 MinHeight="50"
-                MinWidth="170"
+                MinWidth="164"
                 Click="OnGuardarClick" />
         </Grid>
     </Grid>

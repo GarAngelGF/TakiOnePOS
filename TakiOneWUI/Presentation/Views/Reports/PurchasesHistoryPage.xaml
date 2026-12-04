@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="TakiOneWUI.Presentation.Views.Reports.PurchasesHistoryPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:TakiOneWUI.Presentation.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="{StaticResource SurfaceCanvasBrush}"
+    mc:Ignorable="d">
+
+    <Grid Padding="20">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="LayoutStates">
+                <VisualState x:Name="WideState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="960" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="DetailColDef.Width" Value="1.15*" />
+                        <Setter Target="DetailCard.(Grid.Row)" Value="0" />
+                        <Setter Target="DetailCard.(Grid.Column)" Value="1" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="NarrowState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="DetailColDef.Width" Value="0" />
+                        <Setter Target="DetailCard.(Grid.Row)" Value="1" />
+                        <Setter Target="DetailCard.(Grid.Column)" Value="0" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <Grid MaxWidth="1360" HorizontalAlignment="Center" RowSpacing="14">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Encabezado y Exportaciones -->
+            <Grid Grid.Row="0" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="4" VerticalAlignment="Center">
+                    <TextBlock Text="Historial de Compras" Style="{StaticResource PageTitleTextStyle}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="PeriodoResumenText" Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
+                </StackPanel>
+                <controls:WrapPanel Grid.Column="1" Spacing="10" LineSpacing="8" VerticalAlignment="Center">
+                    <Button Content="Exportar CSV" Style="{StaticResource TouchButtonStyle}" Click="OnCsvClick" />
+                    <Button Content="Exportar PDF" Style="{StaticResource TouchPrimaryButtonStyle}" Click="OnPdfClick" />
+                </controls:WrapPanel>
+            </Grid>
+
+            <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" />
+
+            <!-- Filtros -->
+            <Border Grid.Row="2" Style="{StaticResource TouchCardBorderStyle}" Padding="14">
+                <StackPanel Spacing="12">
+                    <controls:WrapPanel Spacing="10" LineSpacing="8">
+                        <Button x:Name="PeriodHoyBtn" Content="Hoy" Style="{StaticResource TouchPrimaryButtonStyle}" MinWidth="92" Tag="HOY" Click="OnPeriodPresetClick" />
+                        <Button x:Name="PeriodAyerBtn" Content="Ayer" Style="{StaticResource TouchPeriodButtonStyle}" Tag="AYER" Click="OnPeriodPresetClick" />
+                        <Button x:Name="PeriodSemanaBtn" Content="Semana" Style="{StaticResource TouchPeriodButtonStyle}" Tag="SEMANA" Click="OnPeriodPresetClick" />
+                        <Button x:Name="PeriodMesBtn" Content="Mes" Style="{StaticResource TouchPeriodButtonStyle}" Tag="MES" Click="OnPeriodPresetClick" />
+                        <Button x:Name="Period3MesesBtn" Content="3 Meses" Style="{StaticResource TouchPeriodButtonStyle}" Tag="3MESES" Click="OnPeriodPresetClick" />
+                        <Button x:Name="PeriodCustomBtn" Content="Personalizado" Style="{StaticResource TouchPeriodButtonStyle}" Tag="CUSTOM" Click="OnPeriodPresetClick" />
+
+                        <ComboBox
+                            x:Name="ProveedorFiltroBox"
+                            Header="Proveedor"
+                            DisplayMemberPath="Nombre"
+                            MinWidth="230"
+                            SelectionChanged="OnProveedorFiltroChanged" />
+                    </controls:WrapPanel>
+
+                    <controls:WrapPanel x:Name="CustomDatePanel" Spacing="12" LineSpacing="10" Visibility="Collapsed">
+                        <DatePicker x:Name="DesdePicker" Header="Desde" />
+                        <DatePicker x:Name="HastaPicker" Header="Hasta" />
+                        <Button Content="Consultar Rango" Style="{StaticResource TouchPrimaryButtonStyle}" VerticalAlignment="Bottom" Click="OnConsultarCustomClick" />
+                    </controls:WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- KPIs -->
+            <Grid Grid.Row="3" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{StaticResource TouchCardBorderStyle}">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="TOTAL COMPRADO" Style="{StaticResource CaptionMutedTextStyle}" />
+                        <TextBlock x:Name="KpiTotalComprado" Text="$0.00" Style="{StaticResource KpiValueTextStyle}" Foreground="{StaticResource AccentPrimaryBrush}" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="COMPRAS REGISTRADAS" Style="{StaticResource CaptionMutedTextStyle}" />
+                        <TextBlock x:Name="KpiCantidadCompras" Text="0" Style="{StaticResource KpiValueTextStyle}" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource TouchCardBorderStyle}">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="PAGADAS DESDE CAJA" Style="{StaticResource CaptionMutedTextStyle}" />
+                        <TextBlock x:Name="KpiPagadoCaja" Text="$0.00" Style="{StaticResource KpiValueTextStyle}" Foreground="{StaticResource WarningBrush}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Maestro - Detalle -->
+            <Grid Grid.Row="4" ColumnSpacing="16" RowSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition x:Name="DetailColDef" Width="1.15*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource TouchCardBorderStyle}" Padding="14">
+                    <Grid RowSpacing="10">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="Compras registradas" Style="{StaticResource CardTitleTextStyle}" />
+                        <ListView x:Name="ComprasList" Grid.Row="1" SelectionMode="Single" SelectionChanged="OnCompraSelected">
+                            <ListView.ItemContainerStyle>
+                                <Style TargetType="ListViewItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                    <Setter Property="MinHeight" Value="62" />
+                                    <Setter Property="Padding" Value="0,4" />
+                                </Style>
+                            </ListView.ItemContainerStyle>
+                            <ListView.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="14,10">
+                                        <Grid ColumnSpacing="12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" MinWidth="96" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="{Binding FolioTexto}" FontWeight="Bold" VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                                <TextBlock Text="{Binding ProveedorNombre}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding SubtituloTexto}" Style="{StaticResource CaptionMutedTextStyle}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding TotalTexto}" FontWeight="Bold" FontSize="16" Foreground="{StaticResource AccentPrimaryBrush}" HorizontalAlignment="Right" />
+                                                <TextBlock Text="{Binding PagoTexto}" Style="{StaticResource CaptionMutedTextStyle}" HorizontalAlignment="Right" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+                    </Grid>
+                </Border>
+
+                <Border x:Name="DetailCard" Grid.Row="0" Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}" Padding="16">
+                    <Grid RowSpacing="10">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock x:Name="DetalleTituloText" Grid.Row="0" Text="Detalle de Compra" Style="{StaticResource SectionTitleTextStyle}" />
+                        <TextBlock x:Name="DetalleSubtituloText" Grid.Row="1" Text="Selecciona una compra de la lista para ver sus productos y costos." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
+
+                        <ListView x:Name="DetalleItemsList" Grid.Row="2" SelectionMode="None">
+                            <ListView.ItemContainerStyle>
+                                <Style TargetType="ListViewItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                    <Setter Property="MinHeight" Value="54" />
+                                    <Setter Property="Padding" Value="0,4" />
+                                </Style>
+                            </ListView.ItemContainerStyle>
+                            <ListView.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="12,8">
+                                        <Grid ColumnSpacing="12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Text="{Binding ProductoNombre}" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding CodigoProducto}" Style="{StaticResource CaptionMutedTextStyle}" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{Binding CantidadCostoTexto}" Style="{StaticResource BodySecondaryTextStyle}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Text="{Binding SubtotalTexto}" FontWeight="Bold" Foreground="{StaticResource AccentPrimaryBrush}" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+
+                        <Border Grid.Row="3" Style="{StaticResource TouchSubtleCardStyle}" Padding="14,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="TOTAL COMPRA" Style="{StaticResource CardTitleTextStyle}" VerticalAlignment="Center" />
+                                <TextBlock x:Name="DetalleTotalText" Grid.Column="1" Text="$0.00" FontSize="22" FontWeight="Bold" Foreground="{StaticResource AccentPrimaryBrush}" />
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</Page>

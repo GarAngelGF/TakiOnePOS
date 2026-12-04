@@ -36,14 +36,13 @@ public static partial class SecretSanitizer
 
 /// <summary>
 /// Configuración centralizada de logging estructurado en archivos JSON Lines diarios
-/// dentro de %LocalAppData%\TakiOnePOS\logs\ con redacción obligatoria de secretos.
+/// dentro de %LocalAppData%\TakiOne\logs\ con redacción obligatoria de secretos.
 /// </summary>
 public static class SerilogConfiguration
 {
     public static string ObtenerDirectorioLogs()
     {
-        var baseDir = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        return Path.Combine(string.IsNullOrWhiteSpace(baseDir) ? AppContext.BaseDirectory : baseDir, "TakiOnePOS", "logs");
+        return Path.Combine(Configuration.AppConfigurationService.GetDefaultUserAppDataDirectory(), "logs");
     }
 
     public static ILoggingBuilder ConfigureTakiOneLogging(this ILoggingBuilder builder)

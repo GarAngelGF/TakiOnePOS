@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TakiOneWUI.Data.Generated.Context;
+using TakiOneWUI.Data.Initialization;
 
 namespace TakiOneWUI.Data.Extensions;
 
@@ -17,6 +18,8 @@ public static class DataServiceCollectionExtensions
         {
             options.UseSqlServer(connectionString);
         });
+
+        services.AddSingleton<DatabaseInitializerService>();
 
         return services;
     }

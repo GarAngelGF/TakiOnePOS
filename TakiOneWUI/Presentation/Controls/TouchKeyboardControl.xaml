@@ -11,10 +11,20 @@
         Background="{StaticResource SurfaceSubtleBrush}"
         BorderBrush="{StaticResource BorderStrongBrush}"
         BorderThickness="0,1,0,0"
-        Padding="10,8">
-        <StackPanel Spacing="6" MaxWidth="1120" HorizontalAlignment="Stretch">
+        MinHeight="360"
+        MaxHeight="410"
+        Padding="16,14">
+        <Grid MaxWidth="1180" HorizontalAlignment="Stretch" RowSpacing="8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
             <!-- Fila 0: Números / Acentos (conmutable) -->
-            <Grid x:Name="Row0Grid" ColumnSpacing="5">
+            <Grid x:Name="Row0Grid" Grid.Row="0" ColumnSpacing="8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
@@ -40,7 +50,7 @@
             </Grid>
 
             <!-- Fila 1: Q W E R T Y U I O P -->
-            <Grid x:Name="Row1Grid" ColumnSpacing="5">
+            <Grid x:Name="Row1Grid" Grid.Row="1" ColumnSpacing="8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
@@ -66,7 +76,7 @@
             </Grid>
 
             <!-- Fila 2: A S D F G H J K L Ñ -->
-            <Grid x:Name="Row2Grid" ColumnSpacing="5">
+            <Grid x:Name="Row2Grid" Grid.Row="2" ColumnSpacing="8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
@@ -92,25 +102,25 @@
             </Grid>
 
             <!-- Fila 3: Shift Z X C V B N M . Borrar -->
-            <Grid x:Name="Row3Grid" ColumnSpacing="5">
+            <Grid x:Name="Row3Grid" Grid.Row="3" ColumnSpacing="8">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1.4*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="1.5*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="1.6*" />
                 </Grid.ColumnDefinitions>
                 <Button
                     x:Name="ShiftBtn"
                     Grid.Column="0"
                     Content="⇧ Mayús"
-                    FontSize="13"
-                    Style="{StaticResource TouchQwertyKeyStyle}"
+                    Style="{StaticResource TouchQwertyActionKeyStyle}"
+                    FontSize="17"
                     Click="OnShiftClick" />
                 <Button Grid.Column="1" Content="Z" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
                 <Button Grid.Column="2" Content="X" Tag="letter" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
@@ -123,51 +133,43 @@
                 <Button
                     Grid.Column="9"
                     Content="⌫ Borrar"
-                    FontSize="13"
-                    Style="{StaticResource TouchQwertyKeyStyle}"
-                    Background="{StaticResource DangerSoftBrush}"
-                    Foreground="{StaticResource DangerBrush}"
-                    BorderBrush="{StaticResource DangerBorderBrush}"
+                    Style="{StaticResource TouchQwertyActionKeyStyle}"
+                    FontSize="17"
                     Click="OnBackspaceClick" />
             </Grid>
 
             <!-- Fila 4: Acentos , Espacio - Enter Ocultar -->
-            <Grid ColumnSpacing="5">
+            <Grid Grid.Row="4" ColumnSpacing="8">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1.4*" />
+                    <ColumnDefinition Width="1.5*" />
                     <ColumnDefinition Width="0.9*" />
-                    <ColumnDefinition Width="4.2*" />
+                    <ColumnDefinition Width="4.4*" />
                     <ColumnDefinition Width="0.9*" />
-                    <ColumnDefinition Width="1.4*" />
+                    <ColumnDefinition Width="1.6*" />
                     <ColumnDefinition Width="1.4*" />
                 </Grid.ColumnDefinitions>
                 <Button
                     x:Name="AccentsBtn"
                     Grid.Column="0"
                     Content="áéí / 123"
-                    FontSize="13"
                     Style="{StaticResource TouchQwertyKeyStyle}"
+                    FontSize="17"
                     Click="OnAccentsToggleClick" />
                 <Button Grid.Column="1" Content="," Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
-                <Button Grid.Column="2" Content="Espacio" FontSize="14" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnSpaceClick" />
+                <Button Grid.Column="2" Content="Espacio" Style="{StaticResource TouchQwertyKeyStyle}" FontSize="19" Click="OnSpaceClick" />
                 <Button Grid.Column="3" Content="-" Style="{StaticResource TouchQwertyKeyStyle}" Click="OnCharKeyClick" />
                 <Button
                     Grid.Column="4"
                     Content="↵ Listo"
-                    FontSize="14"
-                    Style="{StaticResource TouchQwertyKeyStyle}"
-                    Background="{StaticResource AccentPrimaryBrush}"
-                    Foreground="White"
-                    BorderBrush="{StaticResource AccentPrimaryBrush}"
+                    Style="{StaticResource TouchQwertyActionKeyStyle}"
                     Click="OnEnterClick" />
                 <Button
                     Grid.Column="5"
                     Content="Ocultar ⌄"
-                    FontSize="13"
                     Style="{StaticResource TouchQwertyKeyStyle}"
-                    Background="{StaticResource SurfaceCardBrush}"
+                    FontSize="17"
                     Click="OnHideClick" />
             </Grid>
-        </StackPanel>
+        </Grid>
     </Border>
 </UserControl>

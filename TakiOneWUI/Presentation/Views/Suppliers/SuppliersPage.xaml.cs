@@ -1,7 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Navigation;
-using TakiOneWUI.Modules.Suppliers.DTOs;
+using TakiOneWUI.Presentation.Services;
 using TakiOneWUI.Presentation.ViewModels.Suppliers;
 
 namespace TakiOneWUI.Presentation.Views.Suppliers;
@@ -9,53 +8,64 @@ namespace TakiOneWUI.Presentation.Views.Suppliers;
 public sealed partial class SuppliersPage : Page
 {
     private readonly SuppliersViewModel _vm;
+    private readonly INavigationService _navigation;
 
     public SuppliersPage()
     {
         InitializeComponent();
         _vm = App.GetRequiredService<SuppliersViewModel>();
+        _navigation = App.GetRequiredService<INavigationService>();
     }
 
-    protected override async void OnNavigatedTo(NavigationEventArgs e)
-    {
-        base.OnNavigatedTo(e);
-        await CargarAsync();
-    }
+    private void OnGoHistoryClick(object sender, RoutedEventArgs e) =>
+        _navigation.NavigateByRoute("SuppliersHistory");
 
-    private async Task CargarAsync()
+    private void OnLimpiarClick(object sender, RoutedEventArgs e)
     {
-        var res = await _vm.ListarAsync();
-        if (res.IsSuccess) SuppliersList.ItemsSource = res.Value;
+        LimpiarCampos();
+        StatusBar.IsOpen = false;
     }
 
     private async void OnGuardarClick(object sender, RoutedEventArgs e)
     {
-        var res = await _vm.GuardarAsync(NombreBox.Text, ContactoBox.Text, TelefonoBox.Text, CorreoBox.Text, NotasBox.Text);
-        if (res.IsFailure)
+        StatusBar.IsOpen = false;
+        GuardarBtn.IsEnabled = false;
+        try
         {
-            StatusBar.Severity = InfoBarSeverity.Error;
-            StatusBar.Message = $"{res.ErrorCode}: {res.ErrorMessage}";
-            StatusBar.IsOpen = true;
-            return;
-        }
+            var res = await _vm.GuardarAsync(
+                NombreBox.Text,
+                ContactoBox.Text,
+                TelefonoBox.Text,
+                CorreoBox.Text,
+                NotasBox.Text,
+                RfcBox.Text);
 
-        StatusBar.Severity = InfoBarSeverity.Success;
-        StatusBar.Message = $"Proveedor '{res.Value!.NombreComercial}' guardado.";
-        StatusBar.IsOpen = true;
-        NombreBox.Text = ContactoBox.Text = TelefonoBox.Text = CorreoBox.Text = NotasBox.Text = string.Empty;
-        await CargarAsync();
+            if (res.IsFailure)
+            {
+                StatusBar.Severity = InfoBarSeverity.Error;
+                StatusBar.Message = $"{res.ErrorCode}: {res.ErrorMessage}";
+                StatusBar.IsOpen = true;
+                return;
+            }
+
+            StatusBar.Severity = InfoBarSeverity.Success;
+            StatusBar.Message = $"Proveedor '{res.Value!.NombreComercial}' registrado correctamente.";
+            StatusBar.IsOpen = true;
+            LimpiarCampos();
+        }
+        finally
+        {
+            GuardarBtn.IsEnabled = true;
+        }
     }
 
-    private async void OnDesactivarClick(object sender, RoutedEventArgs e)
+    private void LimpiarCampos()
     {
-        if (SuppliersList.SelectedItem is not ProveedorDto p) return;
-        var res = await _vm.DesactivarAsync(p.ProveedorId);
-        if (res.IsSuccess)
-        {
-            StatusBar.Severity = InfoBarSeverity.Success;
-            StatusBar.Message = $"Proveedor '{p.NombreComercial}' desactivado.";
-            StatusBar.IsOpen = true;
-            await CargarAsync();
-        }
+        NombreBox.Text = string.Empty;
+        ContactoBox.Text = string.Empty;
+        TelefonoBox.Text = string.Empty;
+        CorreoBox.Text = string.Empty;
+        RfcBox.Text = string.Empty;
+        NotasBox.Text = string.Empty;
     }
 }

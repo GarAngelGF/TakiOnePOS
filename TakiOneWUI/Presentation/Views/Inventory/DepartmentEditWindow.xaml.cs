@@ -1,3 +1,4 @@
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using TakiOneWUI.Modules.Inventory.DTOs;
@@ -29,9 +30,34 @@ public sealed partial class DepartmentEditWindow : Window
         Title = departamento.EsSubdepartamento
             ? $"Editar Subdepartamento — {departamento.Nombre}"
             : $"Editar Departamento — {departamento.Nombre}";
-        AppWindow.Resize(new SizeInt32(660, 740));
+        ConfigurarVentanaSegura(660, 740);
 
         CargarCampos(todosDepartamentos);
+    }
+
+    private void ConfigurarVentanaSegura(int desiredWidth, int desiredHeight)
+    {
+        try
+        {
+            var width = desiredWidth;
+            var height = desiredHeight;
+            var displayArea = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
+            if (displayArea is not null)
+            {
+                width = Math.Min(desiredWidth, Math.Max(460, displayArea.WorkArea.Width - 40));
+                height = Math.Min(desiredHeight, Math.Max(460, displayArea.WorkArea.Height - 40));
+            }
+
+            AppWindow.Resize(new SizeInt32(width, height));
+
+            var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
+            if (File.Exists(iconPath))
+                AppWindow.SetIcon(iconPath);
+        }
+        catch
+        {
+            // Continuar con tamaño e icono por defecto en entornos restringidos
+        }
     }
 
     private void CargarCampos(IReadOnlyList<DepartamentoDto> todosDepartamentos)

@@ -9,164 +9,172 @@
     Visibility="Collapsed"
     mc:Ignorable="d">
 
-    <Grid Background="#CC0F172A" IsHitTestVisible="True">
-        <Border
-            Style="{StaticResource TouchCardBorderStyle}"
-            MaxWidth="840"
-            MinWidth="620"
-            Margin="24"
-            HorizontalAlignment="Center"
-            VerticalAlignment="Center"
-            Padding="24">
-            <Grid ColumnSpacing="20" RowSpacing="16">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1.15*" />
-                    <ColumnDefinition x:Name="NumPadColumn" Width="320" />
-                </Grid.ColumnDefinitions>
-
-                <Grid Grid.Row="0" Grid.ColumnSpan="2" ColumnSpacing="12">
+    <Grid Background="{StaticResource ModalScrimBrush}" IsHitTestVisible="True" Padding="16">
+        <ScrollViewer
+            VerticalScrollBarVisibility="Auto"
+            HorizontalScrollBarVisibility="Disabled"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Center">
+            <Border
+                Style="{StaticResource TouchCardBorderStyle}"
+                MaxWidth="880"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Padding="24">
+                <Grid ColumnSpacing="20" RowSpacing="16">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="1.2*" />
+                        <ColumnDefinition x:Name="NumPadColumn" Width="300" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock
-                        x:Name="ModalTitleText"
-                        Text="Cobrar Venta"
-                        Style="{StaticResource PageTitleTextStyle}"
-                        VerticalAlignment="Center" />
-                    <Button
-                        x:Name="CancelBtn"
-                        Grid.Column="1"
-                        Content="✕ Volver"
-                        Style="{StaticResource TouchButtonStyle}"
-                        Click="OnCancelClick" />
-                </Grid>
 
-                <StackPanel Grid.Row="1" Grid.Column="0" Spacing="14">
-                    <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="16">
-                        <Grid ColumnSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="TOTAL A COBRAR" Style="{StaticResource CaptionMutedTextStyle}" />
-                                <TextBlock x:Name="TotalText" Text="$0.00" FontSize="28" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1">
-                                <TextBlock Text="RECIBIDO" Style="{StaticResource CaptionMutedTextStyle}" />
-                                <TextBlock x:Name="ReceivedText" Text="$0.00" FontSize="28" FontWeight="Bold" Foreground="{StaticResource AccentPrimaryBrush}" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock x:Name="ChangeLabel" Text="CAMBIO" Style="{StaticResource CaptionMutedTextStyle}" />
-                                <TextBlock x:Name="ChangeText" Text="$0.00" FontSize="28" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}" />
-                            </StackPanel>
-                        </Grid>
-                    </Border>
-
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="Método de Pago" Style="{StaticResource CardTitleTextStyle}" />
-                        <Grid ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Button
-                                x:Name="PayMethodCashBtn"
-                                Grid.Column="0"
-                                Content="Efectivo"
-                                Style="{StaticResource TouchPrimaryButtonStyle}"
-                                HorizontalAlignment="Stretch"
-                                Click="OnSelectMethodClick"
-                                Tag="EFECTIVO" />
-                            <Button
-                                x:Name="PayMethodMpBtn"
-                                Grid.Column="1"
-                                Content="Mercado Pago Point"
-                                Style="{StaticResource TouchButtonStyle}"
-                                HorizontalAlignment="Stretch"
-                                Click="OnSelectMethodClick"
-                                Tag="TARJETA_MP" />
-                            <Button
-                                x:Name="PayMethodTransferBtn"
-                                Grid.Column="2"
-                                Content="Transferencia"
-                                Style="{StaticResource TouchButtonStyle}"
-                                HorizontalAlignment="Stretch"
-                                Click="OnSelectMethodClick"
-                                Tag="TRANSFERENCIA" />
-                        </Grid>
-                    </StackPanel>
-
-                    <StackPanel x:Name="CashPanel" Spacing="8">
-                        <TextBox
-                            x:Name="CashInput"
-                            Header="Efectivo recibido ($)"
-                            FontSize="24"
-                            FontWeight="SemiBold"
-                            MinHeight="54"
-                            Tag="NoQwerty"
-                            TextChanged="OnCashInputChanged"
-                            KeyDown="OnCashInputKeyDown" />
-                        <Grid ColumnSpacing="6">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Button Grid.Column="0" Content="Exacto" Style="{StaticResource TouchButtonStyle}" HorizontalAlignment="Stretch" Click="OnQuickCashClick" Tag="EXACT" />
-                            <Button Grid.Column="1" Content="$50" Style="{StaticResource TouchButtonStyle}" HorizontalAlignment="Stretch" Click="OnQuickCashClick" Tag="50" />
-                            <Button Grid.Column="2" Content="$100" Style="{StaticResource TouchButtonStyle}" HorizontalAlignment="Stretch" Click="OnQuickCashClick" Tag="100" />
-                            <Button Grid.Column="3" Content="$200" Style="{StaticResource TouchButtonStyle}" HorizontalAlignment="Stretch" Click="OnQuickCashClick" Tag="200" />
-                            <Button Grid.Column="4" Content="$500" Style="{StaticResource TouchButtonStyle}" HorizontalAlignment="Stretch" Click="OnQuickCashClick" Tag="500" />
-                        </Grid>
-                    </StackPanel>
-
-                    <StackPanel x:Name="ExternalRefPanel" Visibility="Collapsed" Spacing="6">
-                        <TextBox
-                            x:Name="ExternalRefBox"
-                            Header="Folio / Referencia de terminal o transferencia (opcional)"
-                            MinHeight="48" />
+                    <!-- Encabezado simétrico -->
+                    <Grid Grid.Row="0" Grid.ColumnSpan="2" ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
                         <TextBlock
-                            x:Name="ExternalHintText"
-                            Text="Cobra en la terminal Mercado Pago Point o verifica la transferencia y confirma."
-                            Style="{StaticResource BodySecondaryTextStyle}"
-                            TextWrapping="Wrap" />
+                            x:Name="ModalTitleText"
+                            Text="Cobrar Venta"
+                            Style="{StaticResource PageTitleTextStyle}"
+                            VerticalAlignment="Center" />
+                        <Button
+                            x:Name="CancelBtn"
+                            Grid.Column="1"
+                            Content="✕ Volver"
+                            Style="{StaticResource TouchButtonStyle}"
+                            Click="OnCancelClick" />
+                    </Grid>
+
+                    <!-- Panel izquierdo: resumen, métodos y captura -->
+                    <StackPanel Grid.Row="1" Grid.Column="0" Spacing="14">
+                        <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="16">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="TOTAL A COBRAR" Style="{StaticResource CaptionMutedTextStyle}" />
+                                    <TextBlock x:Name="TotalText" Text="$0.00" FontSize="26" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="RECIBIDO" Style="{StaticResource CaptionMutedTextStyle}" />
+                                    <TextBlock x:Name="ReceivedText" Text="$0.00" FontSize="26" FontWeight="Bold" Foreground="{StaticResource AccentPrimaryBrush}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock x:Name="ChangeLabel" Text="CAMBIO" Style="{StaticResource CaptionMutedTextStyle}" />
+                                    <TextBlock x:Name="ChangeText" Text="$0.00" FontSize="26" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Método de Pago" Style="{StaticResource CardTitleTextStyle}" />
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Button
+                                    x:Name="PayMethodCashBtn"
+                                    Grid.Column="0"
+                                    Content="Efectivo"
+                                    Style="{StaticResource TouchPrimaryButtonStyle}"
+                                    HorizontalAlignment="Stretch"
+                                    Click="OnSelectMethodClick"
+                                    Tag="EFECTIVO" />
+                                <Button
+                                    x:Name="PayMethodMpBtn"
+                                    Grid.Column="1"
+                                    Content="MP Point"
+                                    Style="{StaticResource TouchButtonStyle}"
+                                    HorizontalAlignment="Stretch"
+                                    Click="OnSelectMethodClick"
+                                    Tag="TARJETA_MP" />
+                                <Button
+                                    x:Name="PayMethodTransferBtn"
+                                    Grid.Column="2"
+                                    Content="Transferencia"
+                                    Style="{StaticResource TouchButtonStyle}"
+                                    HorizontalAlignment="Stretch"
+                                    Click="OnSelectMethodClick"
+                                    Tag="TRANSFERENCIA" />
+                            </Grid>
+                        </StackPanel>
+
+                        <StackPanel x:Name="CashPanel" Spacing="10">
+                            <TextBox
+                                x:Name="CashInput"
+                                Header="Efectivo recibido ($)"
+                                FontSize="24"
+                                FontWeight="SemiBold"
+                                MinHeight="54"
+                                Tag="NoQwerty"
+                                TextChanged="OnCashInputChanged"
+                                KeyDown="OnCashInputKeyDown" />
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Button Grid.Column="0" Content="Exacto" Style="{StaticResource TouchButtonStyle}" Padding="6,10" HorizontalAlignment="Stretch" Click="OnQuickCashClick" Tag="EXACT" />
+                                <Button Grid.Column="1" Content="$50" Style="{StaticResource TouchButtonStyle}" Padding="6,10" HorizontalAlignment="Stretch" Click="OnQuickCashClick" Tag="50" />
+                                <Button Grid.Column="2" Content="$100" Style="{StaticResource TouchButtonStyle}" Padding="6,10" HorizontalAlignment="Stretch" Click="OnQuickCashClick" Tag="100" />
+                                <Button Grid.Column="3" Content="$200" Style="{StaticResource TouchButtonStyle}" Padding="6,10" HorizontalAlignment="Stretch" Click="OnQuickCashClick" Tag="200" />
+                                <Button Grid.Column="4" Content="$500" Style="{StaticResource TouchButtonStyle}" Padding="6,10" HorizontalAlignment="Stretch" Click="OnQuickCashClick" Tag="500" />
+                            </Grid>
+                        </StackPanel>
+
+                        <StackPanel x:Name="ExternalRefPanel" Visibility="Collapsed" Spacing="8">
+                            <TextBox
+                                x:Name="ExternalRefBox"
+                                Header="Folio / Referencia de terminal o transferencia (opcional)"
+                                MinHeight="48" />
+                            <TextBlock
+                                x:Name="ExternalHintText"
+                                Text="Cobra en la terminal Mercado Pago Point o verifica la transferencia y confirma."
+                                Style="{StaticResource BodySecondaryTextStyle}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <InfoBar x:Name="ErrorBar" IsOpen="False" Severity="Error" />
                     </StackPanel>
 
-                    <InfoBar x:Name="ErrorBar" IsOpen="False" Severity="Error" />
-                </StackPanel>
+                    <!-- NumPad integrado -->
+                    <controls:NumPadControl
+                        x:Name="CheckoutNumPad"
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        ShowDecimalKey="True"
+                        ShowPlusKey="False"
+                        AcceptLabel="Confirmar"
+                        KeyPressed="OnNumPadKey"
+                        BackspacePressed="OnNumPadBackspace"
+                        ClearPressed="OnNumPadClear"
+                        EnterPressed="OnNumPadEnter" />
 
-                <controls:NumPadControl
-                    x:Name="CheckoutNumPad"
-                    Grid.Row="1"
-                    Grid.Column="1"
-                    ShowDecimalKey="True"
-                    ShowPlusKey="False"
-                    AcceptLabel="Confirmar"
-                    KeyPressed="OnNumPadKey"
-                    BackspacePressed="OnNumPadBackspace"
-                    ClearPressed="OnNumPadClear"
-                    EnterPressed="OnNumPadEnter" />
-
-                <Button
-                    x:Name="ConfirmBtn"
-                    Grid.Row="2"
-                    Grid.ColumnSpan="2"
-                    Content="CONFIRMAR COBRO"
-                    Style="{StaticResource TouchCobrarButtonStyle}"
-                    HorizontalAlignment="Stretch"
-                    Click="OnConfirmClick" />
-            </Grid>
-        </Border>
+                    <!-- Confirmar -->
+                    <Button
+                        x:Name="ConfirmBtn"
+                        Grid.Row="2"
+                        Grid.ColumnSpan="2"
+                        Content="CONFIRMAR COBRO"
+                        Style="{StaticResource TouchCobrarButtonStyle}"
+                        HorizontalAlignment="Stretch"
+                        Click="OnConfirmClick" />
+                </Grid>
+            </Border>
+        </ScrollViewer>
     </Grid>
 </UserControl>

@@ -20,93 +20,90 @@
 
         <TitleBar x:Name="AppTitleBar" Title="TakiOne POS">
             <TitleBar.IconSource>
-                <ImageIconSource ImageSource="Assets/AppIcon.ico" />
+                <ImageIconSource ImageSource="ms-appx:///Assets/Square44x44Logo.targetsize-24_altform-unplated.png" />
             </TitleBar.IconSource>
         </TitleBar>
 
-        <!-- Barra superior táctil limpia (visible solo al iniciar sesión) -->
+        <!-- Barra superior táctil simétrica en Azul Marino profundo (visible solo al iniciar sesión) -->
         <Border
             x:Name="SessionBar"
             Grid.Row="1"
             Visibility="Collapsed"
-            Background="{StaticResource SurfaceCardBrush}"
-            BorderBrush="{StaticResource BorderSubtleBrush}"
+            Background="{StaticResource AccentPressedBrush}"
+            BorderBrush="{StaticResource AccentPrimaryBrush}"
             BorderThickness="0,0,0,1"
-            Padding="12,8">
-            <Grid ColumnSpacing="8">
+            Padding="16,10">
+            <Grid ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <Button
-                    x:Name="GoToPosBtn"
-                    Grid.Column="0"
-                    Content="← Punto de Venta"
-                    Style="{StaticResource TouchPrimaryButtonStyle}"
-                    MinHeight="48"
-                    Padding="14,6"
-                    Visibility="Collapsed"
-                    Click="OnGoToPosClick" />
+                <!-- Izquierda: Regreso / Menú -->
+                <controls:WrapPanel Grid.Column="0" Spacing="8" LineSpacing="8" VerticalAlignment="Center">
+                    <Button
+                        x:Name="GoToPosBtn"
+                        Content="← Punto de Venta"
+                        Style="{StaticResource TouchNavyBarHighlightButtonStyle}"
+                        Visibility="Collapsed"
+                        Click="OnGoToPosClick" />
 
-                <Button
-                    x:Name="GoToMenuBtn"
-                    Grid.Column="1"
-                    Content="☰ Menú"
-                    Style="{StaticResource TouchButtonStyle}"
-                    MinHeight="48"
-                    Padding="14,6"
-                    Click="OnGoToMenuClick" />
+                    <Button
+                        x:Name="GoToMenuBtn"
+                        Content="☰ Menú"
+                        Style="{StaticResource TouchNavyBarButtonStyle}"
+                        Click="OnGoToMenuClick" />
+                </controls:WrapPanel>
 
-                <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="6,0,0,0">
-                    <TextBlock x:Name="SessionStatusText" FontWeight="SemiBold" FontSize="14" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
-                    <TextBlock x:Name="SessionSubText" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                <!-- Centro: Identidad y contexto de estación -->
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="2">
+                    <TextBlock
+                        x:Name="SessionStatusText"
+                        Style="{StaticResource OnPrimaryTitleTextStyle}"
+                        HorizontalAlignment="Center"
+                        TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        x:Name="SessionSubText"
+                        Style="{StaticResource OnPrimarySubtitleTextStyle}"
+                        HorizontalAlignment="Center"
+                        TextTrimming="CharacterEllipsis" />
                 </StackPanel>
 
-                <Button
-                    x:Name="KeyboardModeToggleBtn"
-                    Grid.Column="3"
-                    Content="⌨ Teclado: Completo"
-                    ToolTipService.ToolTip="Alternar modo de teclado virtual (Completo / Solo Numérico / Desactivado)"
-                    Style="{StaticResource TouchButtonStyle}"
-                    MinHeight="48"
-                    FontSize="13"
-                    AllowFocusOnInteraction="False"
-                    Click="OnToggleKeyboardModeClick" />
+                <!-- Derecha: Acciones de sesión -->
+                <controls:WrapPanel Grid.Column="2" Spacing="8" LineSpacing="8" VerticalAlignment="Center">
+                    <Button
+                        x:Name="KeyboardModeToggleBtn"
+                        Content="⌨ Teclado: Completo"
+                        ToolTipService.ToolTip="Alternar modo de teclado virtual (Completo / Solo Numérico / Desactivado)"
+                        Style="{StaticResource TouchNavyBarButtonStyle}"
+                        AllowFocusOnInteraction="False"
+                        Click="OnToggleKeyboardModeClick" />
 
-                <Button
-                    Grid.Column="4"
-                    Content="Cambiar Usuario"
-                    Style="{StaticResource TouchButtonStyle}"
-                    MinHeight="48"
-                    FontSize="13"
-                    Click="OnSwitchUserClick" />
+                    <Button
+                        Content="Cambiar Usuario"
+                        Style="{StaticResource TouchNavyBarButtonStyle}"
+                        Click="OnSwitchUserClick" />
 
-                <Button
-                    Grid.Column="5"
-                    Content="Salir"
-                    Style="{StaticResource TouchDangerButtonStyle}"
-                    MinHeight="48"
-                    FontSize="13"
-                    Click="OnLogoutClick" />
+                    <Button
+                        Content="Salir"
+                        Style="{StaticResource TouchNavyBarDangerButtonStyle}"
+                        Click="OnLogoutClick" />
+                </controls:WrapPanel>
             </Grid>
         </Border>
 
         <!-- Notificaciones Toast y alertas de conexión -->
-        <StackPanel Grid.Row="2" Padding="12,4,12,0" Spacing="4">
+        <StackPanel Grid.Row="2" Padding="16,6,16,0" Spacing="6">
             <controls:AlertToastHost x:Name="ToastHost" />
             <InfoBar x:Name="StartupErrorBar" IsOpen="False" Severity="Error" Title="Error de conexión a SQL Server">
                 <InfoBar.ActionButton>
-                    <Button Content="Reintentar" Click="OnRetryStartupClick" />
+                    <Button Content="Reintentar" Style="{StaticResource TouchButtonStyle}" Click="OnRetryStartupClick" />
                 </InfoBar.ActionButton>
             </InfoBar>
         </StackPanel>
 
-        <!-- Contenedor principal single-window (ocupa 100% cuando el teclado QWERTY está oculto) -->
+        <!-- Contenedor principal single-window -->
         <Frame x:Name="RootFrame" Grid.Row="3" />
 
         <!-- Modales globales unificados: Cobro POS/Pedidos y Confirmación Persistente de Cambio -->
@@ -120,10 +117,11 @@
             Grid.Row="0"
             Grid.RowSpan="5" />
 
-        <!-- Fila colapsable del Teclado Virtual QWERTY integrado (altura 0 al estar Collapsed) -->
+        <!-- Fila colapsable del Teclado Virtual QWERTY integrado -->
         <controls:TouchKeyboardControl
             x:Name="GlobalTouchKeyboard"
             Grid.Row="4"
+            MaxHeight="410"
             Visibility="Collapsed" />
     </Grid>
 </Window>

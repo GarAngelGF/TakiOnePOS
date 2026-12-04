@@ -33,6 +33,7 @@ public sealed partial class TouchKeyboardControl : UserControl
         _targetControl = target;
         Visibility = Visibility.Visible;
         ActualizarEtiquetasTeclas();
+        target.StartBringIntoView();
     }
 
     public void Hide()

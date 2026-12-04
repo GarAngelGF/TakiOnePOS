@@ -5,21 +5,88 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="{StaticResource SurfaceCanvasBrush}"
     mc:Ignorable="d">
 
-    <StackPanel Spacing="12" MaxWidth="420" HorizontalAlignment="Left">
-        <TextBlock Text="Inicio de Sesión Administrador (Correo y Contraseña)" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20">
+        <Grid MinHeight="520">
+            <Border
+                Style="{StaticResource TouchCardBorderStyle}"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                MaxWidth="480"
+                MinWidth="320"
+                Padding="28">
+                <StackPanel Spacing="16">
+                    <StackPanel Spacing="6" HorizontalAlignment="Center">
+                        <Border
+                            Background="{StaticResource AccentPrimaryBrush}"
+                            CornerRadius="8"
+                            Padding="14,6"
+                            HorizontalAlignment="Center">
+                            <TextBlock
+                                Text="TAKIONE POS"
+                                Foreground="{StaticResource TextOnPrimaryBrush}"
+                                FontSize="13"
+                                FontWeight="Bold"
+                                CharacterSpacing="100" />
+                        </Border>
+                        <TextBlock
+                            Text="Inicio de Sesión Administrador"
+                            Style="{StaticResource PageTitleTextStyle}"
+                            HorizontalAlignment="Center"
+                            TextAlignment="Center"
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            Text="Ingresa con tu correo electrónico y contraseña"
+                            Style="{StaticResource BodySecondaryTextStyle}"
+                            HorizontalAlignment="Center"
+                            TextAlignment="Center"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
 
-        <InfoBar x:Name="StatusBar" IsOpen="False" />
+                    <InfoBar x:Name="StatusBar" IsOpen="False" />
 
-        <TextBox x:Name="CorreoBox" Header="Correo electrónico" PlaceholderText="admin@negocio.com" />
-        <PasswordBox x:Name="PasswordBox" Header="Contraseña" KeyDown="OnPasswordKeyDown" />
+                    <TextBox
+                        x:Name="CorreoBox"
+                        Header="Correo electrónico"
+                        PlaceholderText="admin@negocio.com" />
 
-        <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button x:Name="LoginBtn" Content="Iniciar Sesión" Click="OnLoginClick" MinHeight="48" />
-            <Button Content="Acceso Táctil (Tarjetas + PIN)" Click="OnGoPinSelectorClick" MinHeight="48" />
-        </StackPanel>
+                    <PasswordBox
+                        x:Name="PasswordBox"
+                        Header="Contraseña"
+                        KeyDown="OnPasswordKeyDown" />
 
-        <Button Content="Ir a Configuración Inicial (Setup)" Click="OnGoSetupClick" />
-    </StackPanel>
+                    <Button
+                        x:Name="LoginBtn"
+                        Content="Iniciar Sesión"
+                        Click="OnLoginClick"
+                        Style="{StaticResource TouchPrimaryButtonStyle}"
+                        HorizontalAlignment="Stretch"
+                        MinHeight="54" />
+
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button
+                            Grid.Column="0"
+                            Content="Acceso Táctil (PIN)"
+                            Click="OnGoPinSelectorClick"
+                            Style="{StaticResource TouchButtonStyle}"
+                            HorizontalAlignment="Stretch"
+                            MinHeight="50" />
+                        <Button
+                            Grid.Column="1"
+                            Content="Configuración Inicial"
+                            Click="OnGoSetupClick"
+                            Style="{StaticResource TouchButtonStyle}"
+                            HorizontalAlignment="Stretch"
+                            MinHeight="50" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </ScrollViewer>
 </Page>
