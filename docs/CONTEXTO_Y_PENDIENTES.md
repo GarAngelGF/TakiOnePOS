@@ -29,6 +29,12 @@
    - **Separación de apertura manual y auditoría de cajón:** retirada de `CashClosingPage`; nueva vista dedicada `ManualDrawerOpenPage` (en *Operación y Caja*) y reporte `DrawerOpeningsReportPage` + `ReporteAperturasCajonService` (en *Reportes y Auditoría*, solo `ADMIN`).
    - **Control exclusivo de Administrador Principal (`core.Negocios` + `HardwareSettingsPage` + `CajaConfigService`):** política `PermitirAperturaCajonSinVenta` (validada en UI y backend `AperturaCajonService`), textos predeterminados de encabezado/pie del ticket (`TicketEncabezadoTexto`, `TicketPieTexto`) y logo local del negocio (`LocalImageStorageService.BusinessFolder` + `EscPosRasterEncoder` `GS v 0` monocromo con degradación segura).
    - **Rediseño de Pedidos con Anticipo:** `FechaEstimadaEntrega` opcional/eliminada de UI, eliminación de referencia externa manual en pedido, opción `DescontarInventario = false` (omite reserva, entrega y liberación de stock en `PedidoClienteService`), acceso exclusivo de registro desde el botón **"Anticipo"** del POS y acceso exclusivo al historial desde `MenuHubPage`.
+7. **Redondeo de precios, Importación Excel, Ventanas de edición, Compras/Devoluciones separadas y Accesos Rápidos alfabéticos (`20261204_05` — 2026-12-04):**
+   - **Redondeo de precios configurable (`core.Negocios.ModoRedondeoPrecio`):** 3 reglas exactas (`RedondeoEntero30`, `RedondeoMedio50`, `SinRedondeo`) implementadas en `CalculadoraMargenService`, aplicadas automáticamente en `ProductoService`, `ProductEditorPage`, `ProductEditWindow` y en importaciones Excel, con sección visible en `HardwareSettingsPage`.
+   - **Importación de inventario desde Excel (`.xlsx`) en Configuración:** `ExcelInventoryImportService` (`ClosedXML 0.105.0`) + `ExcelInventoryImportPage` / `ExcelInventoryImportViewModel` accesible desde `MenuHubPage` (**Configuración**) y `HardwareSettingsPage`; `Stock` (`0` por defecto) y `Unidad` (`PZA` por defecto) estrictamente opcionales, autogeneración de código de barras, creación/asociación de departamentos/subdepartamentos, vista previa y resumen con `IToastNotificationService`.
+   - **Edición en nueva ventana con botón "Desactivar":** clic en Producto o Departamento/Subdepartamento en `InventoryPage` abre `ProductEditWindow` o `DepartmentEditWindow` (`Microsoft.UI.Xaml.Window`), con botones **Guardar Cambios** y **Desactivar** (`Activo = false`), cierre automático y refresco de listas.
+   - **Separación de Compras y Devoluciones:** reemplazo de `PurchasesReturnsPage` por `PurchasesPage` (`PurchasesViewModel` + `CompraService`) y `ReturnsPage` (`ReturnsViewModel` + `DevolucionService`) con rutas independientes en `NavigationService`, `MenuHubPage` y DI.
+   - **Panel de Accesos Rápidos POS jerárquico y alfabético (`PosMainPage` + `AccesoRapidoPosService`):** raíz muestra únicamente departamentos principales activos ordenados A–Z; dentro de un departamento muestra primero subdepartamentos A–Z y después productos directos A–Z; dentro de un subdepartamento muestra sus productos A–Z con navegación de regreso.
 
 ---
 
@@ -38,7 +44,8 @@
 2. `database/migrations/20261128_02_cortes_caja_y_pos_touch.sql`
 3. `database/migrations/20261204_03_subdeptos_general_sin_gastos_recurrentes.sql`
 4. `database/migrations/20261204_04_cambio_corte_auto_cajon_pedidos_ticket.sql`
-5. Script maestro completo sincronizado: `database/TakiOneBD.sql`
+5. `database/migrations/20261204_05_redondeo_precios_negocios.sql`
+6. Script maestro completo sincronizado: `database/TakiOneBD.sql`
 
 ---
 
