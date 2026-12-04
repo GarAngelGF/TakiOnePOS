@@ -8,6 +8,8 @@
     <File Path="database/TakiOneBD.sql" />
     <File Path="database/migrations/20261128_01_mp_oauth_pkce_point.sql" />
     <File Path="database/migrations/20261128_02_cortes_caja_y_pos_touch.sql" />
+    <File Path="database/migrations/20261204_03_subdeptos_general_sin_gastos_recurrentes.sql" />
+    <File Path="database/migrations/20261204_04_cambio_corte_auto_cajon_pedidos_ticket.sql" />
   </Folder>
   <Project Path="TakiOneWUI/TakiOneWUI.csproj">
     <Platform Solution="*|ARM64" Project="ARM64" />

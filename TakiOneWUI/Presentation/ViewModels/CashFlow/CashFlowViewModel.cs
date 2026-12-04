@@ -5,6 +5,10 @@ using TakiOneWUI.Shared.Results;
 
 namespace TakiOneWUI.Presentation.ViewModels.CashFlow;
 
+/// <summary>
+/// ViewModel enfocado exclusivamente en el registro rápido de movimientos de Flujo de Efectivo.
+/// La consulta/auditoría histórica vive en Reportes y Auditoría (CashFlowReportViewModel).
+/// </summary>
 public sealed class CashFlowViewModel : ViewModelBase
 {
     private readonly FlujoEfectivoService _flujoService;
@@ -25,11 +29,6 @@ public sealed class CashFlowViewModel : ViewModelBase
 
     public Task<Result<IReadOnlyList<CategoriaMovimientoDto>>> ListarCategoriasAsync(string? naturaleza = null) =>
         _categoriasService.ListarAsync(_session.NegocioId ?? 0, naturaleza, incluirInactivas: false);
-
-    public Task<Result<IReadOnlyList<MovimientoCajaDto>>> ListarMovimientosPendientesAsync() =>
-        _session.CajaId.HasValue
-            ? _flujoService.ListarPendientesPorCajaAsync(_session.CajaId.Value)
-            : Task.FromResult(Result.Ok<IReadOnlyList<MovimientoCajaDto>>(Array.Empty<MovimientoCajaDto>()));
 
     public Task<Result<MovimientoCajaDto>> RegistrarAsync(
         CategoriaMovimientoDto categoria,

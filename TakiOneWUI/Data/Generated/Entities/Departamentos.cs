@@ -8,6 +8,8 @@ public partial class Departamentos
 
     public int NegocioId { get; set; }
 
+    public int? DepartamentoPadreId { get; set; }
+
     public string Nombre { get; set; } = null!;
 
     public string? Descripcion { get; set; }
@@ -21,6 +23,10 @@ public partial class Departamentos
     public bool Activo { get; set; }
 
     public virtual ICollection<AccesosRapidosPos> AccesosRapidosPos { get; set; } = new List<AccesosRapidosPos>();
+
+    public virtual Departamentos? DepartamentoPadre { get; set; }
+
+    public virtual ICollection<Departamentos> InverseDepartamentoPadre { get; set; } = new List<Departamentos>();
 
     public virtual Negocios Negocio { get; set; } = null!;
 

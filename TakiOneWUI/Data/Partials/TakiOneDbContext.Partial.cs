@@ -10,6 +10,12 @@ public partial class TakiOneDbContext
     {
         // Regla 4.4: Declaración explícita de triggers AFTER INSERT, UPDATE en SQL Server
         // para evitar errores con la cláusula OUTPUT de Entity Framework Core.
+        modelBuilder.Entity<Departamentos>(entity =>
+        {
+            entity.ToTable("Departamentos", "inv", tb =>
+                tb.HasTrigger("TR_Departamentos_MaxUnNivelSubdepartamento"));
+        });
+
         modelBuilder.Entity<MovimientosCaja>(entity =>
         {
             entity.ToTable("MovimientosCaja", "pos", tb =>

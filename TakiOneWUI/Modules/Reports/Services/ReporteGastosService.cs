@@ -22,10 +22,20 @@ public sealed class ReporteGastosService
         _dbFactory = dbFactory;
     }
 
-    public async Task<Result<ReporteGastosDto>> GenerarAsync(
+    public Task<Result<ReporteGastosDto>> GenerarAsync(
         int sucursalId,
         DateTime desdeUtc,
         DateTime hastaUtc,
+        CancellationToken cancellationToken = default) =>
+        GenerarAuditoriaAsync(sucursalId, desdeUtc, hastaUtc, naturalezaFiltro: null, incluirAutomaticos: false, estadoCorte: "TODOS", cancellationToken);
+
+    public async Task<Result<ReporteGastosDto>> GenerarAuditoriaAsync(
+        int sucursalId,
+        DateTime desdeUtc,
+        DateTime hastaUtc,
+        string? naturalezaFiltro = null,
+        bool incluirAutomaticos = false,
+        string estadoCorte = "TODOS",
         CancellationToken cancellationToken = default)
     {
         if (hastaUtc < desdeUtc)
@@ -33,16 +43,34 @@ public sealed class ReporteGastosService
 
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
 
-        var rows = await db.MovimientosCaja
+        var query = db.MovimientosCaja
             .AsNoTracking()
             .Include(m => m.Caja)
             .Include(m => m.NaturalezaCodigoNavigation)
             .Include(m => m.CategoriaMovimiento)
             .Include(m => m.Usuario)
+            .Include(m => m.AutorizadoPorUsuario)
             .Where(m => m.Caja.SucursalId == sucursalId
                 && m.FechaHoraUtc >= desdeUtc
-                && m.FechaHoraUtc <= hastaUtc
-                && NaturalezasManuales.Contains(m.NaturalezaCodigo))
+                && m.FechaHoraUtc <= hastaUtc);
+
+        var natFiltroNorm = naturalezaFiltro?.Trim().ToUpperInvariant();
+        if (!string.IsNullOrWhiteSpace(natFiltroNorm) && natFiltroNorm != "TODOS")
+        {
+            query = query.Where(m => m.NaturalezaCodigo == natFiltroNorm);
+        }
+        else if (!incluirAutomaticos)
+        {
+            query = query.Where(m => NaturalezasManuales.Contains(m.NaturalezaCodigo));
+        }
+
+        var estadoNorm = estadoCorte?.Trim().ToUpperInvariant() ?? "TODOS";
+        if (estadoNorm == "PENDIENTES")
+            query = query.Where(m => m.CorteCajaId == null);
+        else if (estadoNorm == "CERRADOS")
+            query = query.Where(m => m.CorteCajaId != null);
+
+        var rows = await query
             .OrderByDescending(m => m.FechaHoraUtc)
             .Select(m => new LineaReporteGastoDto(
                 m.MovimientoCajaId,
@@ -50,11 +78,18 @@ public sealed class ReporteGastosService
                 m.NaturalezaCodigo,
                 m.NaturalezaCodigoNavigation.Nombre,
                 m.NaturalezaCodigoNavigation.AfectaUtilidadOperativa,
-                m.CategoriaMovimiento != null ? m.CategoriaMovimiento.Nombre : "(Sin categoría)",
+                m.CategoriaMovimiento != null ? m.CategoriaMovimiento.Nombre : "(Automático / Sin categoría)",
                 m.CategoriaMovimiento == null || m.CategoriaMovimiento.Activo,
                 m.Concepto,
                 Math.Abs(m.MontoNeto),
-                m.Usuario.NombreMostrar))
+                m.Usuario.NombreMostrar,
+                m.NaturalezaCodigoNavigation.EsAutomatico,
+                m.MontoNeto,
+                m.SaldoPrevio,
+                m.SaldoPosterior,
+                m.AutorizadoPorUsuario != null ? m.AutorizadoPorUsuario.NombreMostrar : null,
+                m.CorteCajaId,
+                m.Caja.NombreCaja))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 

@@ -26,9 +26,11 @@ public partial class PedidosClientes
 
     public DateTime FechaCreacionUtc { get; set; }
 
-    public DateOnly FechaEstimadaEntrega { get; set; }
+    public DateOnly? FechaEstimadaEntrega { get; set; }
 
     public DateTime? FechaEntregaRealUtc { get; set; }
+
+    public bool DescontarInventario { get; set; } = true;
 
     public string Estado { get; set; } = null!;
 

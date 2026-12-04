@@ -40,6 +40,16 @@ public partial class VwCortesCajaResumen
 
     public string? ObservacionesCierre { get; set; }
 
+    public bool EsCorteAutomatico { get; set; }
+
+    public bool ConteoPendiente { get; set; }
+
+    public int? UsuarioConteoId { get; set; }
+
+    public string? UsuarioConteoNombre { get; set; }
+
+    public DateTime? FechaConteoRealUtc { get; set; }
+
     public int TotalAperturasCajon { get; set; }
 
     public int AperturasManualesSinVenta { get; set; }

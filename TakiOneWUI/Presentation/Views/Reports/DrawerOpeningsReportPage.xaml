@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="TakiOneWUI.Presentation.Views.Reports.DrawerOpeningsReportPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="{StaticResource SurfaceCanvasBrush}"
+    mc:Ignorable="d">
+
+    <Grid Padding="20" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Spacing="2">
+            <TextBlock Text="Auditoría de Aperturas de Cajón" Style="{StaticResource PageTitleTextStyle}" />
+            <TextBlock Text="Registro completo de quién abrió la caja, motivo, referencia, estación y corte asociado." Style="{StaticResource BodySecondaryTextStyle}" />
+        </StackPanel>
+
+        <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" />
+
+        <!-- Filtros rápidos por periodo y motivo -->
+        <Border Grid.Row="2" Style="{StaticResource TouchCardBorderStyle}" Padding="14">
+            <StackPanel Spacing="10">
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Button x:Name="PeriodHoyBtn" Grid.Column="0" Content="Hoy" Style="{StaticResource TouchPrimaryButtonStyle}" HorizontalAlignment="Stretch" Tag="Hoy" Click="OnPeriodQuickClick" />
+                    <Button x:Name="PeriodAyerBtn" Grid.Column="1" Content="Ayer" Style="{StaticResource TouchButtonStyle}" HorizontalAlignment="Stretch" Tag="Ayer" Click="OnPeriodQuickClick" />
+                    <Button x:Name="PeriodSemanaBtn" Grid.Column="2" Content="Semana" Style="{StaticResource TouchButtonStyle}" HorizontalAlignment="Stretch" Tag="Semana" Click="OnPeriodQuickClick" />
+                    <Button x:Name="PeriodMesBtn" Grid.Column="3" Content="Mes" Style="{StaticResource TouchButtonStyle}" HorizontalAlignment="Stretch" Tag="Mes" Click="OnPeriodQuickClick" />
+                    <Button x:Name="PeriodTresMesesBtn" Grid.Column="4" Content="3 Meses" Style="{StaticResource TouchButtonStyle}" HorizontalAlignment="Stretch" Tag="TresMeses" Click="OnPeriodQuickClick" />
+                    <Button x:Name="PeriodCustomBtn" Grid.Column="5" Content="Personalizado" Style="{StaticResource TouchButtonStyle}" HorizontalAlignment="Stretch" Tag="Personalizado" Click="OnPeriodQuickClick" />
+                </Grid>
+
+                <StackPanel x:Name="CustomDatePanel" Orientation="Horizontal" Spacing="10" Visibility="Collapsed">
+                    <CalendarDatePicker x:Name="DesdePicker" Header="Desde" />
+                    <CalendarDatePicker x:Name="HastaPicker" Header="Hasta" />
+                    <Button Content="Aplicar Rango" Style="{StaticResource TouchPrimaryButtonStyle}" VerticalAlignment="Bottom" Click="OnApplyCustomRangeClick" />
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <Button x:Name="FilterAllBtn" Content="Todos los motivos" Style="{StaticResource TouchPrimaryButtonStyle}" Click="OnFilterAllClick" />
+                    <Button x:Name="FilterManualOnlyBtn" Content="Solo manuales sin venta" Style="{StaticResource TouchButtonStyle}" Click="OnFilterManualOnlyClick" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- KPIs -->
+        <Grid Grid.Row="3" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource TouchCardBorderStyle}" Padding="16">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="TOTAL APERTURAS EN PERIODO" Style="{StaticResource CaptionMutedTextStyle}" />
+                    <TextBlock x:Name="TotalOpeningsText" Text="0" FontSize="28" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}" Padding="16">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="APERTURAS MANUALES (SIN VENTA)" Style="{StaticResource CaptionMutedTextStyle}" />
+                    <TextBlock x:Name="ManualOpeningsText" Text="0" FontSize="28" FontWeight="Bold" Foreground="{StaticResource WarningBrush}" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Lista detallada -->
+        <Border Grid.Row="4" Style="{StaticResource TouchCardBorderStyle}" Padding="12">
+            <ListView x:Name="OpeningsList" SelectionMode="None">
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Padding" Value="0,4" />
+                    </Style>
+                </ListView.ItemContainerStyle>
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <Border
+                            Background="{StaticResource SurfaceCanvasBrush}"
+                            BorderBrush="{StaticResource BorderSubtleBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="12,10">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="165" />
+                                    <ColumnDefinition Width="170" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="160" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding FechaLocalTexto}" FontWeight="SemiBold" FontSize="14" />
+                                    <TextBlock Text="{Binding NombreCaja}" Style="{StaticResource CaptionMutedTextStyle}" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding UsuarioNombre}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding CorteTexto}" Style="{StaticResource CaptionMutedTextStyle}" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="{Binding MotivoLegible}" FontWeight="SemiBold" Foreground="{Binding MotivoColor}" />
+                                    <TextBlock Text="{Binding DetalleTexto}" Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
+                                </StackPanel>
+
+                                <TextBlock
+                                    Grid.Column="3"
+                                    Text="{Binding ReferenciaTexto}"
+                                    Style="{StaticResource CaptionMutedTextStyle}"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </Border>
+    </Grid>
+</Page>

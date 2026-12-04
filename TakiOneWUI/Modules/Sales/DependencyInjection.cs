@@ -16,7 +16,6 @@ public static class DependencyInjection
         services.AddTransient<AccesoRapidoPosService>();
         services.AddTransient<CategoriasMovimientoService>();
         services.AddTransient<FlujoEfectivoService>();
-        services.AddTransient<GastosRecurrentesService>();
         services.AddTransient<VentaMostradorService>();
         services.AddTransient<PedidoClienteService>();
         services.AddTransient<CompraService>();

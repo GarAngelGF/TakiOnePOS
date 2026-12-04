@@ -26,7 +26,11 @@ public sealed record ResumenCorteHistorialDto(
     decimal DiferenciaCierre,
     int TotalAperturasCajon,
     int AperturasManualesSinVenta,
-    string? ObservacionesCierre);
+    string? ObservacionesCierre,
+    bool EsCorteAutomatico = false,
+    bool ConteoPendiente = false,
+    string? UsuarioConteoNombre = null,
+    DateTime? FechaConteoRealUtc = null);
 
 public sealed record ReporteCorteCajaDto(
     long? CorteCajaId,
@@ -50,4 +54,8 @@ public sealed record ReporteCorteCajaDto(
     string? ObservacionesCierre,
     int TotalAperturasCajon,
     int AperturasManualesSinVenta,
-    IReadOnlyList<DesgloseCategoriaCajaDto> DesglosePorCategoria);
+    IReadOnlyList<DesgloseCategoriaCajaDto> DesglosePorCategoria,
+    bool EsCorteAutomatico = false,
+    bool ConteoPendiente = false,
+    string? UsuarioConteoNombre = null,
+    DateTime? FechaConteoRealUtc = null);

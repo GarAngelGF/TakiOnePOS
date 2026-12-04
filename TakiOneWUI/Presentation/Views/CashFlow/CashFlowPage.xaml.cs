@@ -31,7 +31,8 @@ public sealed partial class CashFlowPage : Page
     {
         base.OnNavigatedTo(e);
         AplicarReflowNumPad();
-        await CargarTodoAsync();
+        ActualizarEstiloNaturaleza();
+        await CargarCategoriasAsync();
     }
 
     private void OnSessionChanged(object? sender, EventArgs e) =>
@@ -61,14 +62,8 @@ public sealed partial class CashFlowPage : Page
         NatIngresoBtn.Style = _naturalezaActual == NaturalezasFlujoConstants.IngresoExtra ? primary : normal;
     }
 
-    private async void OnReloadClick(object sender, RoutedEventArgs e) => await CargarTodoAsync();
-
-    private async Task CargarTodoAsync()
-    {
-        ActualizarEstiloNaturaleza();
+    private async void OnReloadClick(object sender, RoutedEventArgs e) =>
         await CargarCategoriasAsync();
-        await CargarMovimientosAsync();
-    }
 
     private async Task CargarCategoriasAsync()
     {
@@ -107,15 +102,15 @@ public sealed partial class CashFlowPage : Page
             if (cat.RequiereAutorizacionAdmin)
                 badge += " · PIN Admin";
 
-            var sp = new StackPanel { Spacing = 2 };
-            sp.Children.Add(new TextBlock { Text = cat.Nombre, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
-            sp.Children.Add(new TextBlock { Text = badge, FontSize = 11, Opacity = 0.8 });
+            var sp = new StackPanel { Spacing = 3 };
+            sp.Children.Add(new TextBlock { Text = cat.Nombre, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, FontSize = 15, TextWrapping = TextWrapping.Wrap });
+            sp.Children.Add(new TextBlock { Text = badge, FontSize = 12, Opacity = 0.85 });
 
             var btn = new Button
             {
                 Content = sp,
                 Style = selected ? primary : normal,
-                MinHeight = 64,
+                MinHeight = 76,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Left
             };
@@ -145,17 +140,9 @@ public sealed partial class CashFlowPage : Page
             ? $"{_categoriaSeleccionada.Nombre} · Captura el concepto obligatorio"
             : $"{_categoriaSeleccionada.Nombre} · Registro rápido sin teclado alfabético";
 
-        // Mostrar concepto SOLO si la categoría lo requiere (1-tap real cuando RequiereConcepto == false)
         ConceptoBox.Visibility = _categoriaSeleccionada.RequiereConcepto ? Visibility.Visible : Visibility.Collapsed;
         if (!_categoriaSeleccionada.RequiereConcepto)
             ConceptoBox.Text = string.Empty;
-    }
-
-    private async Task CargarMovimientosAsync()
-    {
-        var res = await _vm.ListarMovimientosPendientesAsync();
-        if (res.IsSuccess)
-            MovimientosList.ItemsSource = res.Value;
     }
 
     private void OnNumPadKey(object? sender, string key)
@@ -214,10 +201,9 @@ public sealed partial class CashFlowPage : Page
                 return;
             }
 
-            ShowStatus($"Movimiento #{res.Value!.MovimientoCajaId} ({_categoriaSeleccionada.Nombre}) registrado. Nuevo saldo: {res.Value.SaldoPosterior:C2}", InfoBarSeverity.Success);
+            ShowStatus($"Movimiento #{res.Value!.MovimientoCajaId} ({_categoriaSeleccionada.Nombre}) registrado correctamente.", InfoBarSeverity.Success);
             MontoBox.Text = string.Empty;
             ConceptoBox.Text = string.Empty;
-            await CargarMovimientosAsync();
         }
         finally
         {

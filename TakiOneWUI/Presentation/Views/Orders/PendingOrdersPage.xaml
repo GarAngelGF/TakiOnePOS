@@ -5,9 +5,10 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="{StaticResource SurfaceCanvasBrush}"
     mc:Ignorable="d">
 
-    <Grid RowSpacing="10">
+    <Grid Padding="20" RowSpacing="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -15,57 +16,102 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <StackPanel Orientation="Horizontal" Spacing="12">
-            <TextBlock Text="Pedidos Pendientes de Entrega / Pago" FontSize="22" FontWeight="SemiBold" />
-            <Button Content="Recargar" Click="OnReloadClick" />
-            <Button Content="Ver Historial" Click="OnGoHistoryClick" />
-        </StackPanel>
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="2">
+                <TextBlock Text="Pedidos Pendientes de Entrega / Pago" Style="{StaticResource PageTitleTextStyle}" />
+                <TextBlock Text="Selecciona un pedido para cobrar abonos, liquidar y entregar usando la ventana unificada de cobro." Style="{StaticResource BodySecondaryTextStyle}" />
+            </StackPanel>
+            <Button Grid.Column="1" Content="↻ Recargar" Style="{StaticResource TouchButtonStyle}" Click="OnReloadClick" />
+        </Grid>
 
         <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" />
 
-        <ListView x:Name="OrdersList" Grid.Row="2" SelectionMode="Single" SelectionChanged="OnOrderSelected">
-            <ListView.ItemTemplate>
-                <DataTemplate>
-                    <StackPanel Padding="4" Spacing="2">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <TextBlock Text="{Binding FolioPedido}" FontWeight="SemiBold" />
-                            <TextBlock Text="{Binding ClienteNombre}" />
-                            <TextBlock Text="{Binding ClienteTelefono}" />
-                            <TextBlock Text="{Binding Estado}" FontWeight="SemiBold" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="12">
-                            <TextBlock Text="Total:" FontSize="12" />
-                            <TextBlock Text="{Binding TotalPedido}" FontSize="12" />
-                            <TextBlock Text="Abonado:" FontSize="12" />
-                            <TextBlock Text="{Binding TotalAbonado}" FontSize="12" />
-                            <TextBlock Text="Saldo:" FontSize="12" />
-                            <TextBlock Text="{Binding SaldoPendiente}" FontSize="12" FontWeight="SemiBold" />
-                            <TextBlock Text="Entrega:" FontSize="12" />
-                            <TextBlock Text="{Binding FechaEstimadaEntrega}" FontSize="12" />
-                        </StackPanel>
-                    </StackPanel>
-                </DataTemplate>
-            </ListView.ItemTemplate>
-        </ListView>
+        <Border Grid.Row="2" Style="{StaticResource TouchCardBorderStyle}" Padding="12">
+            <ListView x:Name="OrdersList" SelectionMode="Single" SelectionChanged="OnOrderSelected">
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Padding" Value="0,4" />
+                    </Style>
+                </ListView.ItemContainerStyle>
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <Border
+                            Background="{StaticResource SurfaceCanvasBrush}"
+                            BorderBrush="{StaticResource BorderSubtleBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="12,10">
+                            <StackPanel Spacing="4">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <TextBlock Text="{Binding FolioPedido}" FontWeight="Bold" FontSize="15" />
+                                    <TextBlock Text="{Binding ClienteNombre}" FontWeight="SemiBold" FontSize="15" />
+                                    <TextBlock Text="{Binding ClienteTelefono}" Style="{StaticResource BodySecondaryTextStyle}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding Estado}" FontWeight="SemiBold" Foreground="{StaticResource AccentPrimaryBrush}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding InventarioBadge}" Style="{StaticResource CaptionMutedTextStyle}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="16">
+                                    <TextBlock Text="{Binding TotalTexto}" FontSize="13" />
+                                    <TextBlock Text="{Binding AbonadoTexto}" FontSize="13" />
+                                    <TextBlock Text="{Binding SaldoTexto}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource WarningBrush}" />
+                                    <TextBlock Text="{Binding FechaCreacionTexto}" Style="{StaticResource CaptionMutedTextStyle}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </Border>
 
-        <StackPanel Grid.Row="3" Spacing="8" Padding="0,8,0,0">
-            <TextBlock x:Name="SelectedOrderText" Text="Selecciona un pedido para abonar, entregar o cancelar." FontWeight="SemiBold" />
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <TextBox x:Name="MontoAbonoBox" Header="Monto Abono ($)" Width="150" />
-                <ComboBox x:Name="MetodoBox" Header="Método" SelectedIndex="0" Width="150">
-                    <ComboBoxItem Content="EFECTIVO" />
-                    <ComboBoxItem Content="TARJETA_MP" />
-                    <ComboBoxItem Content="TRANSFERENCIA" />
-                </ComboBox>
-                <TextBox x:Name="EfectivoBox" Header="Efectivo recibido ($)" Width="160" />
-                <Button Content="Registrar Abono" Click="OnAbonarClick" VerticalAlignment="Bottom" />
-                <Button Content="Entregar Pedido" Click="OnEntregarClick" VerticalAlignment="Bottom" />
+        <Border Grid.Row="3" Style="{StaticResource TouchCardBorderStyle}" Padding="16">
+            <StackPanel Spacing="12">
+                <TextBlock x:Name="SelectedOrderText" Text="Selecciona un pedido para abonar, liquidar/entregar o cancelar." Style="{StaticResource CardTitleTextStyle}" />
+
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="200" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBox
+                        x:Name="MontoAbonoBox"
+                        Grid.Column="0"
+                        Header="Monto del abono ($)"
+                        PlaceholderText="0.00"
+                        MinHeight="48" />
+
+                    <Button
+                        x:Name="CobrarAbonoBtn"
+                        Grid.Column="1"
+                        Content="Cobrar Abono"
+                        Style="{StaticResource TouchPrimaryButtonStyle}"
+                        MinHeight="50"
+                        VerticalAlignment="Bottom"
+                        Click="OnAbonarClick" />
+
+                    <Button
+                        x:Name="EntregarPedidoBtn"
+                        Grid.Column="2"
+                        Content="Liquidar / Entregar Pedido"
+                        Style="{StaticResource TouchCobrarButtonStyle}"
+                        MinHeight="50"
+                        FontSize="15"
+                        VerticalAlignment="Bottom"
+                        Click="OnEntregarClick" />
+                </Grid>
+
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <TextBox x:Name="MotivoCancelBox" Header="Motivo cancelación" Width="280" MinHeight="48" />
+                    <CheckBox x:Name="ReembolsarCheck" Content="Reembolsar abonos en efectivo" VerticalAlignment="Bottom" />
+                    <Button Content="Cancelar Pedido" Style="{StaticResource TouchDangerButtonStyle}" MinHeight="48" VerticalAlignment="Bottom" Click="OnCancelarClick" />
+                </StackPanel>
             </StackPanel>
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <TextBox x:Name="MotivoCancelBox" Header="Motivo cancelación" Width="260" />
-                <CheckBox x:Name="ReembolsarCheck" Content="Reembolsar abonos en efectivo" VerticalAlignment="Bottom" />
-                <Button Content="Cancelar Pedido" Click="OnCancelarClick" VerticalAlignment="Bottom" />
-            </StackPanel>
-        </StackPanel>
+        </Border>
     </Grid>
 </Page>

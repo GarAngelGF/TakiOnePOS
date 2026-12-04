@@ -51,6 +51,11 @@ CREATE TABLE [core].[Negocios] (
     [Giro]                         NVARCHAR(100)    NOT NULL,
     [Rfc]                          VARCHAR(13)      NULL,
     [MargenGananciaDefault]        DECIMAL(6,2)     NOT NULL CONSTRAINT [DF_Negocios_Margen] DEFAULT (30.00),
+    [PermitirAperturaCajonSinVenta] BIT             NOT NULL CONSTRAINT [DF_Negocios_PermitirApManual] DEFAULT (1),
+    [TicketEncabezadoTexto]        NVARCHAR(300)    NULL,
+    [TicketPieTexto]               NVARCHAR(300)    NULL,
+    [LogoImagenRuta]               NVARCHAR(300)    NULL,
+    [IncluirLogoEnTicket]          BIT              NOT NULL CONSTRAINT [DF_Negocios_IncluirLogo] DEFAULT (0),
     [ConfiguracionInicialCompleta] BIT              NOT NULL CONSTRAINT [DF_Negocios_Init] DEFAULT (0),
     [Activo]                       BIT              NOT NULL CONSTRAINT [DF_Negocios_Activo] DEFAULT (1),
     [FechaCreacionUtc]             DATETIME2(0)     NOT NULL CONSTRAINT [DF_Negocios_Creado] DEFAULT (SYSUTCDATETIME()),
@@ -180,24 +185,31 @@ GO
    2. ESQUEMA [inv]: Departamentos, Catálogo de Productos, Stock y Kardex
    ============================================================================ */
 
--- 2.1 Departamentos
+-- 2.1 Departamentos (Soporta máximo 1 subnivel de subdepartamentos)
 CREATE TABLE [inv].[Departamentos] (
-    [DepartamentoId]  INT              IDENTITY(1,1) NOT NULL,
-    [SyncId]          UNIQUEIDENTIFIER NOT NULL CONSTRAINT [DF_Departamentos_SyncId] DEFAULT (NEWSEQUENTIALID()),
-    [NegocioId]       INT              NOT NULL,
-    [Nombre]          NVARCHAR(80)     NOT NULL,
-    [Descripcion]     NVARCHAR(200)    NULL,
-    [ImagenRuta]      NVARCHAR(300)    NULL,
-    [ColorTarjetaHex] CHAR(7)          NOT NULL CONSTRAINT [DF_Departamentos_Color] DEFAULT ('#EFF6FF'),
-    [OrdenVisual]     INT              NOT NULL CONSTRAINT [DF_Departamentos_Orden] DEFAULT (0),
-    [Activo]          BIT              NOT NULL CONSTRAINT [DF_Departamentos_Activo] DEFAULT (1),
+    [DepartamentoId]      INT              IDENTITY(1,1) NOT NULL,
+    [SyncId]              UNIQUEIDENTIFIER NOT NULL CONSTRAINT [DF_Departamentos_SyncId] DEFAULT (NEWSEQUENTIALID()),
+    [NegocioId]           INT              NOT NULL,
+    [DepartamentoPadreId] INT              NULL,
+    [Nombre]              NVARCHAR(80)     NOT NULL,
+    [Descripcion]         NVARCHAR(200)    NULL,
+    [ImagenRuta]          NVARCHAR(300)    NULL,
+    [ColorTarjetaHex]     CHAR(7)          NOT NULL CONSTRAINT [DF_Departamentos_Color] DEFAULT ('#EFF6FF'),
+    [OrdenVisual]         INT              NOT NULL CONSTRAINT [DF_Departamentos_Orden] DEFAULT (0),
+    [Activo]              BIT              NOT NULL CONSTRAINT [DF_Departamentos_Activo] DEFAULT (1),
     CONSTRAINT [PK_Departamentos] PRIMARY KEY CLUSTERED ([DepartamentoId]),
     CONSTRAINT [FK_Departamentos_Negocios] FOREIGN KEY ([NegocioId]) REFERENCES [core].[Negocios]([NegocioId]),
+    CONSTRAINT [FK_Departamentos_Padre] FOREIGN KEY ([DepartamentoPadreId]) REFERENCES [inv].[Departamentos]([DepartamentoId]),
     CONSTRAINT [UQ_Departamentos_SyncId] UNIQUE ([SyncId]),
-    CONSTRAINT [UQ_Departamentos_NegocioNombre] UNIQUE ([NegocioId], [Nombre]),
+    CONSTRAINT [UQ_Departamentos_NegocioNombre] UNIQUE ([NegocioId], [DepartamentoPadreId], [Nombre]),
+    CONSTRAINT [CK_Departamentos_NoAutoPadre] CHECK ([DepartamentoPadreId] IS NULL OR [DepartamentoPadreId] <> [DepartamentoId]),
     CONSTRAINT [CK_Departamentos_Nombre] CHECK (LEN(LTRIM(RTRIM([Nombre]))) >= 2),
     CONSTRAINT [CK_Departamentos_ColorHex] CHECK ([ColorTarjetaHex] LIKE '#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]')
 );
+GO
+
+CREATE NONCLUSTERED INDEX [IX_Departamentos_Padre]
+    ON [inv].[Departamentos] ([NegocioId], [DepartamentoPadreId], [OrdenVisual]);
 GO
 
 -- 2.2 Productos y Servicios (PK Natural: CodigoProducto / Código de Barras)
@@ -500,54 +512,7 @@ CREATE TABLE [pos].[CategoriasMovimientoCaja] (
 );
 GO
 
--- 5.4 Plantillas y Programación de Gastos Operativos Recurrentes
-CREATE TABLE [pos].[GastosRecurrentes] (
-    [GastoRecurrenteId]      INT              IDENTITY(1,1) NOT NULL,
-    [SyncId]                 UNIQUEIDENTIFIER NOT NULL CONSTRAINT [DF_GasRec_SyncId] DEFAULT (NEWSEQUENTIALID()),
-    [SucursalId]             INT              NOT NULL,
-    [NaturalezaCodigo]       VARCHAR(30)      NOT NULL CONSTRAINT [DF_GasRec_Nat] DEFAULT ('GASTO_OPERATIVO'),
-    [CategoriaMovimientoId]  INT              NOT NULL,
-    [ConceptoBase]           NVARCHAR(200)    NOT NULL,
-    [MontoEstimado]          DECIMAL(12,2)    NOT NULL,
-    [EsMontoVariable]        BIT              NOT NULL CONSTRAINT [DF_GasRec_Var] DEFAULT (0),
-    [Frecuencia]             VARCHAR(15)      NOT NULL,
-    [DiaVencimiento]         TINYINT          NULL,
-    [FechaInicio]            DATE             NOT NULL,
-    [ProximaFechaPago]       DATE             NOT NULL,
-    [FechaFin]               DATE             NULL,
-    [DiasAnticipacionAlerta] TINYINT          NOT NULL CONSTRAINT [DF_GasRec_Alerta] DEFAULT (3),
-    [Activo]                 BIT              NOT NULL CONSTRAINT [DF_GasRec_Activo] DEFAULT (1),
-    [CreadoPorUsuarioId]     INT              NOT NULL,
-    [FechaCreacionUtc]       DATETIME2(0)     NOT NULL CONSTRAINT [DF_GasRec_Creado] DEFAULT (SYSUTCDATETIME()),
-    CONSTRAINT [PK_GastosRecurrentes] PRIMARY KEY CLUSTERED ([GastoRecurrenteId]),
-    CONSTRAINT [FK_GasRec_Sucursales] FOREIGN KEY ([SucursalId]) REFERENCES [core].[Sucursales]([SucursalId]),
-    CONSTRAINT [FK_GasRec_Usuario] FOREIGN KEY ([CreadoPorUsuarioId]) REFERENCES [core].[Usuarios]([UsuarioId]),
-    CONSTRAINT [FK_GasRec_Categoria] FOREIGN KEY ([CategoriaMovimientoId], [NaturalezaCodigo])
-        REFERENCES [pos].[CategoriasMovimientoCaja]([CategoriaMovimientoId], [NaturalezaCodigo]),
-    CONSTRAINT [UQ_GasRec_SyncId] UNIQUE ([SyncId]),
-    CONSTRAINT [CK_GasRec_SoloGastoOperativo] CHECK ([NaturalezaCodigo] = 'GASTO_OPERATIVO'),
-    CONSTRAINT [CK_GasRec_Concepto] CHECK (LEN(LTRIM(RTRIM([ConceptoBase]))) >= 3),
-    CONSTRAINT [CK_GasRec_MontoPositivo] CHECK ([MontoEstimado] > 0.00),
-    CONSTRAINT [CK_GasRec_Frecuencia] CHECK ([Frecuencia] IN ('DIARIO', 'SEMANAL', 'QUINCENAL', 'MENSUAL', 'BIMESTRAL', 'ANUAL')),
-    CONSTRAINT [CK_GasRec_DiaVencimiento] CHECK (
-        ([Frecuencia] IN ('DIARIO', 'QUINCENAL') AND [DiaVencimiento] IS NULL) OR
-        ([Frecuencia] = 'SEMANAL' AND ([DiaVencimiento] IS NULL OR [DiaVencimiento] BETWEEN 1 AND 7)) OR
-        ([Frecuencia] IN ('MENSUAL', 'BIMESTRAL', 'ANUAL') AND ([DiaVencimiento] IS NULL OR [DiaVencimiento] BETWEEN 1 AND 31))
-    ),
-    CONSTRAINT [CK_GasRec_Fechas] CHECK (
-        [ProximaFechaPago] >= [FechaInicio] AND
-        ([FechaFin] IS NULL OR [FechaFin] >= [FechaInicio])
-    ),
-    CONSTRAINT [CK_GasRec_DiasAlerta] CHECK ([DiasAnticipacionAlerta] BETWEEN 0 AND 30)
-);
-GO
-
-CREATE NONCLUSTERED INDEX [IX_GastosRecurrentes_SucursalProximo]
-    ON [pos].[GastosRecurrentes] ([SucursalId], [ProximaFechaPago])
-    WHERE [Activo] = 1;
-GO
-
--- 5.4b Cuadrícula de Accesos Rápidos del POS Touch
+-- 5.4 Cuadrícula de Accesos Rápidos del POS Touch
 CREATE TABLE [pos].[AccesosRapidosPos] (
     [AccesoRapidoId]  INT          IDENTITY(1,1) NOT NULL,
     [SucursalId]      INT          NOT NULL,
@@ -597,11 +562,17 @@ CREATE TABLE [pos].[CortesCaja] (
     [EfectivoContado]       DECIMAL(12,2)    NOT NULL,
     [DiferenciaCierre]      AS ([EfectivoContado] - [EfectivoEsperado]) PERSISTED,
     [ObservacionesCierre]   NVARCHAR(300)    NULL,
+    [EsCorteAutomatico]     BIT              NOT NULL CONSTRAINT [DF_CortesCaja_EsAuto] DEFAULT (0),
+    [ConteoPendiente]       BIT              NOT NULL CONSTRAINT [DF_CortesCaja_ConteoPend] DEFAULT (0),
+    [UsuarioConteoId]       INT              NULL,
+    [FechaConteoRealUtc]    DATETIME2(0)     NULL,
     CONSTRAINT [PK_CortesCaja] PRIMARY KEY CLUSTERED ([CorteCajaId]),
     CONSTRAINT [FK_CorteCaja_Cajas] FOREIGN KEY ([CajaId]) REFERENCES [core].[Cajas]([CajaId]),
     CONSTRAINT [FK_CorteCaja_Usuario] FOREIGN KEY ([UsuarioCierreId]) REFERENCES [core].[Usuarios]([UsuarioId]),
+    CONSTRAINT [FK_CorteCaja_UsuarioConteo] FOREIGN KEY ([UsuarioConteoId]) REFERENCES [core].[Usuarios]([UsuarioId]),
     CONSTRAINT [UQ_CorteCaja_SyncId] UNIQUE ([SyncId]),
     CONSTRAINT [CK_CorteCaja_Fechas] CHECK ([FechaCierreUtc] >= [FechaInicioPeriodoUtc]),
+    CONSTRAINT [CK_CorteCaja_ConteoAuto] CHECK ([ConteoPendiente] = 0 OR [EsCorteAutomatico] = 1),
     CONSTRAINT [CK_CorteCaja_MontosNoNegativos] CHECK (
         [TotalVentasEfectivo] >= 0.00 AND
         [TotalVentasTarjetaMp] >= 0.00 AND
@@ -663,7 +634,6 @@ CREATE TABLE [pos].[MovimientosCaja] (
     [AutorizadoPorUsuarioId] INT              NULL,
     [NaturalezaCodigo]       VARCHAR(30)      NOT NULL,
     [CategoriaMovimientoId]  INT              NULL,
-    [GastoRecurrenteId]      INT              NULL,
     [Concepto]               NVARCHAR(200)    NOT NULL,
     [SaldoPrevio]            DECIMAL(12,2)    NOT NULL,
     [MontoNeto]              DECIMAL(12,2)    NOT NULL,
@@ -679,21 +649,17 @@ CREATE TABLE [pos].[MovimientosCaja] (
     CONSTRAINT [FK_MovCaja_Naturaleza] FOREIGN KEY ([NaturalezaCodigo]) REFERENCES [pos].[NaturalezasMovimientoCaja]([NaturalezaCodigo]),
     CONSTRAINT [FK_MovCaja_CategoriaNaturaleza] FOREIGN KEY ([CategoriaMovimientoId], [NaturalezaCodigo])
         REFERENCES [pos].[CategoriasMovimientoCaja]([CategoriaMovimientoId], [NaturalezaCodigo]),
-    CONSTRAINT [FK_MovCaja_GastoRecurrente] FOREIGN KEY ([GastoRecurrenteId]) REFERENCES [pos].[GastosRecurrentes]([GastoRecurrenteId]),
     CONSTRAINT [UQ_MovCaja_SyncId] UNIQUE ([SyncId]),
     CONSTRAINT [CK_MovCaja_Concepto] CHECK (LEN(LTRIM(RTRIM([Concepto]))) >= 3),
     CONSTRAINT [CK_MovCaja_MontoNoCero] CHECK ([MontoNeto] <> 0.00),
     CONSTRAINT [CK_MovCaja_IntegridadSaldo] CHECK ([SaldoPosterior] = [SaldoPrevio] + [MontoNeto]),
     CONSTRAINT [CK_MovCaja_SaldosNoNegativos] CHECK ([SaldoPrevio] >= 0.00 AND [SaldoPosterior] >= 0.00),
     CONSTRAINT [CK_MovCaja_RefTipo] CHECK ([ReferenciaTipo] IS NULL OR [ReferenciaTipo] IN (
-        'VENTA', 'ABONO_PEDIDO', 'COMPRA', 'DEVOLUCION', 'GASTO_RECURRENTE', 'MANUAL'
+        'VENTA', 'ABONO_PEDIDO', 'COMPRA', 'DEVOLUCION', 'MANUAL'
     )),
     CONSTRAINT [CK_MovCaja_SinCategoriaEnAutomaticos] CHECK (
         [NaturalezaCodigo] IN ('GASTO_OPERATIVO', 'RETIRO_CAJA', 'INGRESO_EXTRA')
         OR [CategoriaMovimientoId] IS NULL
-    ),
-    CONSTRAINT [CK_MovCaja_RecurrenteSoloGasto] CHECK (
-        [GastoRecurrenteId] IS NULL OR [NaturalezaCodigo] = 'GASTO_OPERATIVO'
     )
 );
 GO
@@ -705,11 +671,6 @@ GO
 CREATE NONCLUSTERED INDEX [IX_MovimientosCaja_Categoria]
     ON [pos].[MovimientosCaja] ([CategoriaMovimientoId])
     WHERE [CategoriaMovimientoId] IS NOT NULL;
-GO
-
-CREATE NONCLUSTERED INDEX [IX_MovimientosCaja_GastoRecurrente]
-    ON [pos].[MovimientosCaja] ([GastoRecurrenteId], [FechaHoraUtc] DESC)
-    WHERE [GastoRecurrenteId] IS NOT NULL;
 GO
 
 -- 5.8 Compras a Proveedores (Recepción real de mercancía)
@@ -800,12 +761,13 @@ CREATE NONCLUSTERED INDEX [IX_Ventas_SucursalFecha]
     INCLUDE ([Estado], [TotalVenta]);
 GO
 
--- 5.11 Detalle de Ventas (Con snapshot histórico de costo y precio)
+-- 5.11 Detalle de Ventas (Con snapshot histórico de costo, precio y descripción opcional)
 CREATE TABLE [pos].[DetalleVentas] (
-    [DetalleVentaId]         BIGINT        IDENTITY(1,1) NOT NULL,
-    [VentaId]                BIGINT        NOT NULL,
-    [CodigoProducto]         VARCHAR(50)   NOT NULL,
-    [Cantidad]               DECIMAL(12,3) NOT NULL,
+    [DetalleVentaId]           BIGINT        IDENTITY(1,1) NOT NULL,
+    [VentaId]                  BIGINT        NOT NULL,
+    [CodigoProducto]           VARCHAR(50)   NOT NULL,
+    [DescripcionPersonalizada] NVARCHAR(150) NULL,
+    [Cantidad]                 DECIMAL(12,3) NOT NULL,
     [CostoUnitarioHistorico] DECIMAL(12,2) NOT NULL,
     [PrecioUnitarioCobrado]  DECIMAL(12,2) NOT NULL,
     [DescuentoRapidoItem]    DECIMAL(12,2) NOT NULL CONSTRAINT [DF_DetVen_DescRap] DEFAULT (0.00),
@@ -879,8 +841,9 @@ CREATE TABLE [pos].[PedidosClientes] (
     [DescuentoPromociones]  DECIMAL(12,2)    NOT NULL CONSTRAINT [DF_PedCli_DescPromo] DEFAULT (0.00),
     [TotalPedido]           AS ([SubtotalBruto] - [DescuentoRapidoGlobal] - [DescuentoPromociones]) PERSISTED,
     [FechaCreacionUtc]      DATETIME2(0)     NOT NULL CONSTRAINT [DF_PedCli_FecCre] DEFAULT (SYSUTCDATETIME()),
-    [FechaEstimadaEntrega]  DATE             NOT NULL,
+    [FechaEstimadaEntrega]  DATE             NULL,
     [FechaEntregaRealUtc]   DATETIME2(0)     NULL,
+    [DescontarInventario]   BIT              NOT NULL CONSTRAINT [DF_PedCli_DescInv] DEFAULT (1),
     [Estado]                VARCHAR(25)      NOT NULL CONSTRAINT [DF_PedCli_Estado] DEFAULT ('PENDIENTE'),
     [Observaciones]         NVARCHAR(300)    NULL,
     CONSTRAINT [PK_PedidosClientes] PRIMARY KEY CLUSTERED ([PedidoClienteId]),
@@ -906,7 +869,7 @@ CREATE TABLE [pos].[PedidosClientes] (
 GO
 
 CREATE NONCLUSTERED INDEX [IX_PedidosClientes_SucursalEstadoFecha]
-    ON [pos].[PedidosClientes] ([SucursalId], [Estado], [FechaEstimadaEntrega]);
+    ON [pos].[PedidosClientes] ([SucursalId], [Estado], [FechaCreacionUtc] DESC);
 GO
 
 -- 5.15 Detalle de Pedidos de Clientes
@@ -1338,6 +1301,54 @@ BEGIN
 END;
 GO
 
+-- 7.3 Garantiza máximo 1 subnivel de subdepartamentos en [inv].[Departamentos]
+CREATE OR ALTER TRIGGER [inv].[TR_Departamentos_MaxUnNivelSubdepartamento]
+ON [inv].[Departamentos]
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        INNER JOIN [inv].[Departamentos] p ON p.[DepartamentoId] = i.[DepartamentoPadreId]
+        WHERE i.[DepartamentoPadreId] IS NOT NULL
+          AND p.[NegocioId] <> i.[NegocioId]
+    )
+    BEGIN
+        RAISERROR(N'El departamento padre debe pertenecer al mismo negocio.', 16, 1);
+        ROLLBACK TRANSACTION;
+        RETURN;
+    END;
+
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        INNER JOIN [inv].[Departamentos] p ON p.[DepartamentoId] = i.[DepartamentoPadreId]
+        WHERE i.[DepartamentoPadreId] IS NOT NULL
+          AND p.[DepartamentoPadreId] IS NOT NULL
+    )
+    BEGIN
+        RAISERROR(N'No se permite crear un subdepartamento dentro de otro subdepartamento (profundidad máxima: 1 subnivel).', 16, 1);
+        ROLLBACK TRANSACTION;
+        RETURN;
+    END;
+
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        INNER JOIN [inv].[Departamentos] h ON h.[DepartamentoPadreId] = i.[DepartamentoId]
+        WHERE i.[DepartamentoPadreId] IS NOT NULL
+    )
+    BEGIN
+        RAISERROR(N'Un departamento que ya tiene subdepartamentos no puede convertirse en subdepartamento.', 16, 1);
+        ROLLBACK TRANSACTION;
+        RETURN;
+    END;
+END;
+GO
+
 /* ============================================================================
    8. VISTAS DE NEGOCIO (Cortes, Pedidos, Reportes Separados y Alertas Toast)
    ============================================================================ */
@@ -1458,11 +1469,17 @@ SELECT
     ct.[EfectivoContado],
     ct.[DiferenciaCierre],
     ct.[ObservacionesCierre],
+    ct.[EsCorteAutomatico],
+    ct.[ConteoPendiente],
+    ct.[UsuarioConteoId],
+    uc.[NombreMostrar] AS [UsuarioConteoNombre],
+    ct.[FechaConteoRealUtc],
     ISNULL(ap.[TotalAperturasCajon], 0) AS [TotalAperturasCajon],
     ISNULL(ap.[AperturasManuales], 0)   AS [AperturasManualesSinVenta]
 FROM [pos].[CortesCaja] ct
 INNER JOIN [core].[Cajas] c ON c.[CajaId] = ct.[CajaId]
 INNER JOIN [core].[Usuarios] u ON u.[UsuarioId] = ct.[UsuarioCierreId]
+LEFT JOIN [core].[Usuarios] uc ON uc.[UsuarioId] = ct.[UsuarioConteoId]
 LEFT JOIN (
     SELECT
         [CorteCajaId],
@@ -1489,6 +1506,7 @@ SELECT
     p.[FechaCreacionUtc],
     p.[FechaEstimadaEntrega],
     p.[FechaEntregaRealUtc],
+    p.[DescontarInventario],
     p.[Estado]
 FROM [pos].[PedidosClientes] p
 INNER JOIN [pos].[Clientes] c ON c.[ClienteId] = p.[ClienteId]
@@ -1549,40 +1567,7 @@ LEFT JOIN (
 WHERE p.[Estado] <> 'CANCELADO';
 GO
 
--- 8.4 Gastos Recurrentes Próximos o Vencidos (Para Notificaciones Toast)
-CREATE OR ALTER VIEW [pos].[vw_GastosRecurrentesPendientes]
-AS
-SELECT
-    g.[GastoRecurrenteId],
-    g.[SucursalId],
-    c.[Nombre]                                                   AS [CategoriaNombre],
-    g.[ConceptoBase],
-    g.[MontoEstimado],
-    g.[EsMontoVariable],
-    g.[Frecuencia],
-    g.[ProximaFechaPago],
-    ult.[UltimaFechaPagoUtc],
-    DATEDIFF(DAY, CAST(GETDATE() AS DATE), g.[ProximaFechaPago]) AS [DiasRestantes],
-    CASE
-        WHEN g.[ProximaFechaPago] < CAST(GETDATE() AS DATE) THEN 'VENCIDO'
-        WHEN g.[ProximaFechaPago] = CAST(GETDATE() AS DATE) THEN 'HOY'
-        ELSE 'PROXIMO'
-    END                                                          AS [EstadoAlerta]
-FROM [pos].[GastosRecurrentes] g
-INNER JOIN [pos].[CategoriasMovimientoCaja] c
-    ON c.[CategoriaMovimientoId] = g.[CategoriaMovimientoId]
-LEFT JOIN (
-    SELECT [GastoRecurrenteId], MAX([FechaHoraUtc]) AS [UltimaFechaPagoUtc]
-    FROM [pos].[MovimientosCaja]
-    WHERE [GastoRecurrenteId] IS NOT NULL
-    GROUP BY [GastoRecurrenteId]
-) ult ON ult.[GastoRecurrenteId] = g.[GastoRecurrenteId]
-WHERE g.[Activo] = 1
-  AND (g.[FechaFin] IS NULL OR g.[ProximaFechaPago] <= g.[FechaFin])
-  AND g.[ProximaFechaPago] <= DATEADD(DAY, g.[DiasAnticipacionAlerta], CAST(GETDATE() AS DATE));
-GO
-
--- 8.5 Alertas de Stock Bajo / Agotado (Para Notificaciones Toast; excluye servicios)
+-- 8.4 Alertas de Stock Bajo / Agotado (Para Notificaciones Toast; excluye servicios)
 CREATE OR ALTER VIEW [inv].[vw_AlertasStockBajo]
 AS
 SELECT

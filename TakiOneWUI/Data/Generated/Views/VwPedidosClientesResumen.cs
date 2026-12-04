@@ -21,9 +21,11 @@ public partial class VwPedidosClientesResumen
 
     public DateTime FechaCreacionUtc { get; set; }
 
-    public DateOnly FechaEstimadaEntrega { get; set; }
+    public DateOnly? FechaEstimadaEntrega { get; set; }
 
     public DateTime? FechaEntregaRealUtc { get; set; }
+
+    public bool DescontarInventario { get; set; }
 
     public string Estado { get; set; } = null!;
 }

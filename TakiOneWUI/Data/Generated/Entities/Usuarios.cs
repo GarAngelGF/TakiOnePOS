@@ -46,8 +46,6 @@ public partial class Usuarios
 
     public virtual ICollection<Devoluciones> Devoluciones { get; set; } = new List<Devoluciones>();
 
-    public virtual ICollection<GastosRecurrentes> GastosRecurrentes { get; set; } = new List<GastosRecurrentes>();
-
     public virtual ICollection<HistorialReactivaciones> HistorialReactivaciones { get; set; } = new List<HistorialReactivaciones>();
 
     public virtual ICollection<IntencionesPago> IntencionesPago { get; set; } = new List<IntencionesPago>();
@@ -73,6 +71,8 @@ public partial class Usuarios
     public virtual Roles RolCodigoNavigation { get; set; } = null!;
 
     public virtual ICollection<CortesCaja> CortesCaja { get; set; } = new List<CortesCaja>();
+
+    public virtual ICollection<CortesCaja> CortesCajaUsuarioConteo { get; set; } = new List<CortesCaja>();
 
     public virtual Sucursales? Sucursal { get; set; }
 

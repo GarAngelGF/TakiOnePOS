@@ -5,43 +5,80 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="{StaticResource SurfaceCanvasBrush}"
     mc:Ignorable="d">
 
-    <ScrollViewer>
-        <StackPanel Spacing="10" MaxWidth="620" HorizontalAlignment="Left">
-            <TextBlock Text="Pago con Anticipo / Saldo Contra Entrega (reutiliza carrito actual)" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
-            <InfoBar x:Name="StatusBar" IsOpen="False" />
+    <ScrollViewer Padding="20">
+        <Border
+            Style="{StaticResource TouchCardBorderStyle}"
+            MaxWidth="720"
+            HorizontalAlignment="Center"
+            Padding="24">
+            <StackPanel Spacing="14">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="Registrar Pedido con Anticipo" Style="{StaticResource PageTitleTextStyle}" TextWrapping="Wrap" />
+                    <TextBlock Text="Utiliza los productos cargados en el ticket actual y cobra el anticipo en la ventana unificada de cobro." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
+                </StackPanel>
 
-            <TextBlock x:Name="CartInfoText" FontWeight="SemiBold" />
-            <ListView x:Name="CartList" MaxHeight="160" SelectionMode="None">
-                <ListView.ItemTemplate>
-                    <DataTemplate>
-                        <TextBlock Text="{Binding ResumenLinea}" />
-                    </DataTemplate>
-                </ListView.ItemTemplate>
-            </ListView>
+                <InfoBar x:Name="StatusBar" IsOpen="False" />
 
-            <TextBox x:Name="ClienteNombreBox" Header="Nombre completo del cliente *" />
-            <TextBox x:Name="ClienteTelefonoBox" Header="Teléfono de contacto * (mín. 7 dígitos)" />
-            <DatePicker x:Name="FechaEntregaPicker" Header="Fecha estimada de entrega *" />
+                <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="14">
+                    <StackPanel Spacing="8">
+                        <TextBlock x:Name="CartInfoText" Style="{StaticResource CardTitleTextStyle}" />
+                        <ListView x:Name="CartList" MaxHeight="160" SelectionMode="None">
+                            <ListView.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding ResumenLinea}" FontSize="14" />
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+                    </StackPanel>
+                </Border>
 
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <TextBox x:Name="AnticipoBox" Header="Monto del anticipo ($)" Width="180" />
-                <ComboBox x:Name="MetodoBox" Header="Método de pago anticipo" SelectedIndex="0" Width="180">
-                    <ComboBoxItem Content="EFECTIVO" />
-                    <ComboBoxItem Content="TARJETA_MP" />
-                    <ComboBoxItem Content="TRANSFERENCIA" />
-                </ComboBox>
-                <TextBox x:Name="EfectivoRecibidoBox" Header="Efectivo entregado ($)" Width="180" />
+                <TextBox x:Name="ClienteNombreBox" Header="Nombre completo del cliente *" MinHeight="48" />
+                <TextBox x:Name="ClienteTelefonoBox" Header="Teléfono de contacto * (mín. 7 dígitos)" MinHeight="48" />
+
+                <CheckBox
+                    x:Name="NoDescontarInventarioCheck"
+                    Content="No descontar / reservar del inventario (producto aún sin existencia)" />
+
+                <TextBox
+                    x:Name="AnticipoBox"
+                    Header="Monto del anticipo a cobrar ($) *"
+                    PlaceholderText="Ej. 150.00"
+                    FontSize="20"
+                    FontWeight="SemiBold"
+                    MinHeight="52" />
+
+                <TextBox
+                    x:Name="ObservacionesBox"
+                    Header="Observaciones (opcional)"
+                    PlaceholderText="Notas sobre el pedido o especificaciones del cliente"
+                    MinHeight="48" />
+
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Button
+                        Grid.Column="0"
+                        Content="← Volver al POS"
+                        Style="{StaticResource TouchButtonStyle}"
+                        MinHeight="56"
+                        Click="OnVolverPosClick" />
+
+                    <Button
+                        x:Name="ConfirmarBtn"
+                        Grid.Column="1"
+                        Content="Cobrar y Registrar Pedido"
+                        Style="{StaticResource TouchCobrarButtonStyle}"
+                        MinHeight="56"
+                        HorizontalAlignment="Stretch"
+                        Click="OnConfirmarClick" />
+                </Grid>
             </StackPanel>
-
-            <TextBox x:Name="ReferenciaBox" Header="Referencia externa (opcional si es tarjeta/transferencia)" />
-            <TextBox x:Name="ObservacionesBox" Header="Observaciones (opcional)" />
-
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button x:Name="ConfirmarBtn" Content="Registrar Pedido con Anticipo" Click="OnConfirmarClick" MinHeight="48" />
-                <Button Content="Volver al POS" Click="OnVolverPosClick" MinHeight="48" />
-            </StackPanel>
-        </StackPanel>
+        </Border>
     </ScrollViewer>
 </Page>

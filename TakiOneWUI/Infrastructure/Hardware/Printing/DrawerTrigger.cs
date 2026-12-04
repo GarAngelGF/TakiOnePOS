@@ -1,11 +1,15 @@
 namespace TakiOneWUI.Infrastructure.Hardware.Printing;
 
 /// <summary>
-/// Convierte secuencias hexadecimales ESC/POS (por defecto 0x1B 0x70 0x00 0x19 0xFA) en bytes de pulso de cajón.
+/// Comando general estándar ESC/POS para apertura del cajón de efectivo (0x1B 0x70 0x00 0x19 0xFA).
 /// </summary>
 public sealed class DrawerTrigger
 {
+    public const string DefaultPulseHex = "1B700019FA";
+
     public static readonly byte[] DefaultPulse = [0x1B, 0x70, 0x00, 0x19, 0xFA];
+
+    public byte[] ObtenerPulsoEstandar() => DefaultPulse;
 
     public byte[] ParsePulseCommand(string? hexCommand)
     {

@@ -3,6 +3,7 @@ using TakiOneWUI.Data.Generated.Context;
 using TakiOneWUI.Data.Generated.Entities;
 using TakiOneWUI.Modules.Auth.DTOs;
 using TakiOneWUI.Modules.Auth.Security;
+using TakiOneWUI.Modules.Inventory.Services;
 using TakiOneWUI.Shared.Constants;
 using TakiOneWUI.Shared.Context;
 using TakiOneWUI.Shared.Results;
@@ -246,6 +247,9 @@ public sealed class SetupInicialService
             // Categorías precargadas del flujo de efectivo (Naturaleza fija + Catálogo personalizable)
             AgregarCategoriasBaseFlujoEfectivo(db, negocio.NegocioId, ahora);
 
+            // Departamento 'General' y producto de sistema 'GENERAL' para cargos rápidos
+            await ProductoService.AsegurarProductoGeneralEnContextoAsync(db, negocio.NegocioId, cancellationToken).ConfigureAwait(false);
+
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
 
@@ -262,6 +266,8 @@ public sealed class SetupInicialService
                 caja.MostrarPadNumericoPos,
                 caja.MostrarCuadriculaRapidaPos,
                 caja.ColumnasCuadriculaPos);
+
+            _sessionContext.SetNegocioPoliticas(negocio.PermitirAperturaCajonSinVenta);
 
             _sessionContext.SetUsuario(
                 adminPrincipal.UsuarioId,

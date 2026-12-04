@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="TakiOneWUI.Presentation.Views.Reports.CashFlowHistoryPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="{StaticResource SurfaceCanvasBrush}"
+    mc:Ignorable="d">
+
+    <Grid Padding="16" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Encabezado -->
+        <Grid Grid.Row="0" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="2">
+                <TextBlock Text="Auditoría de Flujo de Efectivo" Style="{StaticResource PageTitleTextStyle}" />
+                <TextBlock x:Name="PeriodoResumenText" Style="{StaticResource BodySecondaryTextStyle}" />
+            </StackPanel>
+            <Button Grid.Column="1" Content="Exportar CSV" Style="{StaticResource TouchButtonStyle}" Click="OnExportCsvClick" />
+            <Button Grid.Column="2" Content="Imprimir (Sin Cajón)" Style="{StaticResource TouchPrimaryButtonStyle}" Click="OnImprimirClick" />
+        </Grid>
+
+        <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" />
+
+        <!-- Filtros rápidos de periodo -->
+        <StackPanel Grid.Row="2" Spacing="8">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button x:Name="PeriodHoyBtn" Content="Hoy" Style="{StaticResource TouchPrimaryButtonStyle}" MinWidth="92" Tag="HOY" Click="OnPeriodPresetClick" />
+                <Button x:Name="PeriodAyerBtn" Content="Ayer" Style="{StaticResource TouchPeriodButtonStyle}" Tag="AYER" Click="OnPeriodPresetClick" />
+                <Button x:Name="PeriodSemanaBtn" Content="Semana" Style="{StaticResource TouchPeriodButtonStyle}" Tag="SEMANA" Click="OnPeriodPresetClick" />
+                <Button x:Name="PeriodMesBtn" Content="Mes" Style="{StaticResource TouchPeriodButtonStyle}" Tag="MES" Click="OnPeriodPresetClick" />
+                <Button x:Name="Period3MesesBtn" Content="3 Meses" Style="{StaticResource TouchPeriodButtonStyle}" Tag="3MESES" Click="OnPeriodPresetClick" />
+                <Button x:Name="PeriodCustomBtn" Content="Personalizado" Style="{StaticResource TouchPeriodButtonStyle}" Tag="CUSTOM" Click="OnPeriodPresetClick" />
+            </StackPanel>
+
+            <StackPanel x:Name="CustomDatePanel" Orientation="Horizontal" Spacing="10" Visibility="Collapsed">
+                <DatePicker x:Name="DesdePicker" Header="Desde" />
+                <DatePicker x:Name="HastaPicker" Header="Hasta" />
+                <Button Content="Consultar Rango" Style="{StaticResource TouchPrimaryButtonStyle}" VerticalAlignment="Bottom" Click="OnConsultarCustomClick" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Filtros por Naturaleza y Estado de Corte -->
+        <Border Grid.Row="3" Style="{StaticResource TouchCardBorderStyle}" Padding="10">
+            <StackPanel Spacing="8">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button x:Name="NatTodosBtn" Content="Todos" Style="{StaticResource TouchPrimaryButtonStyle}" MinHeight="42" Tag="TODOS" Click="OnNaturalezaFilterClick" />
+                    <Button x:Name="NatGastoBtn" Content="Gasto Operativo" Style="{StaticResource TouchButtonStyle}" MinHeight="42" Tag="GASTO_OPERATIVO" Click="OnNaturalezaFilterClick" />
+                    <Button x:Name="NatRetiroBtn" Content="Retiro / Sangría" Style="{StaticResource TouchButtonStyle}" MinHeight="42" Tag="RETIRO_CAJA" Click="OnNaturalezaFilterClick" />
+                    <Button x:Name="NatIngresoBtn" Content="Ingreso Extra" Style="{StaticResource TouchButtonStyle}" MinHeight="42" Tag="INGRESO_EXTRA" Click="OnNaturalezaFilterClick" />
+                    <CheckBox
+                        x:Name="IncluirAutoCheck"
+                        Content="Incluir automáticos (ventas / compras / dev.)"
+                        VerticalAlignment="Center"
+                        Margin="12,0,0,0"
+                        Checked="OnIncluirAutoChanged"
+                        Unchecked="OnIncluirAutoChanged" />
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="Estado de corte:" Style="{StaticResource BodySecondaryTextStyle}" VerticalAlignment="Center" />
+                    <Button x:Name="CorteTodosBtn" Content="Todos" Style="{StaticResource TouchPrimaryButtonStyle}" MinHeight="40" Tag="TODOS" Click="OnCorteFilterClick" />
+                    <Button x:Name="CortePendBtn" Content="Pendientes de corte" Style="{StaticResource TouchButtonStyle}" MinHeight="40" Tag="PENDIENTES" Click="OnCorteFilterClick" />
+                    <Button x:Name="CorteCerrBtn" Content="Cerrados" Style="{StaticResource TouchButtonStyle}" MinHeight="40" Tag="CERRADOS" Click="OnCorteFilterClick" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Tarjetas KPI -->
+        <Grid Grid.Row="4" ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource TouchCardBorderStyle}">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="GASTOS OPERATIVOS (Afectan Utilidad)" Style="{StaticResource CaptionMutedTextStyle}" />
+                    <TextBlock x:Name="KpiGastosOp" Text="$0.00" Style="{StaticResource KpiValueTextStyle}" Foreground="{StaticResource DangerBrush}" />
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="RETIROS / SANGRÍAS (Solo Efectivo)" Style="{StaticResource CaptionMutedTextStyle}" />
+                    <TextBlock x:Name="KpiRetiros" Text="$0.00" Style="{StaticResource KpiValueTextStyle}" Foreground="{StaticResource WarningBrush}" />
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Style="{StaticResource TouchCardBorderStyle}">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="INGRESOS EXTRA" Style="{StaticResource CaptionMutedTextStyle}" />
+                    <TextBlock x:Name="KpiIngresosExtra" Text="$0.00" Style="{StaticResource KpiValueTextStyle}" Foreground="{StaticResource SuccessBrush}" />
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="3" Style="{StaticResource TouchCardBorderStyle}">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="TOTAL MOVIMIENTOS" Style="{StaticResource CaptionMutedTextStyle}" />
+                    <TextBlock x:Name="KpiConteo" Text="0" Style="{StaticResource KpiValueTextStyle}" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Listado detallado de auditoría -->
+        <Border Grid.Row="5" Style="{StaticResource TouchCardBorderStyle}">
+            <ListView x:Name="MovimientosList" SelectionMode="None">
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Padding" Value="0,3" />
+                    </Style>
+                </ListView.ItemContainerStyle>
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="12,10">
+                            <Grid ColumnSpacing="14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0" Width="130" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding FechaHoraLocalTexto}" FontWeight="SemiBold" FontSize="13" />
+                                    <TextBlock Text="{Binding NaturalezaNombre}" Style="{StaticResource CaptionMutedTextStyle}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="{Binding Concepto}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding CategoriaNombre}" Style="{StaticResource BodySecondaryTextStyle}" />
+                                    <TextBlock Text="{Binding AuditoriaTexto}" Style="{StaticResource CaptionMutedTextStyle}" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding MontoNetoTexto}" FontSize="18" FontWeight="Bold" HorizontalAlignment="Right" />
+                                    <TextBlock Text="{Binding SaldosTexto}" Style="{StaticResource CaptionMutedTextStyle}" HorizontalAlignment="Right" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </Border>
+    </Grid>
+</Page>

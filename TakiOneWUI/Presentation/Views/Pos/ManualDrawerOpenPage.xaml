@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="TakiOneWUI.Presentation.Views.Pos.ManualDrawerOpenPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="{StaticResource SurfaceCanvasBrush}"
+    mc:Ignorable="d">
+
+    <ScrollViewer Padding="20">
+        <Border
+            Style="{StaticResource TouchCardBorderStyle}"
+            MaxWidth="720"
+            HorizontalAlignment="Center"
+            Padding="24">
+            <StackPanel Spacing="16">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Apertura Manual de Cajón (Sin Venta)" Style="{StaticResource PageTitleTextStyle}" />
+                    <TextBlock
+                        x:Name="StationCaptionText"
+                        Style="{StaticResource BodySecondaryTextStyle}" />
+                </StackPanel>
+
+                <InfoBar
+                    x:Name="DisabledPolicyBar"
+                    IsOpen="False"
+                    IsClosable="False"
+                    Severity="Warning"
+                    Title="Apertura manual deshabilitada"
+                    Message="El Administrador Principal deshabilitó la apertura manual del cajón sin venta desde Configuraciones." />
+
+                <InfoBar x:Name="StatusBar" IsOpen="False" />
+
+                <StackPanel x:Name="ActionPanel" Spacing="14">
+                    <TextBlock
+                        Text="Toda apertura sin venta queda registrada en la bitácora de auditoría con usuario, motivo y hora exacta."
+                        Style="{StaticResource BodySecondaryTextStyle}"
+                        TextWrapping="Wrap" />
+
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Motivos rápidos" Style="{StaticResource CardTitleTextStyle}" />
+                        <Grid ColumnSpacing="8" RowSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <Button
+                                Grid.Row="0"
+                                Grid.Column="0"
+                                Content="Cambio de billetes"
+                                Style="{StaticResource TouchButtonStyle}"
+                                HorizontalAlignment="Stretch"
+                                Tag="Cambio de billetes"
+                                Click="OnQuickReasonClick" />
+                            <Button
+                                Grid.Row="0"
+                                Grid.Column="1"
+                                Content="Verificación de fondo"
+                                Style="{StaticResource TouchButtonStyle}"
+                                HorizontalAlignment="Stretch"
+                                Tag="Verificación de fondo"
+                                Click="OnQuickReasonClick" />
+                            <Button
+                                Grid.Row="1"
+                                Grid.Column="0"
+                                Content="Retiro de comprobantes"
+                                Style="{StaticResource TouchButtonStyle}"
+                                HorizontalAlignment="Stretch"
+                                Tag="Retiro de comprobantes"
+                                Click="OnQuickReasonClick" />
+                            <Button
+                                Grid.Row="1"
+                                Grid.Column="1"
+                                Content="Revisión administrativa"
+                                Style="{StaticResource TouchButtonStyle}"
+                                HorizontalAlignment="Stretch"
+                                Tag="Revisión administrativa"
+                                Click="OnQuickReasonClick" />
+                        </Grid>
+                    </StackPanel>
+
+                    <TextBox
+                        x:Name="ReasonBox"
+                        Header="Motivo obligatorio (mínimo 3 caracteres)"
+                        PlaceholderText="Ej. Cambio de billetes para cliente"
+                        MinHeight="52"
+                        MaxLength="200" />
+
+                    <Button
+                        x:Name="OpenDrawerBtn"
+                        Content="Abrir Cajón"
+                        Style="{StaticResource TouchWarningButtonStyle}"
+                        MinHeight="60"
+                        FontSize="18"
+                        FontWeight="Bold"
+                        HorizontalAlignment="Stretch"
+                        Click="OnOpenDrawerClick" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </ScrollViewer>
+</Page>

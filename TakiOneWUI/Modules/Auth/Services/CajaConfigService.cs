@@ -209,7 +209,8 @@ public sealed class CajaConfigService
         entity.ImpresoraModo = modo;
         entity.ImpresoraPuertoOIp = string.IsNullOrWhiteSpace(dto.ImpresoraPuertoOIp) ? null : dto.ImpresoraPuertoOIp.Trim();
         entity.AnchoPapelMm = dto.AnchoPapelMm;
-        entity.ComandoAbrirCajonHex = string.IsNullOrWhiteSpace(dto.ComandoAbrirCajonHex) ? "1B700019FA" : dto.ComandoAbrirCajonHex.Trim().ToUpperInvariant();
+        // Comando general estándar de apertura de cajón (no configurable manualmente por estación)
+        entity.ComandoAbrirCajonHex = "1B700019FA";
         entity.ImprimirTicketAutomatico = dto.ImprimirTicketAutomatico;
         entity.TecladoVirtualModo = tecladoModo.Value!;
         entity.MostrarPadNumericoPos = dto.MostrarPadNumericoPos;
@@ -270,14 +271,80 @@ public sealed class CajaConfigService
         if (negocio is null)
             return Result.Fail<NegocioConfigDto>(ErrorCodes.NotFound, "Negocio no encontrado.");
 
-        return Result.Ok(new NegocioConfigDto(
-            negocio.NegocioId,
-            negocio.NombreComercial,
-            negocio.Giro,
-            negocio.Rfc,
-            negocio.MargenGananciaDefault,
-            negocio.ConfiguracionInicialCompleta,
-            negocio.Activo));
+        return Result.Ok(MapNegocio(negocio));
+    }
+
+    public static Result ValidarPermisoAdministradorPrincipal(bool usuarioActivoEnNegocio, bool esAdministradorPrincipal)
+    {
+        if (!usuarioActivoEnNegocio || !esAdministradorPrincipal)
+        {
+            return Result.Fail(
+                ErrorCodes.Forbidden,
+                "Esta configuración está reservada exclusivamente para el Administrador Principal.");
+        }
+
+        return Result.Ok();
+    }
+
+    public async Task<Result<NegocioConfigDto>> ActualizarConfiguracionAdminPrincipalAsync(
+        int negocioId,
+        int usuarioSolicitanteId,
+        bool permitirAperturaCajonSinVenta,
+        string? ticketEncabezadoTexto,
+        string? ticketPieTexto,
+        string? logoImagenRuta,
+        bool incluirLogoEnTicket,
+        CancellationToken cancellationToken = default)
+    {
+        if (negocioId <= 0 || usuarioSolicitanteId <= 0)
+            return Result.Fail<NegocioConfigDto>(ErrorCodes.ValidationError, "Negocio y usuario solicitante son obligatorios.");
+
+        var encabezado = string.IsNullOrWhiteSpace(ticketEncabezadoTexto) ? null : ticketEncabezadoTexto.Trim();
+        var pie = string.IsNullOrWhiteSpace(ticketPieTexto) ? null : ticketPieTexto.Trim();
+        var logo = string.IsNullOrWhiteSpace(logoImagenRuta) ? null : logoImagenRuta.Trim();
+
+        if (encabezado is { Length: > 300 })
+            return Result.Fail<NegocioConfigDto>(ErrorCodes.ValidationError, "El texto al principio del ticket no puede exceder 300 caracteres.");
+
+        if (pie is { Length: > 300 })
+            return Result.Fail<NegocioConfigDto>(ErrorCodes.ValidationError, "El texto al final del ticket no puede exceder 300 caracteres.");
+
+        if (logo is { Length: > 300 })
+            return Result.Fail<NegocioConfigDto>(ErrorCodes.ValidationError, "La ruta del logo no puede exceder 300 caracteres.");
+
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+
+        var usuario = await db.Usuarios
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
+                u => u.UsuarioId == usuarioSolicitanteId && u.NegocioId == negocioId && u.Activo,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        var perm = ValidarPermisoAdministradorPrincipal(usuario is not null, usuario?.EsAdministradorPrincipal == true);
+        if (perm.IsFailure)
+            return Result.Fail<NegocioConfigDto>(perm.ErrorCode!, perm.ErrorMessage!);
+
+        var negocio = await db.Negocios
+            .FirstOrDefaultAsync(n => n.NegocioId == negocioId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (negocio is null)
+            return Result.Fail<NegocioConfigDto>(ErrorCodes.NotFound, "Negocio no encontrado.");
+
+        negocio.PermitirAperturaCajonSinVenta = permitirAperturaCajonSinVenta;
+        negocio.TicketEncabezadoTexto = encabezado;
+        negocio.TicketPieTexto = pie;
+        negocio.LogoImagenRuta = logo;
+        negocio.IncluirLogoEnTicket = incluirLogoEnTicket && !string.IsNullOrWhiteSpace(logo);
+        negocio.FechaActualizacionUtc = DateTime.UtcNow;
+
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        if (_sessionContext.NegocioId == negocio.NegocioId)
+            _sessionContext.SetNegocioPoliticas(negocio.PermitirAperturaCajonSinVenta);
+
+        return Result.Ok(MapNegocio(negocio));
     }
 
     public async Task<Result<NegocioConfigDto>> ActualizarNegocioAsync(
@@ -313,15 +380,22 @@ public sealed class CajaConfigService
 
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        return Result.Ok(new NegocioConfigDto(
-            negocio.NegocioId,
-            negocio.NombreComercial,
-            negocio.Giro,
-            negocio.Rfc,
-            negocio.MargenGananciaDefault,
-            negocio.ConfiguracionInicialCompleta,
-            negocio.Activo));
+        return Result.Ok(MapNegocio(negocio));
     }
+
+    private static NegocioConfigDto MapNegocio(Negocios n) => new(
+        n.NegocioId,
+        n.NombreComercial,
+        n.Giro,
+        n.Rfc,
+        n.MargenGananciaDefault,
+        n.ConfiguracionInicialCompleta,
+        n.Activo,
+        n.PermitirAperturaCajonSinVenta,
+        n.TicketEncabezadoTexto,
+        n.TicketPieTexto,
+        n.LogoImagenRuta,
+        n.IncluirLogoEnTicket);
 
     private static CajaConfigDto MapCaja(Cajas c) => new(
         c.CajaId,

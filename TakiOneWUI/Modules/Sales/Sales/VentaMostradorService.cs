@@ -90,6 +90,13 @@ public sealed class VentaMostradorService
             return Result.Fail<VentaMostradorDto>(ErrorCodes.NotFound, "Estación de caja no encontrada o inactiva.");
 
         var codigos = request.Items.Select(i => i.CodigoProducto.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+        // Garantizar bajo demanda el producto base de sistema 'GENERAL' cuando exista un cargo general en el ticket
+        if (codigos.Contains(ProductoSistemaConstants.CodigoGeneral, StringComparer.OrdinalIgnoreCase))
+        {
+            await ProductoService.AsegurarProductoGeneralEnContextoAsync(db, request.NegocioId, cancellationToken).ConfigureAwait(false);
+        }
+
         var productos = await db.Productos
             .AsNoTracking()
             .Where(p => p.NegocioId == request.NegocioId && p.Activo && codigos.Contains(p.CodigoProducto))
@@ -102,7 +109,7 @@ public sealed class VentaMostradorService
             .ToDictionaryAsync(i => i.CodigoProducto, i => i.PrecioVentaSucursal, StringComparer.OrdinalIgnoreCase, cancellationToken)
             .ConfigureAwait(false);
 
-        var detallePreparado = new List<(Productos Prod, decimal Cantidad, decimal PrecioUnit, decimal DescItem)>();
+        var detallePreparado = new List<(Productos Prod, decimal Cantidad, decimal PrecioUnit, decimal DescItem, string? DescripcionPersonalizada)>();
         var itemsEvaluacion = new List<ItemCarritoEvaluacionDto>();
         decimal subtotalBruto = 0m;
 
@@ -124,8 +131,12 @@ public sealed class VentaMostradorService
             if (importeLinea < 0m)
                 return Result.Fail<VentaMostradorDto>(ErrorCodes.ValidationError, $"El descuento del producto '{prod.Nombre}' excede su importe.");
 
+            var descPers = string.IsNullOrWhiteSpace(item.DescripcionPersonalizada)
+                ? null
+                : (item.DescripcionPersonalizada.Trim().Length > 150 ? item.DescripcionPersonalizada.Trim()[..150] : item.DescripcionPersonalizada.Trim());
+
             subtotalBruto += importeLinea;
-            detallePreparado.Add((prod, item.Cantidad, precioUnit, item.DescuentoRapidoItem));
+            detallePreparado.Add((prod, item.Cantidad, precioUnit, item.DescuentoRapidoItem, descPers));
             itemsEvaluacion.Add(new ItemCarritoEvaluacionDto(prod.CodigoProducto, item.Cantidad, precioUnit));
         }
 
@@ -231,6 +242,7 @@ public sealed class VentaMostradorService
                 {
                     VentaId = venta.VentaId,
                     CodigoProducto = det.Prod.CodigoProducto,
+                    DescripcionPersonalizada = det.DescripcionPersonalizada,
                     Cantidad = det.Cantidad,
                     CostoUnitarioHistorico = det.Prod.CostoCompra,
                     PrecioUnitarioCobrado = det.PrecioUnit,

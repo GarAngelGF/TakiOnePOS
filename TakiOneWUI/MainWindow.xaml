@@ -109,6 +109,17 @@
         <!-- Contenedor principal single-window (ocupa 100% cuando el teclado QWERTY está oculto) -->
         <Frame x:Name="RootFrame" Grid.Row="3" />
 
+        <!-- Modales globales unificados: Cobro POS/Pedidos y Confirmación Persistente de Cambio -->
+        <controls:PaymentCheckoutModal
+            x:Name="GlobalCheckoutModal"
+            Grid.Row="0"
+            Grid.RowSpan="4" />
+
+        <controls:CashChangeModal
+            x:Name="GlobalCashChangeModal"
+            Grid.Row="0"
+            Grid.RowSpan="5" />
+
         <!-- Fila colapsable del Teclado Virtual QWERTY integrado (altura 0 al estar Collapsed) -->
         <controls:TouchKeyboardControl
             x:Name="GlobalTouchKeyboard"

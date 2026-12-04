@@ -43,7 +43,6 @@ public partial class TakiOneDbContext : DbContext
     public virtual DbSet<MetodosPago> MetodosPago { get; set; } = null!;
     public virtual DbSet<NaturalezasMovimientoCaja> NaturalezasMovimientoCaja { get; set; } = null!;
     public virtual DbSet<CategoriasMovimientoCaja> CategoriasMovimientoCaja { get; set; } = null!;
-    public virtual DbSet<GastosRecurrentes> GastosRecurrentes { get; set; } = null!;
     public virtual DbSet<AccesosRapidosPos> AccesosRapidosPos { get; set; } = null!;
     public virtual DbSet<CortesCaja> CortesCaja { get; set; } = null!;
     public virtual DbSet<AperturasCajon> AperturasCajon { get; set; } = null!;
@@ -74,7 +73,6 @@ public partial class TakiOneDbContext : DbContext
     public virtual DbSet<VwCortesCajaResumen> VwCortesCajaResumen { get; set; } = null!;
     public virtual DbSet<VwPedidosClientesResumen> VwPedidosClientesResumen { get; set; } = null!;
     public virtual DbSet<VwReporteVentasSeparado> VwReporteVentasSeparado { get; set; } = null!;
-    public virtual DbSet<VwGastosRecurrentesPendientes> VwGastosRecurrentesPendientes { get; set; } = null!;
     public virtual DbSet<VwAlertasStockBajo> VwAlertasStockBajo { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -105,6 +103,11 @@ public partial class TakiOneDbContext : DbContext
             entity.Property(e => e.Giro).HasMaxLength(100);
             entity.Property(e => e.Rfc).HasMaxLength(13).IsUnicode(false);
             entity.Property(e => e.MargenGananciaDefault).HasColumnType("decimal(6, 2)").HasDefaultValue(30.00m, "DF_Negocios_Margen");
+            entity.Property(e => e.PermitirAperturaCajonSinVenta).HasDefaultValue(true, "DF_Negocios_PermitirApManual").ValueGeneratedNever();
+            entity.Property(e => e.TicketEncabezadoTexto).HasMaxLength(300);
+            entity.Property(e => e.TicketPieTexto).HasMaxLength(300);
+            entity.Property(e => e.LogoImagenRuta).HasMaxLength(300);
+            entity.Property(e => e.IncluirLogoEnTicket).HasDefaultValue(false, "DF_Negocios_IncluirLogo").ValueGeneratedNever();
             entity.Property(e => e.ConfiguracionInicialCompleta).HasDefaultValue(false, "DF_Negocios_Init");
             entity.Property(e => e.Activo).HasDefaultValue(true, "DF_Negocios_Activo");
             entity.Property(e => e.FechaCreacionUtc).HasPrecision(0).HasDefaultValueSql("(sysutcdatetime())", "DF_Negocios_Creado");
@@ -232,7 +235,8 @@ public partial class TakiOneDbContext : DbContext
             entity.ToTable("Departamentos", "inv");
 
             entity.HasIndex(e => e.SyncId, "UQ_Departamentos_SyncId").IsUnique();
-            entity.HasIndex(e => new { e.NegocioId, e.Nombre }, "UQ_Departamentos_NegocioNombre").IsUnique();
+            entity.HasIndex(e => new { e.NegocioId, e.DepartamentoPadreId, e.Nombre }, "UQ_Departamentos_NegocioNombre").IsUnique();
+            entity.HasIndex(e => new { e.NegocioId, e.DepartamentoPadreId, e.OrdenVisual }, "IX_Departamentos_Padre");
 
             entity.Property(e => e.SyncId).HasDefaultValueSql("(newsequentialid())", "DF_Departamentos_SyncId");
             entity.Property(e => e.Nombre).HasMaxLength(80);
@@ -246,6 +250,10 @@ public partial class TakiOneDbContext : DbContext
                 .HasForeignKey(d => d.NegocioId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Departamentos_Negocios");
+
+            entity.HasOne(d => d.DepartamentoPadre).WithMany(p => p.InverseDepartamentoPadre)
+                .HasForeignKey(d => d.DepartamentoPadreId)
+                .HasConstraintName("FK_Departamentos_Padre");
         });
 
         modelBuilder.Entity<Productos>(entity =>
@@ -602,42 +610,6 @@ public partial class TakiOneDbContext : DbContext
                 .HasConstraintName("FK_CatMovCaja_Naturaleza");
         });
 
-        modelBuilder.Entity<GastosRecurrentes>(entity =>
-        {
-            entity.HasKey(e => e.GastoRecurrenteId).HasName("PK_GastosRecurrentes");
-            entity.ToTable("GastosRecurrentes", "pos");
-
-            entity.HasIndex(e => e.SyncId, "UQ_GasRec_SyncId").IsUnique();
-            entity.HasIndex(e => new { e.SucursalId, e.ProximaFechaPago }, "IX_GastosRecurrentes_SucursalProximo")
-                .HasFilter("([Activo]=(1))");
-
-            entity.Property(e => e.SyncId).HasDefaultValueSql("(newsequentialid())", "DF_GasRec_SyncId");
-            entity.Property(e => e.NaturalezaCodigo).HasMaxLength(30).IsUnicode(false).HasDefaultValue("GASTO_OPERATIVO", "DF_GasRec_Nat");
-            entity.Property(e => e.ConceptoBase).HasMaxLength(200);
-            entity.Property(e => e.MontoEstimado).HasColumnType("decimal(12, 2)");
-            entity.Property(e => e.EsMontoVariable).HasDefaultValue(false, "DF_GasRec_Var");
-            entity.Property(e => e.Frecuencia).HasMaxLength(15).IsUnicode(false);
-            entity.Property(e => e.DiasAnticipacionAlerta).HasDefaultValue((byte)3, "DF_GasRec_Alerta");
-            entity.Property(e => e.Activo).HasDefaultValue(true, "DF_GasRec_Activo");
-            entity.Property(e => e.FechaCreacionUtc).HasPrecision(0).HasDefaultValueSql("(sysutcdatetime())", "DF_GasRec_Creado");
-
-            entity.HasOne(d => d.Sucursal).WithMany(p => p.GastosRecurrentes)
-                .HasForeignKey(d => d.SucursalId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_GasRec_Sucursales");
-
-            entity.HasOne(d => d.CreadoPorUsuario).WithMany(p => p.GastosRecurrentes)
-                .HasForeignKey(d => d.CreadoPorUsuarioId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_GasRec_Usuario");
-
-            entity.HasOne(d => d.CategoriaMovimiento).WithMany(p => p.GastosRecurrentes)
-                .HasPrincipalKey(p => new { p.CategoriaMovimientoId, p.NaturalezaCodigo })
-                .HasForeignKey(d => new { d.CategoriaMovimientoId, d.NaturalezaCodigo })
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_GasRec_Categoria");
-        });
-
         modelBuilder.Entity<AccesosRapidosPos>(entity =>
         {
             entity.HasKey(e => e.AccesoRapidoId).HasName("PK_AccesosRapidosPos");
@@ -691,6 +663,9 @@ public partial class TakiOneDbContext : DbContext
             entity.Property(e => e.DiferenciaCierre).HasColumnType("decimal(13, 2)")
                 .HasComputedColumnSql("([EfectivoContado]-[EfectivoEsperado])", stored: true);
             entity.Property(e => e.ObservacionesCierre).HasMaxLength(300);
+            entity.Property(e => e.EsCorteAutomatico).HasDefaultValue(false, "DF_CortesCaja_EsAuto").ValueGeneratedNever();
+            entity.Property(e => e.ConteoPendiente).HasDefaultValue(false, "DF_CortesCaja_ConteoPend").ValueGeneratedNever();
+            entity.Property(e => e.FechaConteoRealUtc).HasPrecision(0);
 
             entity.HasOne(d => d.Caja).WithMany(p => p.CortesCaja)
                 .HasForeignKey(d => d.CajaId)
@@ -701,6 +676,11 @@ public partial class TakiOneDbContext : DbContext
                 .HasForeignKey(d => d.UsuarioCierreId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_CorteCaja_Usuario");
+
+            entity.HasOne(d => d.UsuarioConteo).WithMany(p => p.CortesCajaUsuarioConteo)
+                .HasForeignKey(d => d.UsuarioConteoId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_CorteCaja_UsuarioConteo");
         });
 
         modelBuilder.Entity<AperturasCajon>(entity =>
@@ -738,9 +718,6 @@ public partial class TakiOneDbContext : DbContext
             entity.HasIndex(e => e.SyncId, "UQ_MovCaja_SyncId").IsUnique();
             entity.HasIndex(e => new { e.CajaId, e.CorteCajaId, e.FechaHoraUtc }, "IX_MovimientosCaja_CajaCorteFecha");
             entity.HasIndex(e => e.CategoriaMovimientoId, "IX_MovimientosCaja_Categoria").HasFilter("([CategoriaMovimientoId] IS NOT NULL)");
-            entity.HasIndex(e => new { e.GastoRecurrenteId, e.FechaHoraUtc }, "IX_MovimientosCaja_GastoRecurrente")
-                .IsDescending(false, true)
-                .HasFilter("([GastoRecurrenteId] IS NOT NULL)");
 
             entity.Property(e => e.SyncId).HasDefaultValueSql("(newsequentialid())", "DF_MovCaja_SyncId");
             entity.Property(e => e.NaturalezaCodigo).HasMaxLength(30).IsUnicode(false);
@@ -779,10 +756,6 @@ public partial class TakiOneDbContext : DbContext
                 .HasForeignKey(d => new { d.CategoriaMovimientoId, d.NaturalezaCodigo })
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_MovCaja_CategoriaNaturaleza");
-
-            entity.HasOne(d => d.GastoRecurrente).WithMany(p => p.MovimientosCaja)
-                .HasForeignKey(d => d.GastoRecurrenteId)
-                .HasConstraintName("FK_MovCaja_GastoRecurrente");
         });
 
         modelBuilder.Entity<Compras>(entity =>
@@ -898,6 +871,7 @@ public partial class TakiOneDbContext : DbContext
             entity.ToTable("DetalleVentas", "pos");
 
             entity.Property(e => e.CodigoProducto).HasMaxLength(50).IsUnicode(false);
+            entity.Property(e => e.DescripcionPersonalizada).HasMaxLength(150);
             entity.Property(e => e.Cantidad).HasColumnType("decimal(12, 3)");
             entity.Property(e => e.CostoUnitarioHistorico).HasColumnType("decimal(12, 2)");
             entity.Property(e => e.PrecioUnitarioCobrado).HasColumnType("decimal(12, 2)");
@@ -967,7 +941,8 @@ public partial class TakiOneDbContext : DbContext
 
             entity.HasIndex(e => e.SyncId, "UQ_PedCli_SyncId").IsUnique();
             entity.HasIndex(e => new { e.SucursalId, e.FolioPedido }, "UQ_PedCli_SucursalFolio").IsUnique();
-            entity.HasIndex(e => new { e.SucursalId, e.Estado, e.FechaEstimadaEntrega }, "IX_PedidosClientes_SucursalEstadoFecha");
+            entity.HasIndex(e => new { e.SucursalId, e.Estado, e.FechaCreacionUtc }, "IX_PedidosClientes_SucursalEstadoFecha")
+                .IsDescending(false, false, true);
 
             entity.Property(e => e.SyncId).HasDefaultValueSql("(newsequentialid())", "DF_PedCli_SyncId");
             entity.Property(e => e.FolioPedido).HasMaxLength(30).IsUnicode(false);
@@ -978,6 +953,7 @@ public partial class TakiOneDbContext : DbContext
                 .HasComputedColumnSql("(([SubtotalBruto]-[DescuentoRapidoGlobal])-[DescuentoPromociones])", stored: true);
             entity.Property(e => e.FechaCreacionUtc).HasPrecision(0).HasDefaultValueSql("(sysutcdatetime())", "DF_PedCli_FecCre");
             entity.Property(e => e.FechaEntregaRealUtc).HasPrecision(0);
+            entity.Property(e => e.DescontarInventario).HasDefaultValue(true, "DF_PedCli_DescInv").ValueGeneratedNever();
             entity.Property(e => e.Estado).HasMaxLength(25).IsUnicode(false).HasDefaultValue("PENDIENTE", "DF_PedCli_Estado");
             entity.Property(e => e.Observaciones).HasMaxLength(300);
 
@@ -1429,6 +1405,8 @@ public partial class TakiOneDbContext : DbContext
             entity.Property(e => e.EfectivoContado).HasColumnType("decimal(12, 2)");
             entity.Property(e => e.DiferenciaCierre).HasColumnType("decimal(13, 2)");
             entity.Property(e => e.ObservacionesCierre).HasMaxLength(300);
+            entity.Property(e => e.UsuarioConteoNombre).HasMaxLength(80);
+            entity.Property(e => e.FechaConteoRealUtc).HasPrecision(0);
         });
 
         modelBuilder.Entity<VwPedidosClientesResumen>(entity =>
@@ -1458,19 +1436,6 @@ public partial class TakiOneDbContext : DbContext
             entity.Property(e => e.IngresoVenta).HasColumnType("decimal(38, 2)");
             entity.Property(e => e.CostoTotal).HasColumnType("decimal(38, 5)");
             entity.Property(e => e.GananciaBruta).HasColumnType("decimal(38, 5)");
-        });
-
-        modelBuilder.Entity<VwGastosRecurrentesPendientes>(entity =>
-        {
-            entity.HasNoKey();
-            entity.ToView("vw_GastosRecurrentesPendientes", "pos");
-
-            entity.Property(e => e.CategoriaNombre).HasMaxLength(80);
-            entity.Property(e => e.ConceptoBase).HasMaxLength(200);
-            entity.Property(e => e.MontoEstimado).HasColumnType("decimal(12, 2)");
-            entity.Property(e => e.Frecuencia).HasMaxLength(15).IsUnicode(false);
-            entity.Property(e => e.UltimaFechaPagoUtc).HasPrecision(3);
-            entity.Property(e => e.EstadoAlerta).HasMaxLength(7).IsUnicode(false);
         });
 
         modelBuilder.Entity<VwAlertasStockBajo>(entity =>

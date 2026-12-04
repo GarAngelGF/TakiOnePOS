@@ -3,6 +3,7 @@ using TakiOneWUI.Data.Generated.Context;
 using TakiOneWUI.Data.Generated.Entities;
 using TakiOneWUI.Modules.Auth.DTOs;
 using TakiOneWUI.Modules.Auth.Security;
+using TakiOneWUI.Modules.Sales.CashClosings;
 using TakiOneWUI.Shared.Constants;
 using TakiOneWUI.Shared.Context;
 using TakiOneWUI.Shared.Results;
@@ -19,15 +20,18 @@ public sealed class AuthService
     private readonly IDbContextFactory<TakiOneDbContext> _dbFactory;
     private readonly IPasswordHasher _passwordHasher;
     private readonly ISessionContext _sessionContext;
+    private readonly CorteCajaService? _corteCajaService;
 
     public AuthService(
         IDbContextFactory<TakiOneDbContext> dbFactory,
         IPasswordHasher passwordHasher,
-        ISessionContext sessionContext)
+        ISessionContext sessionContext,
+        CorteCajaService? corteCajaService = null)
     {
         _dbFactory = dbFactory;
         _passwordHasher = passwordHasher;
         _sessionContext = sessionContext;
+        _corteCajaService = corteCajaService;
     }
 
     /// <summary>
@@ -287,11 +291,22 @@ public sealed class AuthService
             caja.MostrarCuadriculaRapidaPos,
             caja.ColumnasCuadriculaPos);
 
+        _sessionContext.SetNegocioPoliticas(usuario.Negocio.PermitirAperturaCajonSinVenta);
+
         _sessionContext.SetUsuario(
             usuario.UsuarioId,
             usuario.NombreMostrar,
             usuario.RolCodigo,
             usuario.EsAdministradorPrincipal);
+
+        // Corte automático por cambio de día: cierra días calendario locales anteriores sin corte
+        // y deja el día actual limpio en $0.00 sin abrir físicamente el cajón.
+        if (_corteCajaService is not null)
+        {
+            _ = await _corteCajaService
+                .EjecutarCorteAutomaticoPorCambioDiaAsync(caja.CajaId, usuario.UsuarioId, cancellationToken: cancellationToken)
+                .ConfigureAwait(false);
+        }
 
         var usuarioDto = new UsuarioDto(
             usuario.UsuarioId,

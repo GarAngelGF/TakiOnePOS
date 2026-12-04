@@ -9,11 +9,52 @@
     mc:Ignorable="d">
 
     <ScrollViewer Padding="16">
-        <StackPanel Spacing="14" MaxWidth="760" HorizontalAlignment="Left">
+        <StackPanel Spacing="14" MaxWidth="780" HorizontalAlignment="Left">
             <TextBlock Text="Configuración de Caja, Teclado Virtual y Hardware" Style="{StaticResource PageTitleTextStyle}" TextWrapping="Wrap" />
             <InfoBar x:Name="StatusBar" IsOpen="False" />
 
-            <!-- Sección 1: Teclado Virtual Integrado y Cuadrícula Táctil POS -->
+            <!-- Sección 1: Impresora Térmica y Cajón (Simplificada: solo impresora detectada, papel y auto-impresión) -->
+            <Border Style="{StaticResource TouchCardBorderStyle}">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Impresora Térmica y Cajón de Efectivo" Style="{StaticResource SectionTitleTextStyle}" />
+
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox
+                            x:Name="ImpresoraComboBox"
+                            Grid.Column="0"
+                            Header="Impresora detectada por Windows"
+                            PlaceholderText="Selecciona una impresora instalada..."
+                            HorizontalAlignment="Stretch"
+                            MinHeight="48" />
+                        <Button
+                            Grid.Column="1"
+                            Content="↻ Actualizar"
+                            Style="{StaticResource TouchButtonStyle}"
+                            VerticalAlignment="Bottom"
+                            Click="OnRefreshPrintersClick" />
+                    </Grid>
+
+                    <ComboBox x:Name="AnchoPapelBox" Header="Tamaño de papel térmico" SelectedIndex="1" Width="220" MinHeight="48">
+                        <ComboBoxItem Content="58 mm" Tag="58" />
+                        <ComboBoxItem Content="80 mm" Tag="80" />
+                    </ComboBox>
+
+                    <CheckBox
+                        x:Name="AutoPrintCheck"
+                        Content="Imprimir ticket automáticamente al cobrar" />
+
+                    <TextBlock
+                        Text="El comando de apertura del cajón de efectivo es estándar ESC/POS en todo el sistema (se dispara automáticamente solo al cobrar en efectivo)."
+                        Style="{StaticResource CaptionMutedTextStyle}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <!-- Sección 2: Teclado Virtual Integrado y Cuadrícula Táctil POS -->
             <Border Style="{StaticResource TouchCardBorderStyle}">
                 <StackPanel Spacing="12">
                     <TextBlock Text="Teclado Virtual Integrado y Pantalla POS (Reflow Automático)" Style="{StaticResource SectionTitleTextStyle}" />
@@ -38,35 +79,103 @@
                         <ComboBoxItem Content="9" />
                         <ComboBoxItem Content="10" />
                     </ComboBox>
+
+                    <Button
+                        Content="Guardar Configuración de Impresora y POS"
+                        Style="{StaticResource TouchPrimaryButtonStyle}"
+                        Click="OnGuardarCajaClick" />
                 </StackPanel>
             </Border>
 
-            <!-- Sección 2: Caja, Impresora Térmica y Cajón -->
-            <Border Style="{StaticResource TouchCardBorderStyle}">
-                <StackPanel Spacing="10">
-                    <TextBlock Text="Estación de Caja, Impresora Térmica y Cajón" Style="{StaticResource SectionTitleTextStyle}" />
-                    <TextBox x:Name="NombreCajaBox" Header="Nombre Caja" MinHeight="48" />
-                    <ComboBox x:Name="ModoBox" Header="Modo de Impresora" SelectedIndex="0" HorizontalAlignment="Stretch" MinHeight="48">
-                        <ComboBoxItem Content="SPOOLER" />
-                        <ComboBoxItem Content="ESCPOS_TCP" />
-                        <ComboBoxItem Content="ESCPOS_SERIAL" />
-                        <ComboBoxItem Content="ESCPOS_USB" />
-                    </ComboBox>
-                    <TextBox x:Name="ImpresoraNombreBox" Header="Nombre Impresora Windows (Spooler)" MinHeight="48" />
-                    <TextBox x:Name="PuertoOIpBox" Header="IP:Puerto o Puerto Serial/USB (ESC/POS)" MinHeight="48" />
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <ComboBox x:Name="AnchoPapelBox" Header="Ancho Papel (mm)" SelectedIndex="1" Width="160" MinHeight="48">
-                            <ComboBoxItem Content="58" />
-                            <ComboBoxItem Content="80" />
-                        </ComboBox>
-                        <TextBox x:Name="CajonHexBox" Header="Comando Cajón HEX" Text="1B700019FA" Width="220" MinHeight="48" />
+            <!-- Sección 3 (Exclusiva del Administrador Principal): Política de Cajón, Ticket y Logo del Negocio -->
+            <StackPanel x:Name="PrincipalAdminSection" Visibility="Collapsed" Spacing="14">
+                <Border Style="{StaticResource TouchCardBorderStyle}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Seguridad del Cajón de Efectivo (Solo Administrador Principal)" Style="{StaticResource SectionTitleTextStyle}" />
+                        <CheckBox
+                            x:Name="PermitirAperturaManualCheck"
+                            Content="Permitir abrir el cajón manualmente sin venta"
+                            IsChecked="True" />
+                        <TextBlock
+                            Text="Si desmarcas esta opción, ningún usuario podrá abrir el cajón manualmente sin venta desde el menú ni desde las estaciones de caja."
+                            Style="{StaticResource CaptionMutedTextStyle}"
+                            TextWrapping="Wrap" />
                     </StackPanel>
-                    <CheckBox x:Name="AutoPrintCheck" Content="Imprimir ticket automáticamente al cobrar" />
-                    <Button Content="Guardar Configuración de Caja y Teclado" Style="{StaticResource TouchPrimaryButtonStyle}" Click="OnGuardarCajaClick" />
-                </StackPanel>
-            </Border>
+                </Border>
 
-            <!-- Sección 3: Sistema Operativo y Licencia -->
+                <Border Style="{StaticResource TouchCardBorderStyle}">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="Personalización del Ticket y Logo del Negocio (Solo Administrador Principal)" Style="{StaticResource SectionTitleTextStyle}" />
+
+                        <!-- Logo local del negocio -->
+                        <Grid ColumnSpacing="14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Border
+                                Grid.Column="0"
+                                Width="120"
+                                Height="120"
+                                CornerRadius="10"
+                                Background="{StaticResource SurfaceSubtleBrush}"
+                                BorderBrush="{StaticResource BorderStrongBrush}"
+                                BorderThickness="1">
+                                <Grid>
+                                    <TextBlock
+                                        x:Name="LogoPlaceholderText"
+                                        Text="Sin logo"
+                                        Style="{StaticResource CaptionMutedTextStyle}"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center" />
+                                    <Image
+                                        x:Name="LogoPreviewImage"
+                                        Stretch="Uniform"
+                                        Margin="6" />
+                                </Grid>
+                            </Border>
+
+                            <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
+                                <TextBlock Text="Logo del negocio (almacenado en disco local, fuera de la BD)" Style="{StaticResource CardTitleTextStyle}" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button Content="Seleccionar Logo" Style="{StaticResource TouchButtonStyle}" Click="OnSelectLogoClick" />
+                                    <Button x:Name="RemoveLogoBtn" Content="Quitar Logo" Style="{StaticResource TouchDangerButtonStyle}" Click="OnRemoveLogoClick" />
+                                </StackPanel>
+                                <CheckBox
+                                    x:Name="IncluirLogoEnTicketCheck"
+                                    Content="Incluir logo del negocio al inicio del ticket" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBox
+                            x:Name="TicketEncabezadoBox"
+                            Header="Texto predeterminado al principio del ticket (opcional, máx. 300 caracteres)"
+                            PlaceholderText="Ej. RFC, dirección, teléfono o eslogan del negocio"
+                            MaxLength="300"
+                            AcceptsReturn="True"
+                            TextWrapping="Wrap"
+                            MinHeight="72" />
+
+                        <TextBox
+                            x:Name="TicketPieBox"
+                            Header="Texto predeterminado al final del ticket (opcional, máx. 300 caracteres)"
+                            PlaceholderText="Ej. ¡Gracias por su compra! Cambios únicamente con ticket."
+                            MaxLength="300"
+                            AcceptsReturn="True"
+                            TextWrapping="Wrap"
+                            MinHeight="72" />
+
+                        <Button
+                            x:Name="GuardarAdminPrincipalBtn"
+                            Content="Guardar Políticas, Logo y Textos de Ticket"
+                            Style="{StaticResource TouchPrimaryButtonStyle}"
+                            Click="OnGuardarAdminPrincipalClick" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Sección 4: Sistema Operativo y Licencia -->
             <Border Style="{StaticResource TouchCardBorderStyle}">
                 <StackPanel Spacing="10">
                     <TextBlock Text="Sistema Operativo y Plataforma" Style="{StaticResource SectionTitleTextStyle}" />

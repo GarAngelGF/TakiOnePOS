@@ -24,6 +24,9 @@ public sealed class EscPosPrinter : IPrinterService
         _drawerTrigger = drawerTrigger;
     }
 
+    public IReadOnlyList<string> ListarImpresorasInstaladas() =>
+        _spoolerPrinter.ListarImpresorasInstaladas();
+
     public Task<Result> ImprimirTextoAsync(
         string contenido,
         PrinterSettings settings,
@@ -33,8 +36,8 @@ public sealed class EscPosPrinter : IPrinterService
         if (string.Equals(settings.ImpresoraModo, "SPOOLER", StringComparison.OrdinalIgnoreCase))
             return _spoolerPrinter.ImprimirTextoAsync(contenido, settings, abrirCajon, cancellationToken);
 
-        var pulse = abrirCajon ? _drawerTrigger.ParsePulseCommand(settings.ComandoAbrirCajonHex) : null;
-        var payload = _ticketBuilder.ConstruirPayloadEscPos(contenido, pulse);
+        var pulse = abrirCajon ? _drawerTrigger.ObtenerPulsoEstandar() : null;
+        var payload = _ticketBuilder.ConstruirPayloadEscPos(contenido, pulse, settings.LogoRaster);
         return ImprimirRawAsync(payload, settings, cancellationToken);
     }
 
@@ -60,7 +63,7 @@ public sealed class EscPosPrinter : IPrinterService
         PrinterSettings settings,
         CancellationToken cancellationToken = default)
     {
-        var pulse = _drawerTrigger.ParsePulseCommand(settings.ComandoAbrirCajonHex);
+        var pulse = _drawerTrigger.ObtenerPulsoEstandar();
         return ImprimirRawAsync(pulse, settings, cancellationToken);
     }
 

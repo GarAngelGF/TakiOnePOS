@@ -1,5 +1,4 @@
 using System.Globalization;
-using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -7,6 +6,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
 using TakiOneWUI.Modules.Inventory.DTOs;
 using TakiOneWUI.Modules.Sales.DTOs;
+using TakiOneWUI.Presentation.Controls;
 using TakiOneWUI.Presentation.Services;
 using TakiOneWUI.Presentation.ViewModels.Pos;
 using TakiOneWUI.Presentation.Views.Navigation;
@@ -21,6 +21,7 @@ public sealed partial class PosMainPage : Page
     private readonly PosMainViewModel _vm;
     private readonly INavigationService _navigation;
     private readonly IDialogService _dialogService;
+    private readonly IPosCheckoutModalService _checkoutModal;
 
     private IReadOnlyList<ProductoDto> _catalogoActual = Array.Empty<ProductoDto>();
     private IReadOnlyList<DepartamentoDto> _departamentos = Array.Empty<DepartamentoDto>();
@@ -30,8 +31,8 @@ public sealed partial class PosMainPage : Page
     private decimal _totalActual;
     private decimal _multiplicadorPendiente = 1m;
     private string _letraFiltro = "TODOS";
-    private int? _deptoActivoId;
-    private string _metodoPagoSeleccionado = "EFECTIVO";
+    private DepartamentoDto? _deptoActivo;
+    private DepartamentoDto? _deptoPadreActual;
 
     private ProductoDto? _productoMontoLibre;
     private bool _modoVentaPorMonto = true;
@@ -42,6 +43,7 @@ public sealed partial class PosMainPage : Page
         _vm = App.GetRequiredService<PosMainViewModel>();
         _navigation = App.GetRequiredService<INavigationService>();
         _dialogService = App.GetRequiredService<IDialogService>();
+        _checkoutModal = App.GetRequiredService<IPosCheckoutModalService>();
 
         ConstruirBarraAlfabetica();
         _vm.Session.SessionChanged += OnSessionChanged;
@@ -65,19 +67,13 @@ public sealed partial class PosMainPage : Page
         });
     }
 
-    /// <summary>
-    /// Reflow dinámico automático: cuando el teclado numérico o la cuadrícula rápida están ocultos,
-    /// sus contenedores se colapsan a 0 px y los demás paneles ocupan el 100% sin espacios muertos.
-    /// </summary>
     private void AplicarReflowTactil()
     {
         var mostrarNumPad = _vm.Session.DebeMostrarNumPadPos;
         RightPanelBorder.Visibility = mostrarNumPad ? Visibility.Visible : Visibility.Collapsed;
-        RightPanelColumn.Width = mostrarNumPad ? new GridLength(340) : new GridLength(0);
+        RightPanelColumn.Width = mostrarNumPad ? new GridLength(350) : new GridLength(0);
         CompactActionBar.Visibility = mostrarNumPad ? Visibility.Collapsed : Visibility.Visible;
 
-        CheckoutNumPad.Visibility = mostrarNumPad ? Visibility.Visible : Visibility.Collapsed;
-        CheckoutNumPadCol.Width = mostrarNumPad ? new GridLength(320) : new GridLength(0);
         AmountSaleNumPad.Visibility = mostrarNumPad ? Visibility.Visible : Visibility.Collapsed;
 
         var mostrarCuadricula = _vm.Session.MostrarCuadriculaRapidaPos;
@@ -114,7 +110,7 @@ public sealed partial class PosMainPage : Page
         for (var c = 0; c < cols; c++)
             QuickAccessGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var tiles = new List<(string Titulo, string Subtitulo, string ColorHex, Action OnClick)>();
+        var tiles = new List<(string Titulo, string Subtitulo, string ColorHex, string? ImagenRuta, Action OnClick)>();
 
         if (_accesosRapidos.Count > 0)
         {
@@ -127,24 +123,37 @@ public sealed partial class PosMainPage : Page
                     EstadosConstants.TipoAccesoRapido.Departamento => "Departamento",
                     _ => "Monto libre"
                 };
-                tiles.Add((acc.EtiquetaCorta, sub, acc.ColorTarjetaHex, () => _ = EjecutarAccesoRapidoAsync(acc)));
+                tiles.Add((acc.EtiquetaCorta, sub, acc.ColorTarjetaHex, acc.ImagenRuta, () => _ = EjecutarAccesoRapidoAsync(acc)));
             }
         }
         else
         {
-            // Si aún no hay accesos rápidos personalizados, mostrar departamentos y primeros productos frecuentes
-            foreach (var depto in _departamentos.Take(cols))
+            // Mostrar departamentos raíz primero (excluyendo el de sistema "General" si hay otros), luego productos frecuentes
+            var raices = _departamentos
+                .Where(d => !d.EsSubdepartamento)
+                .OrderBy(d => d.OrdenVisual)
+                .ThenBy(d => d.Nombre)
+                .ToList();
+
+            foreach (var depto in raices.Take(cols))
             {
                 var d = depto;
-                tiles.Add((d.Nombre, "Departamento", d.ColorTarjetaHex, () => _ = AbrirCatalogoDepartamentoAsync(d)));
+                var sub = d.TotalSubdepartamentos > 0
+                    ? $"{d.TotalSubdepartamentos} subdepto(s)"
+                    : "Departamento";
+                tiles.Add((d.Nombre, sub, d.ColorTarjetaHex, d.ImagenRuta, () => _ = AbrirCatalogoDepartamentoAsync(d)));
             }
 
-            foreach (var prod in _catalogoActual.Take(Math.Max(cols, 12)))
+            var productosVisibles = _catalogoActual
+                .Where(p => !string.Equals(p.CodigoProducto, ProductoSistemaConstants.CodigoGeneral, StringComparison.OrdinalIgnoreCase))
+                .Take(Math.Max(cols, 12));
+
+            foreach (var prod in productosVisibles)
             {
                 var p = prod;
                 var precio = p.PrecioVentaSucursal ?? p.PrecioVenta;
                 var badge = p.PermiteVentaPorMonto ? $"{precio:C2}/{p.UnidadMedida} · $" : $"{precio:C2}";
-                tiles.Add((p.Nombre, badge, p.ColorTarjetaHex, () => _ = SeleccionarProductoParaTicketAsync(p)));
+                tiles.Add((p.Nombre, badge, p.ColorTarjetaHex, p.ImagenRuta, () => _ = SeleccionarProductoParaTicketAsync(p)));
             }
         }
 
@@ -169,7 +178,7 @@ public sealed partial class PosMainPage : Page
         for (var i = 0; i < tiles.Count; i++)
         {
             var t = tiles[i];
-            var btn = CrearTarjetaTactil(t.Titulo, t.Subtitulo, t.ColorHex, t.OnClick);
+            var btn = CrearTarjetaTactil(t.Titulo, t.Subtitulo, t.ColorHex, t.ImagenRuta, t.OnClick);
             Grid.SetRow(btn, i / cols);
             Grid.SetColumn(btn, i % cols);
             QuickAccessGrid.Children.Add(btn);
@@ -196,20 +205,48 @@ public sealed partial class PosMainPage : Page
             return;
         }
 
-        // VENTA_RAPIDA: abrir catálogo completo
         await AbrirCatalogoCompletoAsync(null);
     }
 
     private async Task AbrirCatalogoDepartamentoAsync(DepartamentoDto depto)
     {
-        _deptoActivoId = depto.DepartamentoId;
+        _deptoActivo = depto;
+        _deptoPadreActual = depto.DepartamentoPadreId.HasValue
+            ? _departamentos.FirstOrDefault(d => d.DepartamentoId == depto.DepartamentoPadreId.Value)
+            : null;
         _letraFiltro = "TODOS";
-        CatalogHeaderText.Text = $"Departamento: {depto.Nombre}";
+
+        CatalogHeaderText.Text = depto.EsSubdepartamento
+            ? $"{depto.NombreJerarquico}"
+            : $"Departamento: {depto.Nombre}";
+
         BackToQuickGridBtn.Visibility = Visibility.Visible;
+        if (_deptoPadreActual is not null)
+        {
+            BackToParentDeptBtn.Content = $"← {_deptoPadreActual.Nombre}";
+            BackToParentDeptBtn.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            BackToParentDeptBtn.Visibility = Visibility.Collapsed;
+        }
+
         QuickAccessScroll.Visibility = Visibility.Collapsed;
         VisualCatalogPanel.Visibility = Visibility.Visible;
 
-        var res = await _vm.BuscarProductosAsync(null, depto.DepartamentoId);
+        // Mostrar tarjetas de subdepartamentos si es un departamento raíz con hijos
+        var subdeptos = !depto.EsSubdepartamento
+            ? _departamentos
+                .Where(d => d.DepartamentoPadreId == depto.DepartamentoId)
+                .OrderBy(d => d.OrdenVisual)
+                .ThenBy(d => d.Nombre)
+                .ToList()
+            : new List<DepartamentoDto>();
+
+        RenderizarSubdepartamentos(subdeptos);
+
+        // Si tiene subdepartamentos, incluimos productos del padre y sus hijos o los directos del nivel actual
+        var res = await _vm.BuscarProductosAsync(null, depto.DepartamentoId, incluirSubdepartamentos: !depto.EsSubdepartamento);
         if (res.IsSuccess)
         {
             _catalogoActual = res.Value!;
@@ -217,12 +254,50 @@ public sealed partial class PosMainPage : Page
         }
     }
 
+    private void RenderizarSubdepartamentos(IReadOnlyList<DepartamentoDto> subdeptos)
+    {
+        SubdepartmentsGrid.Children.Clear();
+        SubdepartmentsGrid.ColumnDefinitions.Clear();
+        SubdepartmentsGrid.RowDefinitions.Clear();
+
+        if (subdeptos.Count == 0)
+        {
+            SubdepartmentsSection.Visibility = Visibility.Collapsed;
+            CatalogProductsHeader.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        SubdepartmentsSection.Visibility = Visibility.Visible;
+        CatalogProductsHeader.Visibility = Visibility.Visible;
+
+        var cols = Math.Clamp((int)_vm.Session.ColumnasCuadriculaPos, 3, 6);
+        for (var c = 0; c < cols; c++)
+            SubdepartmentsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        var rows = (int)Math.Ceiling(subdeptos.Count / (double)cols);
+        for (var r = 0; r < rows; r++)
+            SubdepartmentsGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        for (var i = 0; i < subdeptos.Count; i++)
+        {
+            var sub = subdeptos[i];
+            var btn = CrearTarjetaTactil(sub.Nombre, "Subdepartamento", sub.ColorTarjetaHex, sub.ImagenRuta, () => _ = AbrirCatalogoDepartamentoAsync(sub));
+            Grid.SetRow(btn, i / cols);
+            Grid.SetColumn(btn, i % cols);
+            SubdepartmentsGrid.Children.Add(btn);
+        }
+    }
+
     private async Task AbrirCatalogoCompletoAsync(string? termino)
     {
-        _deptoActivoId = null;
+        _deptoActivo = null;
+        _deptoPadreActual = null;
         _letraFiltro = "TODOS";
         CatalogHeaderText.Text = string.IsNullOrWhiteSpace(termino) ? "Catálogo Completo" : $"Resultados: \"{termino}\"";
         BackToQuickGridBtn.Visibility = Visibility.Visible;
+        BackToParentDeptBtn.Visibility = Visibility.Collapsed;
+        SubdepartmentsSection.Visibility = Visibility.Collapsed;
+        CatalogProductsHeader.Visibility = Visibility.Collapsed;
         QuickAccessScroll.Visibility = Visibility.Collapsed;
         VisualCatalogPanel.Visibility = Visibility.Visible;
 
@@ -241,9 +316,10 @@ public sealed partial class PosMainPage : Page
         CatalogProductsGrid.RowDefinitions.Clear();
 
         var filtrados = _catalogoActual.Where(p =>
-            _letraFiltro == "TODOS" ||
-            (!string.IsNullOrWhiteSpace(p.Nombre) &&
-             p.Nombre.TrimStart().StartsWith(_letraFiltro, StringComparison.OrdinalIgnoreCase)))
+            !string.Equals(p.CodigoProducto, ProductoSistemaConstants.CodigoGeneral, StringComparison.OrdinalIgnoreCase) &&
+            (_letraFiltro == "TODOS" ||
+             (!string.IsNullOrWhiteSpace(p.Nombre) &&
+              p.Nombre.TrimStart().StartsWith(_letraFiltro, StringComparison.OrdinalIgnoreCase))))
             .ToList();
 
         var cols = Math.Clamp((int)_vm.Session.ColumnasCuadriculaPos, 3, 6);
@@ -255,7 +331,7 @@ public sealed partial class PosMainPage : Page
             CatalogProductsGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var empty = new TextBlock
             {
-                Text = "No hay productos que coincidan con este filtro.",
+                Text = "No hay productos en este nivel o filtro.",
                 Foreground = (Brush)Application.Current.Resources["TextSecondaryBrush"],
                 Margin = new Thickness(8)
             };
@@ -276,7 +352,7 @@ public sealed partial class PosMainPage : Page
                 ? $"{precio:C2}/{p.UnidadMedida} · Monto libre"
                 : $"{precio:C2} · {p.CodigoProducto}";
 
-            var btn = CrearTarjetaTactil(p.Nombre, sub, p.ColorTarjetaHex, () => _ = SeleccionarProductoParaTicketAsync(p));
+            var btn = CrearTarjetaTactil(p.Nombre, sub, p.ColorTarjetaHex, p.ImagenRuta, () => _ = SeleccionarProductoParaTicketAsync(p));
             Grid.SetRow(btn, i / cols);
             Grid.SetColumn(btn, i % cols);
             CatalogProductsGrid.Children.Add(btn);
@@ -313,36 +389,56 @@ public sealed partial class PosMainPage : Page
         }
     }
 
-    private Button CrearTarjetaTactil(string titulo, string subtitulo, string colorHex, Action onClick)
+    private Button CrearTarjetaTactil(string titulo, string subtitulo, string colorHex, string? imagenRuta, Action onClick)
     {
-        var iniciales = ObtenerIniciales(titulo);
         var bgBrush = ParseHexBrush(colorHex, Color.FromArgb(255, 241, 245, 249));
+        var resolvedImg = _vm.ResolverRutaImagen(imagenRuta);
+        var bitmap = ImagePickerHelper.TryLoadBitmapImage(resolvedImg, decodePixelWidth: 140);
+
+        FrameworkElement visualHeader;
+        if (bitmap is not null)
+        {
+            visualHeader = new Border
+            {
+                Height = 52,
+                CornerRadius = new CornerRadius(6),
+                Background = bgBrush,
+                BorderBrush = (Brush)Application.Current.Resources["BorderSubtleBrush"],
+                BorderThickness = new Thickness(1),
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Child = new Image
+                {
+                    Source = bitmap,
+                    Stretch = Stretch.UniformToFill,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                }
+            };
+        }
+        else
+        {
+            visualHeader = new Border
+            {
+                Width = 34,
+                Height = 34,
+                CornerRadius = new CornerRadius(6),
+                Background = bgBrush,
+                BorderBrush = (Brush)Application.Current.Resources["BorderStrongBrush"],
+                BorderThickness = new Thickness(1),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Child = new TextBlock
+                {
+                    Text = ObtenerIniciales(titulo),
+                    FontSize = 12,
+                    FontWeight = Microsoft.UI.Text.FontWeights.Bold,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                }
+            };
+        }
 
         var content = new StackPanel { Spacing = 4, HorizontalAlignment = HorizontalAlignment.Stretch };
-        content.Children.Add(new Grid
-        {
-            Children =
-            {
-                new Border
-                {
-                    Width = 30,
-                    Height = 30,
-                    CornerRadius = new CornerRadius(6),
-                    Background = bgBrush,
-                    BorderBrush = (Brush)Application.Current.Resources["BorderStrongBrush"],
-                    BorderThickness = new Thickness(1),
-                    HorizontalAlignment = HorizontalAlignment.Left,
-                    Child = new TextBlock
-                    {
-                        Text = iniciales,
-                        FontSize = 12,
-                        FontWeight = Microsoft.UI.Text.FontWeights.Bold,
-                        HorizontalAlignment = HorizontalAlignment.Center,
-                        VerticalAlignment = VerticalAlignment.Center
-                    }
-                }
-            }
-        });
+        content.Children.Add(visualHeader);
         content.Children.Add(new TextBlock
         {
             Text = titulo,
@@ -363,7 +459,7 @@ public sealed partial class PosMainPage : Page
         var btn = new Button
         {
             Content = content,
-            MinHeight = 84,
+            MinHeight = bitmap is not null ? 108 : 88,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             VerticalContentAlignment = VerticalAlignment.Top,
@@ -390,13 +486,21 @@ public sealed partial class PosMainPage : Page
         _multiplicadorPendiente = 1m;
     }
 
-    private async Task AgregarProductoAlTicketAsync(ProductoDto prod, decimal cantidad)
+    private async Task AgregarProductoAlTicketAsync(ProductoDto prod, decimal cantidad, string? descripcionPersonalizada = null)
     {
         var precio = prod.PrecioVentaSucursal ?? prod.PrecioVenta;
-        var existente = _vm.Cart.Items.FirstOrDefault(i =>
-            string.Equals(i.CodigoProducto, prod.CodigoProducto, StringComparison.OrdinalIgnoreCase)
-            && i.DescuentoRapidoItem == 0m
-            && i.PrecioUnitario == precio);
+        var esGeneral = string.Equals(prod.CodigoProducto, ProductoSistemaConstants.CodigoGeneral, StringComparison.OrdinalIgnoreCase);
+
+        CartLineModel? existente = null;
+        if (!esGeneral && string.IsNullOrWhiteSpace(descripcionPersonalizada))
+        {
+            existente = _vm.Cart.Items.FirstOrDefault(i =>
+                !i.EsCargoGeneral &&
+                string.IsNullOrWhiteSpace(i.DescripcionPersonalizada) &&
+                string.Equals(i.CodigoProducto, prod.CodigoProducto, StringComparison.OrdinalIgnoreCase) &&
+                i.DescuentoRapidoItem == 0m &&
+                i.PrecioUnitario == precio);
+        }
 
         if (existente is not null)
         {
@@ -408,6 +512,7 @@ public sealed partial class PosMainPage : Page
             {
                 CodigoProducto = prod.CodigoProducto,
                 NombreProducto = prod.Nombre,
+                DescripcionPersonalizada = descripcionPersonalizada,
                 Cantidad = Math.Round(cantidad, 3, MidpointRounding.AwayFromZero),
                 PrecioUnitario = precio,
                 DescuentoRapidoItem = 0m
@@ -417,18 +522,84 @@ public sealed partial class PosMainPage : Page
         await EvaluarPromosYActualizarAsync();
     }
 
+    // ---------- CARGO RÁPIDO "GENERAL" Y MODO CALCULADORA ----------
+
+    private void OnNumPadCalculatorModeChanged(object? sender, bool isCalculatorMode)
+    {
+        CodeBufferPanel.Visibility = isCalculatorMode ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private async void OnAddGeneralChargeRequested(object? sender, GeneralChargeRequestedEventArgs e)
+    {
+        await AgregarCargoGeneralAlTicketAsync(e.Amount, e.CustomDescription);
+    }
+
+    private async void OnQuickGeneralChargeClick(object sender, RoutedEventArgs e)
+    {
+        var montoTexto = await _dialogService.PromptTextAsync(
+            "Cargo Rápido General ($)",
+            "Ingresa el monto en pesos para agregar como producto 'General':",
+            string.Empty);
+
+        if (montoTexto is null)
+            return;
+
+        if (!decimal.TryParse(montoTexto.Trim(), NumberStyles.Any, CultureInfo.InvariantCulture, out var monto) &&
+            !decimal.TryParse(montoTexto.Trim(), NumberStyles.Any, CultureInfo.CurrentCulture, out monto))
+        {
+            ShowStatus("Monto inválido para cargo General.", InfoBarSeverity.Warning);
+            return;
+        }
+
+        var concepto = await _dialogService.PromptTextAsync(
+            "Concepto opcional",
+            "Escribe una descripción corta (o deja 'General'):",
+            ProductoSistemaConstants.EtiquetaCargoGeneralDefault);
+
+        if (concepto is null)
+            return;
+
+        await AgregarCargoGeneralAlTicketAsync(monto, concepto);
+    }
+
+    private async Task AgregarCargoGeneralAlTicketAsync(decimal monto, string? descripcionOpcional)
+    {
+        var lineaRes = PosMainViewModel.CrearLineaCargoGeneral(monto, descripcionOpcional);
+        if (lineaRes.IsFailure)
+        {
+            ShowStatus(lineaRes.ErrorMessage ?? "Monto inválido.", InfoBarSeverity.Warning);
+            return;
+        }
+
+        // Nunca fusionar cargos General entre sí para preservar cada monto y concepto individual
+        _vm.Cart.Items.Add(lineaRes.Value!);
+        await EvaluarPromosYActualizarAsync();
+        ShowStatus($"Agregado al ticket: {lineaRes.Value!.NombreMostrar} por {lineaRes.Value.PrecioUnitario:C2}", InfoBarSeverity.Success);
+    }
+
     // ---------- EVENTOS DE NAVEGACIÓN DE CATÁLOGO Y BÚSQUEDA ----------
 
     private void OnBackToQuickGridClick(object sender, RoutedEventArgs e)
     {
-        _deptoActivoId = null;
+        _deptoActivo = null;
+        _deptoPadreActual = null;
         _letraFiltro = "TODOS";
         SearchBox.Text = string.Empty;
         CatalogHeaderText.Text = "Accesos Rápidos";
         BackToQuickGridBtn.Visibility = Visibility.Collapsed;
+        BackToParentDeptBtn.Visibility = Visibility.Collapsed;
+        SubdepartmentsSection.Visibility = Visibility.Collapsed;
         VisualCatalogPanel.Visibility = Visibility.Collapsed;
         QuickAccessScroll.Visibility = Visibility.Visible;
         RenderizarCuadriculaRapida();
+    }
+
+    private async void OnBackToParentDeptClick(object sender, RoutedEventArgs e)
+    {
+        if (_deptoPadreActual is not null)
+            await AbrirCatalogoDepartamentoAsync(_deptoPadreActual);
+        else
+            OnBackToQuickGridClick(sender, e);
     }
 
     private async void OnOpenAllCatalogClick(object sender, RoutedEventArgs e) =>
@@ -439,7 +610,7 @@ public sealed partial class PosMainPage : Page
         var term = SearchBox.Text?.Trim();
         if (string.IsNullOrEmpty(term))
         {
-            if (VisualCatalogPanel.Visibility == Visibility.Visible)
+            if (VisualCatalogPanel.Visibility == Visibility.Visible && _deptoActivo is null)
                 await AbrirCatalogoCompletoAsync(null);
             return;
         }
@@ -467,10 +638,8 @@ public sealed partial class PosMainPage : Page
 
     // ---------- EVENTOS DEL NUMPAD Y CAPTURA DE CÓDIGOS CORTOS ----------
 
-    private void OnNumPadKeyPressed(object? sender, string key)
-    {
+    private void OnNumPadKeyPressed(object? sender, string key) =>
         CodeBufferBox.Text = (CodeBufferBox.Text ?? string.Empty) + key;
-    }
 
     private void OnNumPadBackspace(object? sender, EventArgs e)
     {
@@ -619,9 +788,9 @@ public sealed partial class PosMainPage : Page
         GiantTotalText.Text = _totalActual.ToString("C2");
     }
 
-    // ---------- OVERLAY DE COBRO DEDICADO ----------
+    // ---------- MODAL UNIFICADO DE COBRO Y VENTANA PERSISTENTE DE CAMBIO ----------
 
-    private void OnOpenCheckoutClick(object sender, RoutedEventArgs e)
+    private async void OnOpenCheckoutClick(object sender, RoutedEventArgs e)
     {
         StatusBar.IsOpen = false;
         if (_vm.Cart.Items.Count == 0)
@@ -631,150 +800,65 @@ public sealed partial class PosMainPage : Page
         }
 
         ActualizarResumenTotales();
-        _metodoPagoSeleccionado = "EFECTIVO";
-        CheckoutTotalText.Text = _totalActual.ToString("C2");
-        CheckoutCashInput.Text = string.Empty;
-        CheckoutRefBox.Text = string.Empty;
-        CheckoutErrorBar.IsOpen = false;
-        AplicarEstiloMetodoPago();
-        RecalcularCambioCheckout();
-        CheckoutOverlay.Visibility = Visibility.Visible;
-        CheckoutCashInput.Focus(FocusState.Programmatic);
-    }
 
-    private void OnCloseCheckoutClick(object sender, RoutedEventArgs e) =>
-        CheckoutOverlay.Visibility = Visibility.Collapsed;
+        var pago = await _checkoutModal.ShowCheckoutAsync(new PaymentCheckoutRequest(
+            _totalActual,
+            Titulo: "Cobrar Venta",
+            EtiquetaCancelar: "✕ Volver al Ticket",
+            EtiquetaConfirmar: "CONFIRMAR COBRO",
+            MostrarReferenciaExterna: true));
 
-    private void OnSelectPaymentMethodClick(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button btn && btn.Tag is string metodo)
-        {
-            _metodoPagoSeleccionado = metodo;
-            AplicarEstiloMetodoPago();
-            RecalcularCambioCheckout();
-        }
-    }
-
-    private void AplicarEstiloMetodoPago()
-    {
-        var primary = (Style)Application.Current.Resources["TouchPrimaryButtonStyle"];
-        var normal = (Style)Application.Current.Resources["TouchButtonStyle"];
-
-        PayMethodCashBtn.Style = _metodoPagoSeleccionado == "EFECTIVO" ? primary : normal;
-        PayMethodMpBtn.Style = _metodoPagoSeleccionado == "TARJETA_MP" ? primary : normal;
-        PayMethodTransferBtn.Style = _metodoPagoSeleccionado == "TRANSFERENCIA" ? primary : normal;
-
-        var esEfectivo = _metodoPagoSeleccionado == "EFECTIVO";
-        CheckoutCashPanel.Visibility = esEfectivo ? Visibility.Visible : Visibility.Collapsed;
-        CheckoutExternalRefPanel.Visibility = esEfectivo ? Visibility.Collapsed : Visibility.Visible;
-        CheckoutNumPad.IsEnabled = esEfectivo;
-    }
-
-    private void OnQuickCashClick(object sender, RoutedEventArgs e)
-    {
-        if (sender is not Button btn || btn.Tag is not string tag)
+        if (pago is null)
             return;
 
-        CheckoutCashInput.Text = tag == "EXACT"
-            ? _totalActual.ToString("0.00", CultureInfo.InvariantCulture)
-            : tag;
-    }
-
-    private void OnCheckoutCashChanged(object sender, TextChangedEventArgs e) =>
-        RecalcularCambioCheckout();
-
-    private void OnCheckoutNumPadKey(object? sender, string key)
-    {
-        if (key == "." && (CheckoutCashInput.Text?.Contains('.') == true))
-            return;
-        CheckoutCashInput.Text = (CheckoutCashInput.Text ?? string.Empty) + key;
-    }
-
-    private void OnCheckoutNumPadBackspace(object? sender, EventArgs e)
-    {
-        if (!string.IsNullOrEmpty(CheckoutCashInput.Text))
-            CheckoutCashInput.Text = CheckoutCashInput.Text[..^1];
-    }
-
-    private void OnCheckoutNumPadClear(object? sender, EventArgs e) =>
-        CheckoutCashInput.Text = string.Empty;
-
-    private async void OnConfirmCheckoutNumPadEnter(object? sender, EventArgs e) =>
-        await ConfirmarCobroAsync();
-
-    private async void OnConfirmCheckoutClick(object sender, RoutedEventArgs e) =>
-        await ConfirmarCobroAsync();
-
-    private void RecalcularCambioCheckout()
-    {
-        if (_metodoPagoSeleccionado != "EFECTIVO")
-        {
-            CheckoutReceivedText.Text = _totalActual.ToString("C2");
-            CheckoutChangeLabel.Text = "CAMBIO";
-            CheckoutChangeText.Text = "$0.00";
-            CheckoutChangeText.Foreground = (Brush)Application.Current.Resources["SuccessBrush"];
-            ConfirmCheckoutBtn.IsEnabled = true;
-            return;
-        }
-
-        decimal.TryParse(CheckoutCashInput.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out var recibido);
-        CheckoutReceivedText.Text = recibido.ToString("C2");
-
-        var diff = Math.Round(recibido - _totalActual, 2, MidpointRounding.AwayFromZero);
-        if (diff < 0m)
-        {
-            CheckoutChangeLabel.Text = "FALTA";
-            CheckoutChangeText.Text = Math.Abs(diff).ToString("C2");
-            CheckoutChangeText.Foreground = (Brush)Application.Current.Resources["DangerBrush"];
-            // Bloqueo estricto si el efectivo recibido es menor al total
-            ConfirmCheckoutBtn.IsEnabled = false;
-        }
-        else
-        {
-            CheckoutChangeLabel.Text = "CAMBIO";
-            CheckoutChangeText.Text = diff.ToString("C2");
-            CheckoutChangeText.Foreground = (Brush)Application.Current.Resources["SuccessBrush"];
-            ConfirmCheckoutBtn.IsEnabled = true;
-        }
-    }
-
-    private async Task ConfirmarCobroAsync()
-    {
-        CheckoutErrorBar.IsOpen = false;
-        decimal? efectivo = null;
-        if (_metodoPagoSeleccionado == "EFECTIVO")
-        {
-            if (!decimal.TryParse(CheckoutCashInput.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out var ef) || ef < _totalActual)
-            {
-                CheckoutErrorBar.Message = "El efectivo recibido debe ser igual o mayor al total a cobrar.";
-                CheckoutErrorBar.IsOpen = true;
-                return;
-            }
-            efectivo = ef;
-        }
-
-        ConfirmCheckoutBtn.IsEnabled = false;
+        OpenCheckoutBtn.IsEnabled = false;
         try
         {
-            var refExt = string.IsNullOrWhiteSpace(CheckoutRefBox.Text) ? null : CheckoutRefBox.Text.Trim();
-            var res = await _vm.CobrarAsync(_metodoPagoSeleccionado, _vm.Cart.DescuentoRapidoGlobal, efectivo, refExt);
+            var res = await _vm.CobrarAsync(
+                pago.MetodoPagoCodigo,
+                _vm.Cart.DescuentoRapidoGlobal,
+                pago.EfectivoRecibido,
+                pago.ReferenciaExterna);
+
             if (res.IsFailure)
             {
-                CheckoutErrorBar.Message = $"{res.ErrorCode}: {res.ErrorMessage}";
-                CheckoutErrorBar.IsOpen = true;
+                ShowStatus($"{res.ErrorCode}: {res.ErrorMessage}", InfoBarSeverity.Error);
                 return;
             }
 
-            var v = res.Value!;
-            CheckoutOverlay.Visibility = Visibility.Collapsed;
+            var cobro = res.Value!;
+            var v = cobro.Venta;
             _promoDiscountPreview = 0m;
             RefrescarCarritoUi();
-            ShowStatus($"Venta {v.FolioVenta} completada · Total: {v.TotalVenta:C2} · Cambio: {v.CambioTotal:C2}", InfoBarSeverity.Success);
+
+            if (!string.IsNullOrWhiteSpace(cobro.AvisoImpresion))
+            {
+                ShowStatus($"Venta {v.FolioVenta} ({v.TotalVenta:C2} | Cambio: {v.CambioTotal:C2}). {cobro.AvisoImpresion}", InfoBarSeverity.Warning);
+            }
+            else
+            {
+                var ticketTag = cobro.TicketImpreso ? " · Ticket impreso" : string.Empty;
+                ShowStatus($"Venta {v.FolioVenta} completada · Total: {v.TotalVenta:C2} · Cambio: {v.CambioTotal:C2}{ticketTag}", InfoBarSeverity.Success);
+            }
+
+            if (cobro.EsPagoEfectivo)
+            {
+                await _checkoutModal.ShowCashChangeAsync(
+                    new CashChangeSummary(
+                        "Venta en Efectivo Completada",
+                        $"Folio: {v.FolioVenta}",
+                        v.TotalVenta,
+                        cobro.Pagado,
+                        v.CambioTotal,
+                        cobro.AvisoImpresion),
+                    onReprintTicketAsync: () => _vm.ReimprimirTicketAsync(cobro));
+            }
+
             await CargarDatosInicialesAsync();
         }
         finally
         {
-            RecalcularCambioCheckout();
+            OpenCheckoutBtn.IsEnabled = true;
         }
     }
 

@@ -100,7 +100,9 @@ public sealed class ReporteVentasService
             .Select(d => new
             {
                 d.CodigoProducto,
-                ProductoNombre = d.CodigoProductoNavigation.Nombre,
+                ProductoNombre = d.DescripcionPersonalizada != null && d.DescripcionPersonalizada != ""
+                    ? d.DescripcionPersonalizada
+                    : d.CodigoProductoNavigation.Nombre,
                 DepartamentoNombre = d.CodigoProductoNavigation.Departamento.Nombre,
                 d.Cantidad,
                 Ingreso = d.SubtotalNeto ?? ((d.Cantidad * d.PrecioUnitarioCobrado) - d.DescuentoRapidoItem - d.DescuentoPromoItem),

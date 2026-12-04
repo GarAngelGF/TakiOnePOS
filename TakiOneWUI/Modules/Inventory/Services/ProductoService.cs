@@ -3,6 +3,7 @@ using TakiOneWUI.Data.Generated.Context;
 using TakiOneWUI.Data.Generated.Entities;
 using TakiOneWUI.Modules.Inventory.DTOs;
 using TakiOneWUI.Shared.Abstractions;
+using TakiOneWUI.Shared.Constants;
 using TakiOneWUI.Shared.Results;
 
 namespace TakiOneWUI.Modules.Inventory.Services;
@@ -40,6 +41,7 @@ public sealed class ProductoService
         string? termino = null,
         int? departamentoId = null,
         bool incluirInactivos = false,
+        bool incluirSubdepartamentos = true,
         CancellationToken cancellationToken = default)
     {
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
@@ -53,7 +55,31 @@ public sealed class ProductoService
             query = query.Where(p => p.Activo);
 
         if (departamentoId.HasValue)
-            query = query.Where(p => p.DepartamentoId == departamentoId.Value);
+        {
+            if (incluirSubdepartamentos)
+            {
+                var subIds = await db.Departamentos
+                    .AsNoTracking()
+                    .Where(d => d.NegocioId == negocioId && d.DepartamentoPadreId == departamentoId.Value)
+                    .Select(d => d.DepartamentoId)
+                    .ToListAsync(cancellationToken)
+                    .ConfigureAwait(false);
+
+                if (subIds.Count > 0)
+                {
+                    subIds.Add(departamentoId.Value);
+                    query = query.Where(p => subIds.Contains(p.DepartamentoId));
+                }
+                else
+                {
+                    query = query.Where(p => p.DepartamentoId == departamentoId.Value);
+                }
+            }
+            else
+            {
+                query = query.Where(p => p.DepartamentoId == departamentoId.Value);
+            }
+        }
 
         if (!string.IsNullOrWhiteSpace(termino))
         {
@@ -341,5 +367,69 @@ public sealed class ProductoService
         entity.FechaActualizacionUtc = DateTime.UtcNow;
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Ok();
+    }
+
+    public async Task<Result<Productos>> AsegurarProductoGeneralAsync(
+        int negocioId,
+        CancellationToken cancellationToken = default)
+    {
+        if (negocioId <= 0)
+            return Result.Fail<Productos>(ErrorCodes.ValidationError, "Negocio inválido.");
+
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        var prod = await AsegurarProductoGeneralEnContextoAsync(db, negocioId, cancellationToken).ConfigureAwait(false);
+        return Result.Ok(prod);
+    }
+
+    public static async Task<Productos> AsegurarProductoGeneralEnContextoAsync(
+        TakiOneDbContext db,
+        int negocioId,
+        CancellationToken cancellationToken = default)
+    {
+        var existente = await db.Productos
+            .FirstOrDefaultAsync(p => p.CodigoProducto == ProductoSistemaConstants.CodigoGeneral, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (existente is not null)
+        {
+            if (!existente.Activo)
+            {
+                existente.Activo = true;
+                existente.FechaActualizacionUtc = DateTime.UtcNow;
+                await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            }
+            return existente;
+        }
+
+        var deptoGeneral = await DepartamentoService
+            .AsegurarDepartamentoGeneralEnContextoAsync(db, negocioId, cancellationToken)
+            .ConfigureAwait(false);
+
+        var ahora = DateTime.UtcNow;
+        var general = new Productos
+        {
+            CodigoProducto = ProductoSistemaConstants.CodigoGeneral,
+            SyncId = Guid.NewGuid(),
+            NegocioId = negocioId,
+            DepartamentoId = deptoGeneral.DepartamentoId,
+            Nombre = ProductoSistemaConstants.NombreProductoGeneral,
+            Descripcion = "Cargo rápido o artículo no registrado desde calculadora / POS",
+            TipoCodigoBarras = "INTERNO",
+            CodigoAutogenerado = false,
+            EsServicio = true,
+            ControlaStock = false,
+            UnidadMedida = "SRV",
+            CostoCompra = 0m,
+            PrecioVenta = 0m,
+            ColorTarjetaHex = "#F1F5F9",
+            PermiteVentaPorMonto = true,
+            Activo = true,
+            FechaCreacionUtc = ahora,
+            FechaActualizacionUtc = ahora
+        };
+
+        db.Productos.Add(general);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return general;
     }
 }

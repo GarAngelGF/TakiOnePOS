@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
 using TakiOneWUI.Modules.Auth.DTOs;
+using TakiOneWUI.Presentation.Services;
 using TakiOneWUI.Presentation.ViewModels.Settings;
 using TakiOneWUI.Shared.Constants;
 
@@ -11,6 +12,7 @@ public sealed partial class HardwareSettingsPage : Page
 {
     private readonly HardwareSettingsViewModel _vm;
     private CajaConfigDto? _cajaActual;
+    private string? _logoRutaActual;
 
     public HardwareSettingsPage()
     {
@@ -28,20 +30,8 @@ public sealed partial class HardwareSettingsPage : Page
         if (cajaRes.IsSuccess)
         {
             _cajaActual = cajaRes.Value!;
-            NombreCajaBox.Text = _cajaActual.NombreCaja;
-            ImpresoraNombreBox.Text = _cajaActual.ImpresoraNombre ?? string.Empty;
-            PuertoOIpBox.Text = _cajaActual.ImpresoraPuertoOIp ?? string.Empty;
-            CajonHexBox.Text = _cajaActual.ComandoAbrirCajonHex;
             AutoPrintCheck.IsChecked = _cajaActual.ImprimirTicketAutomatico;
             AnchoPapelBox.SelectedIndex = _cajaActual.AnchoPapelMm == 58 ? 0 : 1;
-
-            ModoBox.SelectedIndex = _cajaActual.ImpresoraModo switch
-            {
-                "ESCPOS_TCP" => 1,
-                "ESCPOS_SERIAL" => 2,
-                "ESCPOS_USB" => 3,
-                _ => 0
-            };
 
             TecladoModoBox.SelectedIndex = _cajaActual.TecladoVirtualModo switch
             {
@@ -52,6 +42,32 @@ public sealed partial class HardwareSettingsPage : Page
             MostrarPadNumericoCheck.IsChecked = _cajaActual.MostrarPadNumericoPos;
             MostrarCuadriculaCheck.IsChecked = _cajaActual.MostrarCuadriculaRapidaPos;
             ColumnasCuadriculaBox.SelectedIndex = Math.Clamp(_cajaActual.ColumnasCuadriculaPos - 3, 0, 7);
+
+            CargarImpresorasDetectadas(_cajaActual.ImpresoraNombre);
+        }
+        else
+        {
+            CargarImpresorasDetectadas(null);
+        }
+
+        // Mostrar opciones exclusivas únicamente al Administrador Principal
+        PrincipalAdminSection.Visibility = _vm.EsAdministradorPrincipal
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+        if (_vm.EsAdministradorPrincipal)
+        {
+            var negRes = await _vm.ObtenerNegocioAsync();
+            if (negRes.IsSuccess && negRes.Value is not null)
+            {
+                var neg = negRes.Value;
+                PermitirAperturaManualCheck.IsChecked = neg.PermitirAperturaCajonSinVenta;
+                TicketEncabezadoBox.Text = neg.TicketEncabezadoTexto ?? string.Empty;
+                TicketPieBox.Text = neg.TicketPieTexto ?? string.Empty;
+                _logoRutaActual = neg.LogoImagenRuta;
+                IncluirLogoEnTicketCheck.IsChecked = neg.IncluirLogoEnTicket;
+                ActualizarVistaPreviaLogo();
+            }
         }
 
         var lic = await _vm.ValidarLicenciaAsync();
@@ -59,30 +75,51 @@ public sealed partial class HardwareSettingsPage : Page
             LicenciaText.Text = $"Licencia: {lic.Value!.PlanTipo} ({lic.Value.Estado}) — {lic.Value.Mensaje}";
     }
 
+    private void OnRefreshPrintersClick(object sender, RoutedEventArgs e)
+    {
+        var seleccionPrevia = ImpresoraComboBox.SelectedItem as string ?? _cajaActual?.ImpresoraNombre;
+        CargarImpresorasDetectadas(seleccionPrevia);
+        ShowStatus("Lista de impresoras detectadas actualizada.", InfoBarSeverity.Informational);
+    }
+
+    private void CargarImpresorasDetectadas(string? nombreActual)
+    {
+        var impresoras = _vm.ListarImpresorasInstaladas();
+        ImpresoraComboBox.ItemsSource = impresoras;
+
+        if (!string.IsNullOrWhiteSpace(nombreActual))
+        {
+            var match = impresoras.FirstOrDefault(p => string.Equals(p, nombreActual, StringComparison.OrdinalIgnoreCase));
+            if (match is not null)
+            {
+                ImpresoraComboBox.SelectedItem = match;
+                return;
+            }
+        }
+
+        ImpresoraComboBox.SelectedIndex = impresoras.Count > 0 ? 0 : -1;
+    }
+
     private async void OnGuardarCajaClick(object sender, RoutedEventArgs e)
     {
         if (_cajaActual is null) return;
-        var modo = (ModoBox.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "SPOOLER";
+
+        var impresoraSeleccionada = ImpresoraComboBox.SelectedItem as string;
         short ancho = AnchoPapelBox.SelectedIndex == 0 ? (short)58 : (short)80;
         var tecladoModo = (TecladoModoBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? EstadosConstants.TecladoVirtual.Completo;
         var cols = (byte)Math.Clamp(ColumnasCuadriculaBox.SelectedIndex + 3, 3, 10);
 
-        var updated = _cajaActual with
-        {
-            NombreCaja = NombreCajaBox.Text,
-            ImpresoraModo = modo,
-            ImpresoraNombre = ImpresoraNombreBox.Text,
-            ImpresoraPuertoOIp = PuertoOIpBox.Text,
-            AnchoPapelMm = ancho,
-            ComandoAbrirCajonHex = CajonHexBox.Text,
-            ImprimirTicketAutomatico = AutoPrintCheck.IsChecked == true,
-            TecladoVirtualModo = tecladoModo,
-            MostrarPadNumericoPos = MostrarPadNumericoCheck.IsChecked == true,
-            MostrarCuadriculaRapidaPos = MostrarCuadriculaCheck.IsChecked == true,
-            ColumnasCuadriculaPos = cols
-        };
+        var res = await _vm.GuardarCajaSimplificadaAsync(
+            _cajaActual,
+            _cajaActual.NombreCaja,
+            impresoraSeleccionada,
+            ancho,
+            AutoPrintCheck.IsChecked == true,
+            tecladoModo,
+            MostrarPadNumericoCheck.IsChecked == true,
+            MostrarCuadriculaCheck.IsChecked == true,
+            cols);
 
-        var res = await _vm.GuardarCajaAsync(updated);
         if (res.IsFailure)
         {
             ShowStatus($"{res.ErrorCode}: {res.ErrorMessage}", InfoBarSeverity.Error);
@@ -90,7 +127,85 @@ public sealed partial class HardwareSettingsPage : Page
         }
 
         _cajaActual = res.Value;
-        ShowStatus("Configuración de caja, teclado virtual y cuadrícula guardada y aplicada.", InfoBarSeverity.Success);
+        ShowStatus("Configuración de impresora, teclado virtual y cuadrícula guardada y aplicada.", InfoBarSeverity.Success);
+    }
+
+    private async void OnSelectLogoClick(object sender, RoutedEventArgs e)
+    {
+        if (!_vm.EsAdministradorPrincipal)
+            return;
+
+        var picked = await ImagePickerHelper.PickImageFilePathAsync();
+        if (string.IsNullOrWhiteSpace(picked))
+            return;
+
+        var saved = await _vm.GuardarLogoLocalAsync(picked, _logoRutaActual);
+        if (saved.IsFailure)
+        {
+            ShowStatus(saved.ErrorMessage ?? "No se pudo guardar el logo.", InfoBarSeverity.Error);
+            return;
+        }
+
+        _logoRutaActual = saved.Value;
+        ActualizarVistaPreviaLogo();
+        ShowStatus("Logo cargado en disco local. Pulsa 'Guardar Políticas, Logo y Textos de Ticket' para aplicar.", InfoBarSeverity.Informational);
+    }
+
+    private void OnRemoveLogoClick(object sender, RoutedEventArgs e)
+    {
+        if (!_vm.EsAdministradorPrincipal)
+            return;
+
+        if (!string.IsNullOrWhiteSpace(_logoRutaActual))
+            _vm.EliminarLogoLocalSiExiste(_logoRutaActual);
+
+        _logoRutaActual = null;
+        IncluirLogoEnTicketCheck.IsChecked = false;
+        ActualizarVistaPreviaLogo();
+        ShowStatus("Logo removido. Guarda los cambios para confirmar.", InfoBarSeverity.Informational);
+    }
+
+    private async void OnGuardarAdminPrincipalClick(object sender, RoutedEventArgs e)
+    {
+        if (!_vm.EsAdministradorPrincipal)
+            return;
+
+        GuardarAdminPrincipalBtn.IsEnabled = false;
+        try
+        {
+            var res = await _vm.GuardarConfiguracionAdminPrincipalAsync(
+                PermitirAperturaManualCheck.IsChecked == true,
+                TicketEncabezadoBox.Text,
+                TicketPieBox.Text,
+                _logoRutaActual,
+                IncluirLogoEnTicketCheck.IsChecked == true);
+
+            if (res.IsFailure)
+            {
+                ShowStatus($"{res.ErrorCode}: {res.ErrorMessage}", InfoBarSeverity.Error);
+                return;
+            }
+
+            var updated = res.Value!;
+            _logoRutaActual = updated.LogoImagenRuta;
+            IncluirLogoEnTicketCheck.IsChecked = updated.IncluirLogoEnTicket;
+            ActualizarVistaPreviaLogo();
+
+            ShowStatus("Políticas del cajón, logo y textos predeterminados del ticket guardados.", InfoBarSeverity.Success);
+        }
+        finally
+        {
+            GuardarAdminPrincipalBtn.IsEnabled = true;
+        }
+    }
+
+    private void ActualizarVistaPreviaLogo()
+    {
+        var absPath = _vm.ResolverRutaLogo(_logoRutaActual);
+        var bmp = ImagePickerHelper.TryLoadBitmapImage(absPath, decodePixelWidth: 200);
+        LogoPreviewImage.Source = bmp;
+        LogoPlaceholderText.Visibility = bmp is null ? Visibility.Visible : Visibility.Collapsed;
+        RemoveLogoBtn.IsEnabled = !string.IsNullOrWhiteSpace(_logoRutaActual);
     }
 
     private void OnStartupToggleClick(object sender, RoutedEventArgs e)

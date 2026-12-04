@@ -40,6 +40,11 @@ public sealed class PedidoClienteService
     }
 
     /// <summary>
+    /// Determina si un pedido debe reservar, entregar o liberar existencias en inventario.
+    /// </summary>
+    public static bool DebeAplicarMovimientoInventario(bool descontarInventario) => descontarInventario;
+
+    /// <summary>
     /// Valida las reglas de abono de pedidos en 3FN (impide sobrepagos y abonos a pedidos cancelados,
     /// replicando en dominio las reglas del trigger TR_AbonosPedidoCliente_ValidarLimite).
     /// </summary>
@@ -254,6 +259,7 @@ public sealed class PedidoClienteService
                 DescuentoPromociones = descPromo,
                 FechaCreacionUtc = ahora,
                 FechaEstimadaEntrega = request.FechaEstimadaEntrega,
+                DescontarInventario = request.DescontarInventario,
                 Estado = abonoCheck.Value.NuevoEstadoPedido,
                 Observaciones = string.IsNullOrWhiteSpace(request.Observaciones) ? null : request.Observaciones.Trim()
             };
@@ -273,26 +279,29 @@ public sealed class PedidoClienteService
                     DescuentoPromoItem = 0m
                 });
 
-                var reserva = await StockService.AplicarMovimientoEnContextoAsync(
-                    db,
-                    request.SucursalId,
-                    det.Prod.CodigoProducto,
-                    request.UsuarioId,
-                    "RESERVA_PEDIDO",
-                    det.Cantidad,
-                    "PEDIDO",
-                    pedido.PedidoClienteId,
-                    $"Reserva por pedido {folio}",
-                    cancellationToken).ConfigureAwait(false);
-
-                if (reserva.IsFailure)
+                if (DebeAplicarMovimientoInventario(request.DescontarInventario))
                 {
-                    await tx.RollbackAsync(cancellationToken).ConfigureAwait(false);
-                    return Result.Fail<PedidoClienteDto>(reserva.ErrorCode!, reserva.ErrorMessage!);
-                }
+                    var reserva = await StockService.AplicarMovimientoEnContextoAsync(
+                        db,
+                        request.SucursalId,
+                        det.Prod.CodigoProducto,
+                        request.UsuarioId,
+                        "RESERVA_PEDIDO",
+                        det.Cantidad,
+                        "PEDIDO",
+                        pedido.PedidoClienteId,
+                        $"Reserva por pedido {folio}",
+                        cancellationToken).ConfigureAwait(false);
 
-                if (reserva.Value is not null)
-                    alertasStock.Add(reserva.Value);
+                    if (reserva.IsFailure)
+                    {
+                        await tx.RollbackAsync(cancellationToken).ConfigureAwait(false);
+                        return Result.Fail<PedidoClienteDto>(reserva.ErrorCode!, reserva.ErrorMessage!);
+                    }
+
+                    if (reserva.Value is not null)
+                        alertasStock.Add(reserva.Value);
+                }
             }
 
             foreach (var promo in promos.PromocionesAplicadas)
@@ -376,7 +385,8 @@ public sealed class PedidoClienteService
                 ahora,
                 pedido.FechaEstimadaEntrega,
                 null,
-                pedido.Estado));
+                pedido.Estado,
+                pedido.DescontarInventario));
         }
         catch (Exception ex)
         {
@@ -580,24 +590,27 @@ public sealed class PedidoClienteService
         try
         {
             var ahora = DateTime.UtcNow;
-            foreach (var det in pedido.DetallePedidosClientes)
+            if (DebeAplicarMovimientoInventario(pedido.DescontarInventario))
             {
-                var entregaStock = await StockService.AplicarMovimientoEnContextoAsync(
-                    db,
-                    pedido.SucursalId,
-                    det.CodigoProducto,
-                    request.UsuarioEntregaId,
-                    "ENTREGA_PEDIDO",
-                    det.Cantidad,
-                    "PEDIDO",
-                    pedido.PedidoClienteId,
-                    $"Entrega de mercancía pedido {pedido.FolioPedido}",
-                    cancellationToken).ConfigureAwait(false);
-
-                if (entregaStock.IsFailure)
+                foreach (var det in pedido.DetallePedidosClientes)
                 {
-                    await tx.RollbackAsync(cancellationToken).ConfigureAwait(false);
-                    return Result.Fail<PedidoClienteDto>(entregaStock.ErrorCode!, entregaStock.ErrorMessage!);
+                    var entregaStock = await StockService.AplicarMovimientoEnContextoAsync(
+                        db,
+                        pedido.SucursalId,
+                        det.CodigoProducto,
+                        request.UsuarioEntregaId,
+                        "ENTREGA_PEDIDO",
+                        det.Cantidad,
+                        "PEDIDO",
+                        pedido.PedidoClienteId,
+                        $"Entrega de mercancía pedido {pedido.FolioPedido}",
+                        cancellationToken).ConfigureAwait(false);
+
+                    if (entregaStock.IsFailure)
+                    {
+                        await tx.RollbackAsync(cancellationToken).ConfigureAwait(false);
+                        return Result.Fail<PedidoClienteDto>(entregaStock.ErrorCode!, entregaStock.ErrorMessage!);
+                    }
                 }
             }
 
@@ -624,7 +637,8 @@ public sealed class PedidoClienteService
                 pedido.FechaCreacionUtc,
                 pedido.FechaEstimadaEntrega,
                 ahora,
-                pedido.Estado));
+                pedido.Estado,
+                pedido.DescontarInventario));
         }
         catch (Exception ex)
         {
@@ -654,19 +668,22 @@ public sealed class PedidoClienteService
         await using var tx = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            foreach (var det in pedido.DetallePedidosClientes)
+            if (DebeAplicarMovimientoInventario(pedido.DescontarInventario))
             {
-                await StockService.AplicarMovimientoEnContextoAsync(
-                    db,
-                    pedido.SucursalId,
-                    det.CodigoProducto,
-                    request.UsuarioId,
-                    "LIBERACION_RESERVA",
-                    det.Cantidad,
-                    "PEDIDO",
-                    pedido.PedidoClienteId,
-                    $"Liberación de reserva por cancelación de pedido {pedido.FolioPedido}",
-                    cancellationToken).ConfigureAwait(false);
+                foreach (var det in pedido.DetallePedidosClientes)
+                {
+                    await StockService.AplicarMovimientoEnContextoAsync(
+                        db,
+                        pedido.SucursalId,
+                        det.CodigoProducto,
+                        request.UsuarioId,
+                        "LIBERACION_RESERVA",
+                        det.Cantidad,
+                        "PEDIDO",
+                        pedido.PedidoClienteId,
+                        $"Liberación de reserva por cancelación de pedido {pedido.FolioPedido}",
+                        cancellationToken).ConfigureAwait(false);
+                }
             }
 
             if (request.ReembolsarAbonosEnEfectivo && request.CajaId.HasValue)
@@ -736,7 +753,7 @@ public sealed class PedidoClienteService
             .AsNoTracking()
             .Where(v => v.SucursalId == sucursalId
                 && (v.Estado == EstadosConstants.PedidoCliente.Pendiente || v.Estado == EstadosConstants.PedidoCliente.LiquidadoPorEntregar))
-            .OrderBy(v => v.FechaEstimadaEntrega)
+            .OrderByDescending(v => v.FechaCreacionUtc)
             .Select(v => new PedidoClienteDto(
                 v.PedidoClienteId,
                 v.SucursalId,
@@ -749,7 +766,8 @@ public sealed class PedidoClienteService
                 v.FechaCreacionUtc,
                 v.FechaEstimadaEntrega,
                 v.FechaEntregaRealUtc,
-                v.Estado))
+                v.Estado,
+                v.DescontarInventario))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -783,7 +801,8 @@ public sealed class PedidoClienteService
                 v.FechaCreacionUtc,
                 v.FechaEstimadaEntrega,
                 v.FechaEntregaRealUtc,
-                v.Estado))
+                v.Estado,
+                v.DescontarInventario))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 

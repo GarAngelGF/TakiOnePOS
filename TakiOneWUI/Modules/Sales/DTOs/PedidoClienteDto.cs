@@ -17,7 +17,7 @@ public sealed record CrearPedidoClienteRequestDto(
     int UsuarioId,
     string ClienteNombreCompleto,
     string ClienteTelefono,
-    DateOnly FechaEstimadaEntrega,
+    DateOnly? FechaEstimadaEntrega,
     IReadOnlyList<ItemVentaRequestDto> Items,
     decimal MontoAnticipo,
     string MetodoPagoAnticipo,
@@ -26,7 +26,8 @@ public sealed record CrearPedidoClienteRequestDto(
     decimal DescuentoRapidoGlobal = 0m,
     bool EvaluarPromocionesAutomaticas = true,
     string? Observaciones = null,
-    string? ClienteNotas = null);
+    string? ClienteNotas = null,
+    bool DescontarInventario = true);
 
 public sealed record PedidoClienteDto(
     long PedidoClienteId,
@@ -38,9 +39,10 @@ public sealed record PedidoClienteDto(
     decimal TotalAbonado,
     decimal SaldoPendiente,
     DateTime FechaCreacionUtc,
-    DateOnly FechaEstimadaEntrega,
+    DateOnly? FechaEstimadaEntrega,
     DateTime? FechaEntregaRealUtc,
-    string Estado);
+    string Estado,
+    bool DescontarInventario = true);
 
 public sealed record EntregarPedidoRequestDto(
     long PedidoClienteId,

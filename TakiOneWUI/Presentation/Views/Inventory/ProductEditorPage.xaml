@@ -9,7 +9,7 @@
     mc:Ignorable="d">
 
     <ScrollViewer Padding="16">
-        <StackPanel Spacing="12" MaxWidth="680" HorizontalAlignment="Left">
+        <StackPanel Spacing="12" MaxWidth="720" HorizontalAlignment="Left">
             <TextBlock Text="Alta / Edición de Producto o Servicio" Style="{StaticResource PageTitleTextStyle}" />
             <InfoBar x:Name="StatusBar" IsOpen="False" />
 
@@ -25,7 +25,29 @@
                         <Button Content="Generar Código" Style="{StaticResource TouchButtonStyle}" Click="OnGenerarCodigoClick" VerticalAlignment="Bottom" />
                     </StackPanel>
 
-                    <ComboBox x:Name="DepartamentoBox" Header="Departamento *" DisplayMemberPath="Nombre" HorizontalAlignment="Stretch" MinHeight="48" />
+                    <!-- Selector jerárquico Departamento raíz + Subdepartamento opcional -->
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox
+                            x:Name="DepartamentoBox"
+                            Grid.Column="0"
+                            Header="Departamento *"
+                            DisplayMemberPath="Nombre"
+                            HorizontalAlignment="Stretch"
+                            MinHeight="48"
+                            SelectionChanged="OnRootDepartamentoChanged" />
+                        <ComboBox
+                            x:Name="SubdepartamentoBox"
+                            Grid.Column="1"
+                            Header="Subdepartamento (opcional)"
+                            DisplayMemberPath="Nombre"
+                            HorizontalAlignment="Stretch"
+                            MinHeight="48" />
+                    </Grid>
+
                     <TextBox x:Name="NombreBox" Header="Nombre *" PlaceholderText="Ej. Tortillas 1 kg / Cable calibre 12 / Instalación" MinHeight="48" />
                     <TextBox x:Name="DescripcionBox" Header="Descripción (opcional)" MinHeight="48" />
 
@@ -58,15 +80,42 @@
                 </StackPanel>
             </Border>
 
-            <!-- Tarjeta visual y venta por monto libre para POS táctil -->
+            <!-- Tarjeta visual e imagen local fuera de la BD -->
             <Border Style="{StaticResource TouchCardBorderStyle}">
                 <StackPanel Spacing="10">
-                    <TextBlock Text="Configuración Táctil en POS" Style="{StaticResource SectionTitleTextStyle}" />
+                    <TextBlock Text="Configuración Táctil e Imagen Local en POS" Style="{StaticResource SectionTitleTextStyle}" />
                     <CheckBox x:Name="PermiteMontoLibreCheck" Content="Permitir venta por monto libre en pesos (ej. '$20 de producto' calculando cantidad exacta)" />
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <TextBox x:Name="ColorHexBox" Header="Color de tarjeta (HEX)" Text="#F8FAFC" Width="180" MinHeight="48" />
-                        <TextBox x:Name="ImagenRutaBox" Header="Ruta de imagen (opcional)" Width="380" MinHeight="48" PlaceholderText="Ej. C:\Imagenes\producto.png" />
-                    </StackPanel>
+
+                    <TextBox x:Name="ColorHexBox" Header="Color de tarjeta (HEX)" Text="#F8FAFC" Width="180" HorizontalAlignment="Left" MinHeight="48" />
+
+                    <Grid ColumnSpacing="14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="110" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border
+                            Grid.Column="0"
+                            Width="110"
+                            Height="110"
+                            CornerRadius="8"
+                            Background="{StaticResource SurfaceSubtleBrush}"
+                            BorderBrush="{StaticResource BorderStrongBrush}"
+                            BorderThickness="1">
+                            <Grid>
+                                <TextBlock x:Name="ProductImgPlaceholder" Text="Sin imagen" FontSize="12" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Image x:Name="ProductImgPreview" Stretch="UniformToFill" />
+                            </Grid>
+                        </Border>
+
+                        <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
+                            <TextBlock Text="La imagen se guarda localmente en la app (no en SQL Server)." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Content="Seleccionar imagen..." Style="{StaticResource TouchButtonStyle}" Click="OnSelectImageClick" />
+                                <Button Content="Quitar imagen" Style="{StaticResource TouchDangerButtonStyle}" Click="OnRemoveImageClick" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
                 </StackPanel>
             </Border>
 

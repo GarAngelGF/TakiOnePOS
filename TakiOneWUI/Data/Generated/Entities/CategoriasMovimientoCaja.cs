@@ -22,8 +22,6 @@ public partial class CategoriasMovimientoCaja
 
     public DateTime FechaCreacionUtc { get; set; }
 
-    public virtual ICollection<GastosRecurrentes> GastosRecurrentes { get; set; } = new List<GastosRecurrentes>();
-
     public virtual ICollection<MovimientosCaja> MovimientosCaja { get; set; } = new List<MovimientosCaja>();
 
     public virtual NaturalezasMovimientoCaja NaturalezaCodigoNavigation { get; set; } = null!;

@@ -28,6 +28,8 @@ public partial class App : Application
 
     private Window? _window;
 
+    public static Window? MainAppWindow { get; private set; }
+
     public static IServiceProvider Services { get; private set; } = null!;
 
     public App()
@@ -73,6 +75,7 @@ public partial class App : Application
         TryAttachProtocolActivation();
 
         _window = new MainWindow();
+        MainAppWindow = _window;
         _window.Activate();
     }
 

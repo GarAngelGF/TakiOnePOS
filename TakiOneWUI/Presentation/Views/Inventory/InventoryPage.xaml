@@ -5,69 +5,276 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="{StaticResource SurfaceCanvasBrush}"
     mc:Ignorable="d">
 
-    <Grid RowSpacing="10">
+    <Grid Padding="16" RowSpacing="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <StackPanel Orientation="Horizontal" Spacing="8">
-            <TextBlock Text="Inventario y Catálogo de Productos" FontSize="22" FontWeight="SemiBold" />
-            <Button Content="+ Nuevo Producto / Servicio" Click="OnNuevoProductoClick" />
-            <Button Content="Editar Seleccionado" Click="OnEditarProductoClick" />
-            <Button Content="Desactivar" Click="OnDesactivarClick" />
-        </StackPanel>
+        <!-- Encabezado y pestañas -->
+        <Grid Grid.Row="0" ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="2">
+                <TextBlock Text="Inventario, Catálogo y Departamentos" Style="{StaticResource PageTitleTextStyle}" />
+                <TextBlock x:Name="AlertasText" Text="Alertas de stock bajo: 0" Style="{StaticResource BodySecondaryTextStyle}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <Button x:Name="TabProductsBtn" Grid.Column="1" Content="Productos y Stock" Style="{StaticResource TouchPrimaryButtonStyle}" Click="OnSelectTabClick" Tag="PRODUCTS" />
+            <Button x:Name="TabDepartmentsBtn" Grid.Column="2" Content="Departamentos y Subdepartamentos" Style="{StaticResource TouchButtonStyle}" Click="OnSelectTabClick" Tag="DEPARTMENTS" />
+        </Grid>
 
         <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" />
 
-        <StackPanel Grid.Row="2" Spacing="8">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <TextBox x:Name="SearchBox" PlaceholderText="Buscar producto..." Width="240" />
-                <Button Content="Buscar" Click="OnBuscarClick" />
-                <TextBox x:Name="NuevoDeptoBox" PlaceholderText="Nuevo departamento rápido..." Width="220" />
-                <Button Content="+ Crear Departamento" Click="OnCrearDeptoClick" />
-            </StackPanel>
-            <TextBlock x:Name="AlertasText" Text="Alertas de stock bajo: 0" FontWeight="SemiBold" />
-        </StackPanel>
+        <!-- SECCIÓN 1: PRODUCTOS Y STOCK -->
+        <Grid x:Name="ProductsSection" Grid.Row="2" Grid.RowSpan="2" RowSpacing="10">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
 
-        <ListView x:Name="ProductsList" Grid.Row="3" SelectionMode="Single">
-            <ListView.ItemTemplate>
-                <DataTemplate>
-                    <StackPanel Padding="4">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <TextBlock Text="{Binding CodigoProducto}" FontWeight="SemiBold" />
-                            <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" />
-                            <TextBlock Text="{Binding DepartamentoNombre}" />
-                            <TextBlock Text="Servicio:" FontSize="12" />
-                            <TextBlock Text="{Binding EsServicio}" FontSize="12" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="12">
-                            <TextBlock Text="Costo:" FontSize="12" />
-                            <TextBlock Text="{Binding CostoCompra}" FontSize="12" />
-                            <TextBlock Text="Precio:" FontSize="12" />
-                            <TextBlock Text="{Binding PrecioVenta}" FontSize="12" />
-                            <TextBlock Text="Actual:" FontSize="12" />
-                            <TextBlock Text="{Binding StockActual}" FontSize="12" />
-                            <TextBlock Text="Reserv:" FontSize="12" />
-                            <TextBlock Text="{Binding StockReservado}" FontSize="12" />
-                            <TextBlock Text="Disp:" FontSize="12" />
-                            <TextBlock Text="{Binding StockDisponible}" FontSize="12" />
-                        </StackPanel>
+            <Border Grid.Row="0" Style="{StaticResource TouchCardBorderStyle}" Padding="10">
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBox x:Name="SearchBox" Grid.Column="0" MinHeight="48" PlaceholderText="Buscar producto por nombre o código..." VerticalContentAlignment="Center" />
+                    <Button Grid.Column="1" Content="Buscar" Style="{StaticResource TouchButtonStyle}" Click="OnBuscarClick" />
+                    <Button Grid.Column="2" Content="+ Nuevo Producto" Style="{StaticResource TouchPrimaryButtonStyle}" Click="OnNuevoProductoClick" />
+                    <Button Grid.Column="3" Content="Editar" Style="{StaticResource TouchButtonStyle}" Click="OnEditarProductoClick" />
+                    <Button Grid.Column="4" Content="Desactivar" Style="{StaticResource TouchDangerButtonStyle}" Click="OnDesactivarClick" />
+                </Grid>
+            </Border>
+
+            <Border Grid.Row="1" Style="{StaticResource TouchCardBorderStyle}">
+                <ListView x:Name="ProductsList" SelectionMode="Single">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="Padding" Value="0,3" />
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="12,8">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Spacing="2">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" FontSize="15" />
+                                            <TextBlock Text="{Binding CodigoProducto}" Style="{StaticResource CaptionMutedTextStyle}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding DepartamentoNombre}" Style="{StaticResource CaptionMutedTextStyle}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <TextBlock Text="Precio / Costo" Style="{StaticResource CaptionMutedTextStyle}" HorizontalAlignment="Right" />
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Text="{Binding PrecioVenta}" FontWeight="Bold" FontSize="15" />
+                                            <TextBlock Text="{Binding CostoCompra}" Style="{StaticResource CaptionMutedTextStyle}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <TextBlock Text="Stock Disp. / Actual" Style="{StaticResource CaptionMutedTextStyle}" HorizontalAlignment="Right" />
+                                        <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                                            <TextBlock Text="{Binding StockDisponible}" FontWeight="Bold" Foreground="{StaticResource AccentPrimaryBrush}" />
+                                            <TextBlock Text="/" Style="{StaticResource CaptionMutedTextStyle}" />
+                                            <TextBlock Text="{Binding StockActual}" Style="{StaticResource CaptionMutedTextStyle}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </Border>
+
+            <Border Grid.Row="2" Style="{StaticResource TouchCardBorderStyle}" Padding="10">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <TextBox x:Name="AjusteCantBox" Header="Ajuste Manual Cantidad" Text="1" Width="170" MinHeight="48" />
+                    <TextBox x:Name="AjusteMotivoBox" Header="Motivo Kardex" PlaceholderText="Ej. Conteo físico" Width="280" MinHeight="48" />
+                    <Button Content="+ Sumar Stock" Style="{StaticResource TouchPrimaryButtonStyle}" Click="OnSumarStockClick" VerticalAlignment="Bottom" />
+                    <Button Content="- Restar Stock" Style="{StaticResource TouchDangerButtonStyle}" Click="OnRestarStockClick" VerticalAlignment="Bottom" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- SECCIÓN 2: DEPARTAMENTOS Y SUBDEPARTAMENTOS (MÁXIMO 1 SUBNIVEL) -->
+        <Grid x:Name="DepartmentsSection" Grid.Row="2" Grid.RowSpan="2" Visibility="Collapsed" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="1.25*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Columna 1: Departamentos Raíz -->
+            <Border Grid.Column="0" Style="{StaticResource TouchCardBorderStyle}">
+                <Grid RowSpacing="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Text="Departamentos Raíz" Style="{StaticResource SectionTitleTextStyle}" />
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6">
+                        <Button Content="+ Nuevo Raíz" Style="{StaticResource TouchPrimaryButtonStyle}" MinHeight="44" Click="OnNuevoRootDeptoClick" />
+                        <Button Content="Desactivar" Style="{StaticResource TouchDangerButtonStyle}" MinHeight="44" Click="OnDesactivarRootDeptoClick" />
                     </StackPanel>
-                </DataTemplate>
-            </ListView.ItemTemplate>
-        </ListView>
 
-        <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="8" Padding="0,8,0,0">
-            <TextBox x:Name="AjusteCantBox" Header="Ajuste Manual Cant." Text="1" Width="140" />
-            <TextBox x:Name="AjusteMotivoBox" Header="Motivo Kardex" PlaceholderText="Ej. Conteo físico" Width="220" />
-            <Button Content="+ Sumar Stock" Click="OnSumarStockClick" VerticalAlignment="Bottom" />
-            <Button Content="- Restar Stock" Click="OnRestarStockClick" VerticalAlignment="Bottom" />
-        </StackPanel>
+                    <ListView x:Name="RootDepartmentsList" Grid.Row="2" SelectionMode="Single" SelectionChanged="OnRootDepartmentSelected">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Padding" Value="0,3" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="10,8">
+                                    <Grid ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" FontSize="15" />
+                                            <TextBlock Text="{Binding ColorTarjetaHex}" Style="{StaticResource CaptionMutedTextStyle}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <TextBlock Text="Subdeptos" Style="{StaticResource CaptionMutedTextStyle}" HorizontalAlignment="Right" />
+                                            <TextBlock Text="{Binding TotalSubdepartamentos}" FontWeight="Bold" HorizontalAlignment="Right" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+            </Border>
+
+            <!-- Columna 2: N Subdepartamentos del Departamento Raíz seleccionado -->
+            <Border Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}">
+                <Grid RowSpacing="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="Subdepartamentos" Style="{StaticResource SectionTitleTextStyle}" />
+                        <TextBlock x:Name="SubdeptParentTitleText" Text="Selecciona un departamento raíz" Style="{StaticResource CaptionMutedTextStyle}" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6">
+                        <Button x:Name="NuevoSubdeptoBtn" Content="+ Nuevo Subdepartamento" Style="{StaticResource TouchPrimaryButtonStyle}" MinHeight="44" IsEnabled="False" Click="OnNuevoSubdeptoClick" />
+                        <Button x:Name="DesactivarSubdeptoBtn" Content="Desactivar" Style="{StaticResource TouchDangerButtonStyle}" MinHeight="44" IsEnabled="False" Click="OnDesactivarSubdeptoClick" />
+                    </StackPanel>
+
+                    <ListView x:Name="SubdepartmentsList" Grid.Row="2" SelectionMode="Single" SelectionChanged="OnSubdepartmentSelected">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Padding" Value="0,3" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="10,8">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" FontSize="15" />
+                                        <TextBlock Text="{Binding NombreJerarquico}" Style="{StaticResource CaptionMutedTextStyle}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+            </Border>
+
+            <!-- Columna 3: Editor de Departamento / Subdepartamento con Imagen Local -->
+            <Border Grid.Column="2" Style="{StaticResource TouchCardBorderStyle}">
+                <ScrollViewer>
+                    <StackPanel Spacing="10">
+                        <TextBlock x:Name="DeptEditorTitleText" Text="Nuevo Departamento Raíz" Style="{StaticResource SectionTitleTextStyle}" />
+
+                        <!-- Aviso claro cuando se edita un subdepartamento (máx 1 subnivel) -->
+                        <InfoBar
+                            x:Name="SubdeptDepthNotice"
+                            IsOpen="False"
+                            IsClosable="False"
+                            Severity="Informational"
+                            Title="Subdepartamento (nivel máximo)"
+                            Message="Este registro es un subdepartamento; no admite subdepartamentos hijos (máximo 1 subnivel)." />
+
+                        <TextBox x:Name="DeptNombreBox" Header="Nombre *" MinHeight="48" PlaceholderText="Ej. Bebidas / Refrescos" />
+                        <TextBox x:Name="DeptDescBox" Header="Descripción (opcional)" MinHeight="48" />
+
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="DeptColorBox" Grid.Column="0" Header="Color tarjeta (HEX)" Text="#EFF6FF" MinHeight="48" />
+                            <TextBox x:Name="DeptOrdenBox" Grid.Column="1" Header="Orden visual" Text="0" MinHeight="48" />
+                        </Grid>
+
+                        <!-- Selector de imagen local (fuera de BD) -->
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Imagen local de tarjeta (opcional)" Style="{StaticResource CardTitleTextStyle}" />
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="96" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <Border
+                                    Grid.Column="0"
+                                    Width="96"
+                                    Height="96"
+                                    CornerRadius="8"
+                                    Background="{StaticResource SurfaceSubtleBrush}"
+                                    BorderBrush="{StaticResource BorderStrongBrush}"
+                                    BorderThickness="1">
+                                    <Grid>
+                                        <TextBlock x:Name="DeptImgPlaceholder" Text="Sin imagen" FontSize="11" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        <Image x:Name="DeptImgPreview" Stretch="UniformToFill" />
+                                    </Grid>
+                                </Border>
+
+                                <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
+                                    <Button Content="Seleccionar imagen..." Style="{StaticResource TouchButtonStyle}" HorizontalAlignment="Stretch" Click="OnSelectDeptImageClick" />
+                                    <Button Content="Quitar imagen" Style="{StaticResource TouchDangerButtonStyle}" HorizontalAlignment="Stretch" Click="OnRemoveDeptImageClick" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+
+                        <Button
+                            x:Name="GuardarDeptoBtn"
+                            Content="Guardar Departamento"
+                            Style="{StaticResource TouchPrimaryButtonStyle}"
+                            HorizontalAlignment="Stretch"
+                            Click="OnGuardarDeptoClick" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
     </Grid>
 </Page>

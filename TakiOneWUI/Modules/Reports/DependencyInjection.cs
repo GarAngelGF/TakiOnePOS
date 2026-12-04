@@ -10,6 +10,7 @@ public static class DependencyInjection
     {
         services.AddTransient<ReporteVentasService>();
         services.AddTransient<ReporteCorteCajaService>();
+        services.AddTransient<ReporteAperturasCajonService>();
         services.AddTransient<ReportePedidosService>();
         services.AddTransient<ReporteGastosService>();
         services.AddTransient<ReporteStockService>();

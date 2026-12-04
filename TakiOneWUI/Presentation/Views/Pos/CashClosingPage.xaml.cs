@@ -25,7 +25,7 @@ public sealed partial class CashClosingPage : Page
     {
         base.OnNavigatedTo(e);
         AplicarReflowNumPad();
-        await CargarPendienteAsync();
+        await CargarTodoAsync();
     }
 
     private void OnSessionChanged(object? sender, EventArgs e) =>
@@ -37,7 +37,82 @@ public sealed partial class CashClosingPage : Page
     }
 
     private async void OnRefreshClick(object sender, RoutedEventArgs e) =>
+        await CargarTodoAsync();
+
+    private async Task CargarTodoAsync()
+    {
+        await CargarCortesAutomaticosPendientesAsync();
         await CargarPendienteAsync();
+    }
+
+    private async Task CargarCortesAutomaticosPendientesAsync()
+    {
+        var autoRes = await _vm.ListarCortesAutomaticosPendientesAsync();
+        if (autoRes.IsFailure || autoRes.Value is null || autoRes.Value.Count == 0)
+        {
+            AutoPendingSection.Visibility = Visibility.Collapsed;
+            AutoPendingList.ItemsSource = null;
+            AutoPendingCaptureGrid.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var rows = autoRes.Value.Select(c => new AutoPendingCutItem(c)).ToList();
+        AutoPendingHeaderText.Text = $"Cortes automáticos pendientes de conteo ({rows.Count})";
+        AutoPendingList.ItemsSource = rows;
+        AutoPendingSection.Visibility = Visibility.Visible;
+        AutoPendingList.SelectedIndex = 0;
+    }
+
+    private void OnAutoPendingSelected(object sender, SelectionChangedEventArgs e)
+    {
+        if (AutoPendingList.SelectedItem is AutoPendingCutItem item)
+        {
+            AutoPendingCaptureGrid.Visibility = Visibility.Visible;
+            AutoContadoBox.Text = string.Empty;
+            AutoObsBox.Text = string.Empty;
+            AutoContadoBox.PlaceholderText = item.Corte.EfectivoEsperado.ToString("0.00", CultureInfo.InvariantCulture);
+        }
+        else
+        {
+            AutoPendingCaptureGrid.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private async void OnRegistrarConteoAutoClick(object sender, RoutedEventArgs e)
+    {
+        if (AutoPendingList.SelectedItem is not AutoPendingCutItem item)
+            return;
+
+        if (!TryParseAmount(AutoContadoBox.Text, out var contado) || contado < 0m)
+        {
+            ShowStatus("Captura el monto de efectivo contado ese día (mayor o igual a cero).", InfoBarSeverity.Warning);
+            return;
+        }
+
+        GuardarConteoAutoBtn.IsEnabled = false;
+        try
+        {
+            var res = await _vm.RegistrarConteoAutomaticoAsync(item.Corte.CorteCajaId, contado, AutoObsBox.Text);
+            if (res.IsFailure)
+            {
+                ShowStatus($"{res.ErrorCode}: {res.ErrorMessage}", InfoBarSeverity.Error);
+                return;
+            }
+
+            var c = res.Value!;
+            ShowStatus(
+                $"Conteo del corte automático #{c.CorteCajaId} registrado. Esperado: {c.EfectivoEsperado:C2} | Contado: {c.EfectivoContado:C2} | Diferencia: {c.DiferenciaCierre:C2}",
+                InfoBarSeverity.Success);
+
+            AutoContadoBox.Text = string.Empty;
+            AutoObsBox.Text = string.Empty;
+            await CargarCortesAutomaticosPendientesAsync();
+        }
+        finally
+        {
+            GuardarConteoAutoBtn.IsEnabled = true;
+        }
+    }
 
     private async Task CargarPendienteAsync()
     {
@@ -49,7 +124,11 @@ public sealed partial class CashClosingPage : Page
         }
 
         _pendiente = res.Value!;
-        PeriodoText.Text = $"{_pendiente.NombreCaja} · Pendiente desde {_pendiente.FechaInicioPeriodoUtc.ToLocalTime():dd/MM/yyyy HH:mm}";
+        var inicioLocal = _pendiente.FechaInicioPeriodoUtc.Kind == DateTimeKind.Local
+            ? _pendiente.FechaInicioPeriodoUtc
+            : DateTime.SpecifyKind(_pendiente.FechaInicioPeriodoUtc, DateTimeKind.Utc).ToLocalTime();
+
+        PeriodoText.Text = $"{_pendiente.NombreCaja} · Pendiente desde {inicioLocal:dd/MM/yyyy HH:mm}";
         EsperadoText.Text = _pendiente.EfectivoEsperado.ToString("C2");
         OperacionesText.Text = $"{_pendiente.OperacionesPendientes} operaciones pendientes";
         AperturasText.Text = $"Aperturas cajón: {_pendiente.TotalAperturasCajon} (Manuales: {_pendiente.AperturasManualesSinVenta})";
@@ -93,7 +172,7 @@ public sealed partial class CashClosingPage : Page
     private void ActualizarDiferencia()
     {
         var esperado = _pendiente?.EfectivoEsperado ?? 0m;
-        decimal.TryParse(EfectivoContadoBox.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out var contado);
+        TryParseAmount(EfectivoContadoBox.Text, out var contado);
         var diff = _vm.CalcularDiferencia(esperado, contado);
 
         if (diff == 0m)
@@ -118,7 +197,7 @@ public sealed partial class CashClosingPage : Page
 
     private async Task ConfirmarCorteAsync()
     {
-        if (!decimal.TryParse(EfectivoContadoBox.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out var contado) || contado < 0m)
+        if (!TryParseAmount(EfectivoContadoBox.Text, out var contado) || contado < 0m)
         {
             ShowStatus("Captura el monto de efectivo contado físicamente en cajón.", InfoBarSeverity.Warning);
             return;
@@ -138,7 +217,7 @@ public sealed partial class CashClosingPage : Page
             ShowStatus($"Corte de Caja #{c.CorteCajaId} registrado. Esperado: {c.EfectivoEsperado:C2} | Contado: {c.EfectivoContado:C2} | Diferencia: {c.DiferenciaCierre:C2}", InfoBarSeverity.Success);
             EfectivoContadoBox.Text = string.Empty;
             ObservacionesBox.Text = string.Empty;
-            await CargarPendienteAsync();
+            await CargarTodoAsync();
         }
         finally
         {
@@ -146,18 +225,17 @@ public sealed partial class CashClosingPage : Page
         }
     }
 
-    private async void OnAbrirCajonManualClick(object sender, RoutedEventArgs e)
+    private static bool TryParseAmount(string? raw, out decimal value)
     {
-        var res = await _vm.AbrirCajonManualAsync(MotivoCajonBox.Text);
-        if (res.IsFailure)
+        if (string.IsNullOrWhiteSpace(raw))
         {
-            ShowStatus(res.ErrorMessage ?? "No se pudo abrir el cajón.", InfoBarSeverity.Warning);
-            return;
+            value = 0m;
+            return false;
         }
 
-        ShowStatus($"Apertura manual registrada (#{res.Value}).", InfoBarSeverity.Success);
-        MotivoCajonBox.Text = string.Empty;
-        await CargarPendienteAsync();
+        var trimmed = raw.Trim();
+        return decimal.TryParse(trimmed, NumberStyles.Any, CultureInfo.InvariantCulture, out value)
+            || decimal.TryParse(trimmed, NumberStyles.Any, CultureInfo.CurrentCulture, out value);
     }
 
     private void ShowStatus(string message, InfoBarSeverity severity)
@@ -165,5 +243,22 @@ public sealed partial class CashClosingPage : Page
         StatusBar.Severity = severity;
         StatusBar.Message = message;
         StatusBar.IsOpen = true;
+    }
+
+    private sealed class AutoPendingCutItem
+    {
+        public AutoPendingCutItem(CorteCajaDto corte)
+        {
+            Corte = corte;
+            var fechaDia = DateTime.SpecifyKind(corte.FechaCierreUtc, DateTimeKind.Utc).ToLocalTime();
+            TituloDia = $"Corte automático #{corte.CorteCajaId} · Día {fechaDia:dd/MM/yyyy} · {corte.NombreCaja}";
+            SubtituloResumen = $"Ventas Ef: {corte.TotalVentasEfectivo:C2} | Tarjeta: {corte.TotalVentasTarjetaMp:C2} | Transf: {corte.TotalVentasTransf:C2}";
+            EsperadoTexto = corte.EfectivoEsperado.ToString("C2");
+        }
+
+        public CorteCajaDto Corte { get; }
+        public string TituloDia { get; }
+        public string SubtituloResumen { get; }
+        public string EsperadoTexto { get; }
     }
 }

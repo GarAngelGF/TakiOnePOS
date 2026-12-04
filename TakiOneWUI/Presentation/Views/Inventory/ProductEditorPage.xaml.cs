@@ -9,8 +9,13 @@ namespace TakiOneWUI.Presentation.Views.Inventory;
 
 public sealed partial class ProductEditorPage : Page
 {
+    private sealed record SubdepartamentoOption(int? DepartamentoId, string Nombre);
+
     private readonly ProductEditorViewModel _vm;
     private readonly INavigationService _navigation;
+
+    private IReadOnlyList<DepartamentoDto> _todosDepartamentos = Array.Empty<DepartamentoDto>();
+    private string? _imagenRutaActual;
 
     public ProductEditorPage()
     {
@@ -25,8 +30,16 @@ public sealed partial class ProductEditorPage : Page
         var deptos = await _vm.ListarDepartamentosAsync();
         if (deptos.IsSuccess)
         {
-            DepartamentoBox.ItemsSource = deptos.Value;
-            if (deptos.Value!.Count > 0) DepartamentoBox.SelectedIndex = 0;
+            _todosDepartamentos = deptos.Value!;
+            var raices = _todosDepartamentos
+                .Where(d => !d.EsSubdepartamento)
+                .OrderBy(d => d.OrdenVisual)
+                .ThenBy(d => d.Nombre)
+                .ToList();
+
+            DepartamentoBox.ItemsSource = raices;
+            if (raices.Count > 0)
+                DepartamentoBox.SelectedIndex = 0;
         }
 
         var margen = await _vm.ObtenerMargenDefaultAsync();
@@ -45,8 +58,96 @@ public sealed partial class ProductEditorPage : Page
             StockMinimoBox.Text = prod.StockMinimo.ToString("0.###");
             PermiteMontoLibreCheck.IsChecked = prod.PermiteVentaPorMonto;
             ColorHexBox.Text = prod.ColorTarjetaHex;
-            ImagenRutaBox.Text = prod.ImagenRuta ?? string.Empty;
+            _imagenRutaActual = prod.ImagenRuta;
+            SeleccionarJerarquiaDepartamento(prod.DepartamentoId);
         }
+        else
+        {
+            _imagenRutaActual = null;
+        }
+
+        ActualizarPreviewImagen();
+    }
+
+    private void SeleccionarJerarquiaDepartamento(int departamentoId)
+    {
+        var asignado = _todosDepartamentos.FirstOrDefault(d => d.DepartamentoId == departamentoId);
+        if (asignado is null)
+            return;
+
+        var raices = DepartamentoBox.ItemsSource as IReadOnlyList<DepartamentoDto>;
+        if (raices is null)
+            return;
+
+        var rootId = asignado.DepartamentoPadreId ?? asignado.DepartamentoId;
+        var rootMatch = raices.FirstOrDefault(r => r.DepartamentoId == rootId);
+        if (rootMatch is not null)
+        {
+            DepartamentoBox.SelectedItem = rootMatch;
+            PoblarSubdepartamentosParaRaiz(rootMatch.DepartamentoId, asignado.EsSubdepartamento ? asignado.DepartamentoId : null);
+        }
+    }
+
+    private void OnRootDepartamentoChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (DepartamentoBox.SelectedItem is DepartamentoDto raiz)
+            PoblarSubdepartamentosParaRaiz(raiz.DepartamentoId, null);
+    }
+
+    private void PoblarSubdepartamentosParaRaiz(int rootId, int? subdeptoSeleccionarId)
+    {
+        var opciones = new List<SubdepartamentoOption>
+        {
+            new(null, "(Sin subdepartamento — asignar al departamento raíz)")
+        };
+
+        var hijos = _todosDepartamentos
+            .Where(d => d.DepartamentoPadreId == rootId)
+            .OrderBy(d => d.OrdenVisual)
+            .ThenBy(d => d.Nombre);
+
+        foreach (var h in hijos)
+            opciones.Add(new SubdepartamentoOption(h.DepartamentoId, h.Nombre));
+
+        SubdepartamentoBox.ItemsSource = opciones;
+        SubdepartamentoBox.IsEnabled = opciones.Count > 1;
+
+        var selected = subdeptoSeleccionarId.HasValue
+            ? opciones.FirstOrDefault(o => o.DepartamentoId == subdeptoSeleccionarId.Value) ?? opciones[0]
+            : opciones[0];
+        SubdepartamentoBox.SelectedItem = selected;
+    }
+
+    private async void OnSelectImageClick(object sender, RoutedEventArgs e)
+    {
+        var picked = await ImagePickerHelper.PickImageFilePathAsync();
+        if (string.IsNullOrWhiteSpace(picked))
+            return;
+
+        var res = await _vm.GuardarImagenProductoAsync(picked, _imagenRutaActual);
+        if (res.IsFailure)
+        {
+            ShowStatus(res.ErrorMessage ?? "No se pudo guardar la imagen local.", InfoBarSeverity.Error);
+            return;
+        }
+
+        _imagenRutaActual = res.Value;
+        ActualizarPreviewImagen();
+    }
+
+    private void OnRemoveImageClick(object sender, RoutedEventArgs e)
+    {
+        _vm.EliminarImagenLocal(_imagenRutaActual);
+        _imagenRutaActual = null;
+        ActualizarPreviewImagen();
+    }
+
+    private void ActualizarPreviewImagen()
+    {
+        var abs = _vm.ResolverRutaImagen(_imagenRutaActual);
+        var bmp = ImagePickerHelper.TryLoadBitmapImage(abs, decodePixelWidth: 180);
+        ProductImgPreview.Source = bmp;
+        ProductImgPlaceholder.Visibility = bmp is null ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnServicioToggled(object sender, RoutedEventArgs e)
@@ -81,11 +182,14 @@ public sealed partial class ProductEditorPage : Page
 
     private async void OnGuardarClick(object sender, RoutedEventArgs e)
     {
-        if (DepartamentoBox.SelectedItem is not DepartamentoDto depto)
+        if (DepartamentoBox.SelectedItem is not DepartamentoDto raiz)
         {
             ShowStatus("Crea o selecciona un Departamento en la pantalla de Inventario primero.", InfoBarSeverity.Warning);
             return;
         }
+
+        var subOpt = SubdepartamentoBox.SelectedItem as SubdepartamentoOption;
+        var deptoDestinoId = subOpt?.DepartamentoId ?? raiz.DepartamentoId;
 
         decimal.TryParse(CostoBox.Text, out var costo);
         decimal.TryParse(PrecioVentaBox.Text, out var precio);
@@ -97,7 +201,7 @@ public sealed partial class ProductEditorPage : Page
 
         var res = await _vm.GuardarAsync(
             CodigoBox.Text,
-            depto.DepartamentoId,
+            deptoDestinoId,
             NombreBox.Text,
             DescripcionBox.Text,
             tipoCod,
@@ -107,7 +211,7 @@ public sealed partial class ProductEditorPage : Page
             precio,
             stockIni,
             stockMin,
-            ImagenRutaBox.Text,
+            _imagenRutaActual,
             ColorHexBox.Text,
             PermiteMontoLibreCheck.IsChecked == true);
 

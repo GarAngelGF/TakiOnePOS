@@ -8,6 +8,8 @@ public partial class DetalleVentas
 
     public string CodigoProducto { get; set; } = null!;
 
+    public string? DescripcionPersonalizada { get; set; }
+
     public decimal Cantidad { get; set; }
 
     public decimal CostoUnitarioHistorico { get; set; }

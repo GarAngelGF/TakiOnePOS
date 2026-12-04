@@ -19,10 +19,12 @@ public static class DependencyInjection
     {
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<IDialogService, DialogService>();
+        services.AddSingleton<IPosCheckoutModalService, PosCheckoutModalService>();
         services.AddSingleton<IToastNotificationService, ToastNotificationService>();
         services.AddSingleton<PosCartState>();
+        services.AddTransient<PosTicketPrintService>();
 
-        // ViewModels (24)
+        // ViewModels (26)
         services.AddTransient<FirstTimeSetupViewModel>();
         services.AddTransient<UserSelectorViewModel>();
         services.AddTransient<PinLoginViewModel>();
@@ -30,7 +32,6 @@ public static class DependencyInjection
 
         services.AddTransient<CashFlowViewModel>();
         services.AddTransient<CashCategoriesViewModel>();
-        services.AddTransient<RecurringExpensesViewModel>();
 
         services.AddTransient<InventoryViewModel>();
         services.AddTransient<ProductEditorViewModel>();
@@ -41,6 +42,7 @@ public static class DependencyInjection
         services.AddTransient<PosMainViewModel>();
         services.AddTransient<CheckoutAdvanceOrderViewModel>();
         services.AddTransient<CashClosingViewModel>();
+        services.AddTransient<ManualDrawerOpenViewModel>();
 
         services.AddTransient<PromotionsViewModel>();
         services.AddTransient<PromotionEditorViewModel>();
@@ -49,6 +51,8 @@ public static class DependencyInjection
 
         services.AddTransient<SalesReportViewModel>();
         services.AddTransient<CashCutReportViewModel>();
+        services.AddTransient<CashFlowReportViewModel>();
+        services.AddTransient<DrawerOpeningsReportViewModel>();
 
         services.AddTransient<HardwareSettingsViewModel>();
         services.AddTransient<MercadoPagoLinkViewModel>();

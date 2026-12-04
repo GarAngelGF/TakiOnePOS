@@ -50,6 +50,11 @@ public sealed partial class MenuHubPage : Page
         TileSuppliers.Visibility = adminVis;
         TilePurchaseOrders.Visibility = adminVis;
 
+        // Ocultar apertura manual de cajón sin venta cuando fue deshabilitada por el Administrador Principal
+        TileManualDrawerOpen.Visibility = _session.PermitirAperturaCajonSinVenta
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
         ColReportsDef.Width = esAdmin ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
         ColSettingsDef.Width = esAdmin ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
     }
@@ -64,7 +69,7 @@ public sealed partial class MenuHubPage : Page
             "PosMain" => typeof(PosMainPage),
             "CashClosing" => typeof(CashClosingPage),
             "CashFlow" => typeof(CashFlowPage),
-            "CheckoutAdvance" => typeof(CheckoutAdvanceOrderPage),
+            "ManualDrawerOpen" => typeof(ManualDrawerOpenPage),
             "PendingOrders" => typeof(PendingOrdersPage),
             "OrdersHistory" => typeof(OrdersHistoryPage),
             "Inventory" => typeof(InventoryPage),
@@ -75,7 +80,8 @@ public sealed partial class MenuHubPage : Page
             "PurchaseOrders" => typeof(PurchaseOrdersPage),
             "SalesReport" => typeof(SalesReportPage),
             "CashCutReport" => typeof(CashCutReportPage),
-            "RecurringExpenses" => typeof(RecurringExpensesPage),
+            "CashFlowHistory" => typeof(CashFlowHistoryPage),
+            "DrawerOpeningsReport" => typeof(DrawerOpeningsReportPage),
             "HardwareSettings" => typeof(HardwareSettingsPage),
             "MercadoPagoLink" => typeof(MercadoPagoLinkPage),
             "UsersSettings" => typeof(UsersSettingsPage),

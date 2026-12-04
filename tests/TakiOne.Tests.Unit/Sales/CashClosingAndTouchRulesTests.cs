@@ -9,7 +9,6 @@ using TakiOneWUI.Modules.Sales.CashFlow;
 using TakiOneWUI.Modules.Sales.DTOs;
 using TakiOneWUI.Modules.Sales.Sales;
 using TakiOneWUI.Shared.Abstractions;
-using TakiOneWUI.Shared.Constants;
 using TakiOneWUI.Shared.Results;
 using Xunit;
 
@@ -96,12 +95,12 @@ public sealed class CashClosingAndTouchRulesTests
     }
 
     [Fact]
-    public async Task ReportDirectPrinter_AlwaysBlocksCashDrawerPulseOnCutAndSalesReports()
+    public async Task ReportDirectPrinter_AlwaysBlocksCashDrawerPulseOnCutAndCashFlowReports()
     {
         var ct = TestContext.Current.CancellationToken;
         var spyPrinter = new SpyPrinterService();
         var reportPrinter = new ReportDirectPrinter(spyPrinter);
-        var settings = new PrinterSettings("SPOOLER", "Thermal", null, 80, "1B700019FA");
+        var settings = new PrinterSettings("SPOOLER", "Thermal", null, 80, DrawerTrigger.DefaultPulseHex);
 
         var corte = new ReporteCorteCajaDto(
             CorteCajaId: 42,
@@ -131,15 +130,25 @@ public sealed class CashClosingAndTouchRulesTests
         Assert.True(r1.IsSuccess);
         Assert.False(spyPrinter.LastAbrirCajon);
         Assert.Contains("CORTE DE CAJA #42", spyPrinter.LastContent);
-    }
 
-    [Fact]
-    public void GastosRecurrentes_AdvancesNextDueDateAccurately()
-    {
-        var baseDate = new DateOnly(2026, 1, 31);
-        Assert.Equal(new DateOnly(2026, 2, 28), GastosRecurrentesService.CalcularSiguienteFechaPago(baseDate, "MENSUAL", 31));
-        Assert.Equal(new DateOnly(2026, 2, 7), GastosRecurrentesService.CalcularSiguienteFechaPago(baseDate, "SEMANAL", null));
-        Assert.Equal(new DateOnly(2026, 2, 15), GastosRecurrentesService.CalcularSiguienteFechaPago(baseDate, "QUINCENAL", null));
+        var flujo = new ReporteGastosDto(
+            SucursalId: 1,
+            DesdeUtc: DateTime.UtcNow.AddDays(-1),
+            HastaUtc: DateTime.UtcNow,
+            TotalGastosOperativos: 150m,
+            TotalRetirosSangrias: 300m,
+            TotalIngresosExtra: 50m,
+            Movimientos: new[]
+            {
+                new LineaReporteGastoDto(
+                    1, DateTime.UtcNow, "GASTO_OPERATIVO", "Gasto operativo", true,
+                    "Insumos", true, "Bolsas", 150m, "Admin", false, -150m, 1000m, 850m, null, null, "Caja 1")
+            });
+
+        var r2 = await reportPrinter.ImprimirReporteFlujoEfectivoAsync(flujo, settings, ct);
+        Assert.True(r2.IsSuccess);
+        Assert.False(spyPrinter.LastAbrirCajon);
+        Assert.Contains("AUDITORIA FLUJO DE EFECTIVO", spyPrinter.LastContent);
     }
 
     [Fact]
@@ -176,8 +185,9 @@ public sealed class CashClosingAndTouchRulesTests
     public void DrawerTriggerAndTicketBuilder_ProduceValidEscPosPayload()
     {
         var trigger = new DrawerTrigger();
-        var pulse = trigger.ParsePulseCommand("1B700019FA");
+        var pulse = trigger.ObtenerPulsoEstandar();
         Assert.Equal(new byte[] { 0x1B, 0x70, 0x00, 0x19, 0xFA }, pulse);
+        Assert.Equal("1B700019FA", DrawerTrigger.DefaultPulseHex);
 
         var builder = new TicketBuilder();
         var items = new (string Nombre, decimal Cantidad, decimal PrecioUnit, decimal Subtotal)[]
@@ -204,6 +214,8 @@ public sealed class CashClosingAndTouchRulesTests
     {
         public bool LastAbrirCajon { get; private set; } = true;
         public string LastContent { get; private set; } = string.Empty;
+
+        public IReadOnlyList<string> ListarImpresorasInstaladas() => new[] { "Thermal 80mm" };
 
         public Task<Result> ImprimirTextoAsync(string contenido, PrinterSettings settings, bool abrirCajon = false, CancellationToken cancellationToken = default)
         {

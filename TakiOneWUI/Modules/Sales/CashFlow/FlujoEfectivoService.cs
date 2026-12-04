@@ -117,31 +117,15 @@ public sealed class FlujoEfectivoService
                 request.MontoAbsoluto,
                 conceptoFinal,
                 categoriaMovimientoId: categoria.CategoriaMovimientoId,
-                gastoRecurrenteId: request.GastoRecurrenteId,
                 autorizadoPorUsuarioId: autorizadoPor,
-                referenciaTipo: request.GastoRecurrenteId.HasValue ? "GASTO_RECURRENTE" : "MANUAL",
-                referenciaId: request.GastoRecurrenteId,
+                referenciaTipo: "MANUAL",
+                referenciaId: null,
                 cancellationToken).ConfigureAwait(false);
 
             if (asiento.IsFailure)
             {
                 await tx.RollbackAsync(cancellationToken).ConfigureAwait(false);
                 return Result.Fail<MovimientoCajaDto>(asiento.ErrorCode!, asiento.ErrorMessage!);
-            }
-
-            if (request.GastoRecurrenteId.HasValue)
-            {
-                var gastoRec = await db.GastosRecurrentes
-                    .FirstOrDefaultAsync(g => g.GastoRecurrenteId == request.GastoRecurrenteId.Value, cancellationToken)
-                    .ConfigureAwait(false);
-
-                if (gastoRec is not null)
-                {
-                    gastoRec.ProximaFechaPago = GastosRecurrentesService.CalcularSiguienteFechaPago(
-                        gastoRec.ProximaFechaPago,
-                        gastoRec.Frecuencia,
-                        gastoRec.DiaVencimiento);
-                }
             }
 
             if (request.AbrirCajon)
@@ -196,7 +180,6 @@ public sealed class FlujoEfectivoService
                 categoria.NaturalezaCodigoNavigation.AfectaUtilidadOperativa,
                 mov.CategoriaMovimientoId,
                 categoria.Nombre,
-                mov.GastoRecurrenteId,
                 mov.Concepto,
                 mov.SaldoPrevio,
                 mov.MontoNeto,
@@ -237,7 +220,6 @@ public sealed class FlujoEfectivoService
                 m.NaturalezaCodigoNavigation.AfectaUtilidadOperativa,
                 m.CategoriaMovimientoId,
                 m.CategoriaMovimiento != null ? m.CategoriaMovimiento.Nombre : null,
-                m.GastoRecurrenteId,
                 m.Concepto,
                 m.SaldoPrevio,
                 m.MontoNeto,
@@ -278,7 +260,6 @@ public sealed class FlujoEfectivoService
         decimal montoAbsoluto,
         string concepto,
         int? categoriaMovimientoId = null,
-        int? gastoRecurrenteId = null,
         int? autorizadoPorUsuarioId = null,
         string? referenciaTipo = null,
         long? referenciaId = null,
@@ -308,7 +289,6 @@ public sealed class FlujoEfectivoService
             AutorizadoPorUsuarioId = autorizadoPorUsuarioId,
             NaturalezaCodigo = naturalezaCodigo,
             CategoriaMovimientoId = categoriaMovimientoId,
-            GastoRecurrenteId = gastoRecurrenteId,
             Concepto = concepto.Length < 3 ? $"{concepto} (POS)" : concepto,
             SaldoPrevio = saldoPrevio,
             MontoNeto = calc.Value.MontoNeto,

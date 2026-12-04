@@ -34,8 +34,6 @@ public partial class Sucursales
 
     public virtual ICollection<Devoluciones> Devoluciones { get; set; } = new List<Devoluciones>();
 
-    public virtual ICollection<GastosRecurrentes> GastosRecurrentes { get; set; } = new List<GastosRecurrentes>();
-
     public virtual ICollection<InventarioSucursal> InventarioSucursal { get; set; } = new List<InventarioSucursal>();
 
     public virtual ICollection<KardexInventario> KardexInventario { get; set; } = new List<KardexInventario>();

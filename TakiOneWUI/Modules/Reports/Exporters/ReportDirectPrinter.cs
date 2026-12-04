@@ -86,4 +86,33 @@ public sealed class ReportDirectPrinter
         // Siempre abrirCajon: false para reportes
         return _printerService.ImprimirTextoAsync(sb.ToString(), settings, abrirCajon: false, cancellationToken);
     }
+
+    public Task<Result> ImprimirReporteFlujoEfectivoAsync(
+        ReporteGastosDto reporte,
+        PrinterSettings settings,
+        CancellationToken cancellationToken = default)
+    {
+        var ancho = settings.AnchoPapelMm == 58 ? 32 : 48;
+        var sep = new string('-', ancho);
+
+        var sb = new StringBuilder();
+        sb.AppendLine("AUDITORIA FLUJO DE EFECTIVO");
+        sb.AppendLine($"Del: {reporte.DesdeUtc.ToLocalTime():dd/MM/yy} Al: {reporte.HastaUtc.ToLocalTime():dd/MM/yy}");
+        sb.AppendLine(sep);
+        sb.AppendLine($"Gastos Operat.: -{reporte.TotalGastosOperativos:C2}");
+        sb.AppendLine($"Retiros/Sang.:  -{reporte.TotalRetirosSangrias:C2}");
+        sb.AppendLine($"Ingresos Extra: +{reporte.TotalIngresosExtra:C2}");
+        sb.AppendLine($"Movimientos:    {reporte.Movimientos.Count}");
+        sb.AppendLine(sep);
+
+        foreach (var mov in reporte.Movimientos.Take(30))
+        {
+            sb.AppendLine($"{mov.FechaHoraLocalTexto} {mov.MontoNetoTexto}");
+            sb.AppendLine($"  {mov.Concepto}");
+            sb.AppendLine($"  {mov.CategoriaNombre} | {mov.UsuarioNombre}");
+        }
+
+        // Siempre abrirCajon: false para reportes
+        return _printerService.ImprimirTextoAsync(sb.ToString(), settings, abrirCajon: false, cancellationToken);
+    }
 }

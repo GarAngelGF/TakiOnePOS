@@ -36,4 +36,9 @@ public sealed record NegocioConfigDto(
     string? Rfc,
     decimal MargenGananciaDefault,
     bool ConfiguracionInicialCompleta,
-    bool Activo);
+    bool Activo,
+    bool PermitirAperturaCajonSinVenta = true,
+    string? TicketEncabezadoTexto = null,
+    string? TicketPieTexto = null,
+    string? LogoImagenRuta = null,
+    bool IncluirLogoEnTicket = false);

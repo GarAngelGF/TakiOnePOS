@@ -60,10 +60,10 @@
                                 <TextBlock Text="Gastos operativos, retiros e ingresos" Style="{StaticResource CaptionMutedTextStyle}" />
                             </StackPanel>
                         </Button>
-                        <Button Style="{StaticResource TouchHubTileStyle}" Tag="CheckoutAdvance" Click="OnTileClick">
+                        <Button x:Name="TileManualDrawerOpen" Style="{StaticResource TouchHubTileStyle}" Tag="ManualDrawerOpen" Click="OnTileClick">
                             <StackPanel>
-                                <TextBlock Text="Anticipo / Contra Entrega" FontWeight="SemiBold" FontSize="15" />
-                                <TextBlock Text="Registrar pedido con anticipo parcial" Style="{StaticResource CaptionMutedTextStyle}" />
+                                <TextBlock Text="Apertura Manual de Cajón" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Abrir cajón sin venta con motivo obligatorio" Style="{StaticResource CaptionMutedTextStyle}" />
                             </StackPanel>
                         </Button>
                         <Button Style="{StaticResource TouchHubTileStyle}" Tag="PendingOrders" Click="OnTileClick">
@@ -136,14 +136,20 @@
                         </Button>
                         <Button Style="{StaticResource TouchHubTileStyle}" Tag="CashCutReport" Click="OnTileClick">
                             <StackPanel>
-                                <TextBlock Text="Cortes de Caja y Flujo" FontWeight="SemiBold" FontSize="15" />
-                                <TextBlock Text="Historial de cortes, gastos y retiros" Style="{StaticResource CaptionMutedTextStyle}" />
+                                <TextBlock Text="Cortes de Caja" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Historial de cortes, diferencias y aperturas" Style="{StaticResource CaptionMutedTextStyle}" />
                             </StackPanel>
                         </Button>
-                        <Button Style="{StaticResource TouchHubTileStyle}" Tag="RecurringExpenses" Click="OnTileClick">
+                        <Button Style="{StaticResource TouchHubTileStyle}" Tag="CashFlowHistory" Click="OnTileClick">
                             <StackPanel>
-                                <TextBlock Text="Gastos Recurrentes" FontWeight="SemiBold" FontSize="15" />
-                                <TextBlock Text="Vencimientos de renta, luz e internet" Style="{StaticResource CaptionMutedTextStyle}" />
+                                <TextBlock Text="Auditoría de Flujo de Efectivo" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Consulta histórica de gastos, retiros e ingresos" Style="{StaticResource CaptionMutedTextStyle}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource TouchHubTileStyle}" Tag="DrawerOpeningsReport" Click="OnTileClick">
+                            <StackPanel>
+                                <TextBlock Text="Auditoría de Aperturas de Cajón" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Quién abrió la caja, motivo y hora exacta" Style="{StaticResource CaptionMutedTextStyle}" />
                             </StackPanel>
                         </Button>
                     </StackPanel>

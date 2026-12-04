@@ -39,7 +39,12 @@ public sealed record CorteCajaDto(
     decimal DiferenciaCierre,
     string? ObservacionesCierre,
     int TotalAperturasCajon,
-    int AperturasManualesSinVenta);
+    int AperturasManualesSinVenta,
+    bool EsCorteAutomatico = false,
+    bool ConteoPendiente = false,
+    int? UsuarioConteoId = null,
+    string? UsuarioConteoNombre = null,
+    DateTime? FechaConteoRealUtc = null);
 
 public sealed record EjecutarCorteCajaRequestDto(
     int CajaId,

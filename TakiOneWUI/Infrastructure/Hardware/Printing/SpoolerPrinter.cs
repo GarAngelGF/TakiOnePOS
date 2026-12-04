@@ -5,10 +5,13 @@ using TakiOneWUI.Shared.Results;
 namespace TakiOneWUI.Infrastructure.Hardware.Printing;
 
 /// <summary>
-/// Adaptador de impresión mediante el Spooler nativo de Windows (winspool.drv RAW).
+/// Adaptador de impresión y descubrimiento de impresoras mediante el Spooler nativo de Windows (winspool.drv).
 /// </summary>
 public sealed partial class SpoolerPrinter : IPrinterService
 {
+    private const uint PrinterEnumLocal = 0x00000002;
+    private const uint PrinterEnumConnections = 0x00000004;
+
     private readonly TicketBuilder _ticketBuilder;
     private readonly DrawerTrigger _drawerTrigger;
 
@@ -18,14 +21,57 @@ public sealed partial class SpoolerPrinter : IPrinterService
         _drawerTrigger = drawerTrigger;
     }
 
+    public IReadOnlyList<string> ListarImpresorasInstaladas()
+    {
+        const uint flags = PrinterEnumLocal | PrinterEnumConnections;
+        uint cbNeeded = 0;
+        uint cReturned = 0;
+
+        // Primera llamada para obtener el tamaño de búfer necesario (Level 4 es rápido y no consulta red bloqueante)
+        _ = EnumPrintersW(flags, null, 4, IntPtr.Zero, 0, ref cbNeeded, ref cReturned);
+        if (cbNeeded == 0)
+            return Array.Empty<string>();
+
+        var buffer = Marshal.AllocHGlobal((int)cbNeeded);
+        try
+        {
+            if (!EnumPrintersW(flags, null, 4, buffer, cbNeeded, ref cbNeeded, ref cReturned) || cReturned == 0)
+                return Array.Empty<string>();
+
+            var structSize = Marshal.SizeOf<PrinterInfo4W>();
+            var nombres = new List<string>((int)cReturned);
+
+            for (var i = 0; i < cReturned; i++)
+            {
+                var itemPtr = IntPtr.Add(buffer, i * structSize);
+                var info = Marshal.PtrToStructure<PrinterInfo4W>(itemPtr);
+                if (!string.IsNullOrWhiteSpace(info.pPrinterName))
+                    nombres.Add(info.pPrinterName.Trim());
+            }
+
+            return nombres
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+        catch
+        {
+            return Array.Empty<string>();
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
     public Task<Result> ImprimirTextoAsync(
         string contenido,
         PrinterSettings settings,
         bool abrirCajon = false,
         CancellationToken cancellationToken = default)
     {
-        var pulse = abrirCajon ? _drawerTrigger.ParsePulseCommand(settings.ComandoAbrirCajonHex) : null;
-        var payload = _ticketBuilder.ConstruirPayloadEscPos(contenido, pulse);
+        var pulse = abrirCajon ? _drawerTrigger.ObtenerPulsoEstandar() : null;
+        var payload = _ticketBuilder.ConstruirPayloadEscPos(contenido, pulse, settings.LogoRaster);
         return ImprimirRawAsync(payload, settings, cancellationToken);
     }
 
@@ -35,7 +81,7 @@ public sealed partial class SpoolerPrinter : IPrinterService
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(settings.ImpresoraNombre))
-            return Task.FromResult(Result.Fail(ErrorCodes.PrinterUnavailable, "No hay una impresora configurada en el Spooler de Windows."));
+            return Task.FromResult(Result.Fail(ErrorCodes.PrinterUnavailable, "No hay una impresora seleccionada en Configuración de Caja y Hardware."));
 
         try
         {
@@ -91,8 +137,20 @@ public sealed partial class SpoolerPrinter : IPrinterService
         PrinterSettings settings,
         CancellationToken cancellationToken = default)
     {
-        var pulse = _drawerTrigger.ParsePulseCommand(settings.ComandoAbrirCajonHex);
+        var pulse = _drawerTrigger.ObtenerPulsoEstandar();
         return ImprimirRawAsync(pulse, settings, cancellationToken);
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct PrinterInfo4W
+    {
+        [MarshalAs(UnmanagedType.LPWStr)]
+        public string? pPrinterName;
+
+        [MarshalAs(UnmanagedType.LPWStr)]
+        public string? pServerName;
+
+        public uint Attributes;
     }
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)]
@@ -107,6 +165,16 @@ public sealed partial class SpoolerPrinter : IPrinterService
         [MarshalAs(UnmanagedType.LPStr)]
         public string pDataType;
     }
+
+    [DllImport("winspool.drv", EntryPoint = "EnumPrintersW", SetLastError = true, CharSet = CharSet.Unicode)]
+    private static extern bool EnumPrintersW(
+        uint flags,
+        string? name,
+        uint level,
+        IntPtr pPrinterEnum,
+        uint cbBuf,
+        ref uint pcbNeeded,
+        ref uint pcReturned);
 
     [DllImport("winspool.drv", EntryPoint = "OpenPrinterA", SetLastError = true, CharSet = CharSet.Ansi)]
     private static extern bool OpenPrinter(string szPrinter, out IntPtr hPrinter, IntPtr pd);

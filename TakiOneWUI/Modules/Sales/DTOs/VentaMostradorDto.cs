@@ -4,7 +4,8 @@ public sealed record ItemVentaRequestDto(
     string CodigoProducto,
     decimal Cantidad,
     decimal? PrecioUnitarioOverride = null,
-    decimal DescuentoRapidoItem = 0m);
+    decimal DescuentoRapidoItem = 0m,
+    string? DescripcionPersonalizada = null);
 
 public sealed record PagoVentaRequestDto(
     string MetodoPagoCodigo,

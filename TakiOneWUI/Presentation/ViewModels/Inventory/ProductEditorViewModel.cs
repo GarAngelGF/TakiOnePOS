@@ -1,3 +1,4 @@
+using TakiOneWUI.Infrastructure.Platform.Storage;
 using TakiOneWUI.Modules.Inventory.Calculators;
 using TakiOneWUI.Modules.Inventory.DTOs;
 using TakiOneWUI.Modules.Inventory.Services;
@@ -13,6 +14,7 @@ public sealed class ProductEditorViewModel : ViewModelBase
     private readonly DepartamentoService _departamentoService;
     private readonly CalculadoraMargenService _margenService;
     private readonly IBarcodeGeneratorService _barcodeGenerator;
+    private readonly ILocalImageStorageService _imageStorage;
     private readonly ISessionContext _session;
 
     public ProductEditorViewModel(
@@ -20,17 +22,28 @@ public sealed class ProductEditorViewModel : ViewModelBase
         DepartamentoService departamentoService,
         CalculadoraMargenService margenService,
         IBarcodeGeneratorService barcodeGenerator,
+        ILocalImageStorageService imageStorage,
         ISessionContext session)
     {
         _productoService = productoService;
         _departamentoService = departamentoService;
         _margenService = margenService;
         _barcodeGenerator = barcodeGenerator;
+        _imageStorage = imageStorage;
         _session = session;
     }
 
+    public string? ResolverRutaImagen(string? storedPath) =>
+        _imageStorage.ResolverRutaAbsolutaExistente(storedPath);
+
+    public Task<Result<string>> GuardarImagenProductoAsync(string sourceFilePath, string? previousPath = null) =>
+        _imageStorage.GuardarImagenAsync(sourceFilePath, LocalImageStorageService.ProductsFolder, previousPath);
+
+    public void EliminarImagenLocal(string? storedPath) =>
+        _imageStorage.EliminarImagenSiExiste(storedPath);
+
     public Task<Result<IReadOnlyList<DepartamentoDto>>> ListarDepartamentosAsync() =>
-        _departamentoService.ListarAsync(_session.NegocioId ?? 0);
+        _departamentoService.ListarAsync(_session.NegocioId ?? 0, incluirInactivos: false);
 
     public Task<Result<decimal>> ObtenerMargenDefaultAsync() =>
         _margenService.ObtenerMargenDefaultNegocioAsync(_session.NegocioId ?? 0);

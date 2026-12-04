@@ -13,7 +13,6 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
@@ -24,7 +23,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Spacing="2">
-                <TextBlock Text="Cortes de Caja y Flujo de Efectivo" Style="{StaticResource PageTitleTextStyle}" />
+                <TextBlock Text="Historial y Auditoría de Cortes de Caja" Style="{StaticResource PageTitleTextStyle}" />
                 <TextBlock x:Name="PeriodoResumenText" Style="{StaticResource BodySecondaryTextStyle}" />
             </StackPanel>
             <Button Grid.Column="1" Content="Ver Corte Pendiente" Style="{StaticResource TouchButtonStyle}" Click="OnVerPendienteClick" />
@@ -51,14 +50,8 @@
             </StackPanel>
         </StackPanel>
 
-        <!-- Pestañas: Cortes de Caja vs Flujo de Efectivo -->
-        <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8">
-            <Button x:Name="TabCortesBtn" Content="Historial de Cortes" Style="{StaticResource TouchPrimaryButtonStyle}" Tag="CORTES" Click="OnTabClick" />
-            <Button x:Name="TabFlujoBtn" Content="Flujo de Efectivo (Gastos y Retiros)" Style="{StaticResource TouchButtonStyle}" Tag="FLUJO" Click="OnTabClick" />
-        </StackPanel>
-
-        <!-- Vista 1: Historial de Cortes + Detalle -->
-        <Grid x:Name="CortesSection" Grid.Row="4" ColumnSpacing="16">
+        <!-- Historial de Cortes + Detalle -->
+        <Grid Grid.Row="3" ColumnSpacing="16">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="1.2*" />
@@ -87,12 +80,12 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel>
-                                            <TextBlock Text="{Binding NombreCaja}" FontWeight="SemiBold" />
-                                            <TextBlock Text="{Binding UsuarioCierreNombre}" Style="{StaticResource CaptionMutedTextStyle}" />
+                                            <TextBlock Text="{Binding TituloCaja}" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding SubtituloEstado}" Style="{StaticResource CaptionMutedTextStyle}" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="1" HorizontalAlignment="Right">
-                                            <TextBlock Text="{Binding EfectivoContado}" FontWeight="Bold" HorizontalAlignment="Right" />
-                                            <TextBlock Text="{Binding DiferenciaCierre}" Style="{StaticResource CaptionMutedTextStyle}" HorizontalAlignment="Right" />
+                                            <TextBlock Text="{Binding ContadoTexto}" FontWeight="Bold" HorizontalAlignment="Right" />
+                                            <TextBlock Text="{Binding DiferenciaTexto}" Style="{StaticResource CaptionMutedTextStyle}" HorizontalAlignment="Right" />
                                         </StackPanel>
                                     </Grid>
                                 </Border>
@@ -109,7 +102,20 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-                    <TextBlock x:Name="DetalleTituloText" Text="Detalle del Corte" Style="{StaticResource SectionTitleTextStyle}" />
+                    <Grid Grid.Row="0" ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="DetalleTituloText" Text="Detalle del Corte" Style="{StaticResource SectionTitleTextStyle}" VerticalAlignment="Center" />
+                        <Button
+                            x:Name="GoCapturePendingCountBtn"
+                            Grid.Column="1"
+                            Content="Capturar Conteo Pendiente"
+                            Style="{StaticResource TouchWarningButtonStyle}"
+                            Visibility="Collapsed"
+                            Click="OnGoCapturePendingCountClick" />
+                    </Grid>
                     <TextBlock x:Name="DetalleResumenText" Grid.Row="1" Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
                     <ListView x:Name="DesgloseList" Grid.Row="2" SelectionMode="None">
                         <ListView.ItemContainerStyle>
@@ -137,71 +143,6 @@
                         </ListView.ItemTemplate>
                     </ListView>
                 </Grid>
-            </Border>
-        </Grid>
-
-        <!-- Vista 2: Flujo de Efectivo (Gastos Operativos vs Retiros/Sangrías vs Ingresos Extra) -->
-        <Grid x:Name="FlujoSection" Grid.Row="4" Visibility="Collapsed" RowSpacing="12">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
-
-            <Grid Grid.Row="0" ColumnSpacing="10">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Style="{StaticResource TouchCardBorderStyle}">
-                    <StackPanel Spacing="2">
-                        <TextBlock Text="GASTOS OPERATIVOS (Afectan Utilidad)" Style="{StaticResource CaptionMutedTextStyle}" />
-                        <TextBlock x:Name="KpiGastosOp" Text="$0.00" Style="{StaticResource KpiValueTextStyle}" Foreground="{StaticResource DangerBrush}" />
-                    </StackPanel>
-                </Border>
-                <Border Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}">
-                    <StackPanel Spacing="2">
-                        <TextBlock Text="RETIROS / SANGRÍAS (Solo Efectivo)" Style="{StaticResource CaptionMutedTextStyle}" />
-                        <TextBlock x:Name="KpiRetiros" Text="$0.00" Style="{StaticResource KpiValueTextStyle}" Foreground="{StaticResource WarningBrush}" />
-                    </StackPanel>
-                </Border>
-                <Border Grid.Column="2" Style="{StaticResource TouchCardBorderStyle}">
-                    <StackPanel Spacing="2">
-                        <TextBlock Text="INGRESOS EXTRA" Style="{StaticResource CaptionMutedTextStyle}" />
-                        <TextBlock x:Name="KpiIngresosExtra" Text="$0.00" Style="{StaticResource KpiValueTextStyle}" Foreground="{StaticResource SuccessBrush}" />
-                    </StackPanel>
-                </Border>
-            </Grid>
-
-            <Border Grid.Row="1" Style="{StaticResource TouchCardBorderStyle}">
-                <ListView x:Name="FlujoMovsList" SelectionMode="None">
-                    <ListView.ItemContainerStyle>
-                        <Style TargetType="ListViewItem">
-                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                            <Setter Property="Padding" Value="0,3" />
-                        </Style>
-                    </ListView.ItemContainerStyle>
-                    <ListView.ItemTemplate>
-                        <DataTemplate>
-                            <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="10,8">
-                                <Grid ColumnSpacing="10">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding Concepto}" FontWeight="SemiBold" />
-                                        <TextBlock Text="{Binding CategoriaNombre}" Style="{StaticResource CaptionMutedTextStyle}" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="1" HorizontalAlignment="Right">
-                                        <TextBlock Text="{Binding MontoAbsoluto}" FontWeight="Bold" HorizontalAlignment="Right" />
-                                        <TextBlock Text="{Binding NaturalezaNombre}" Style="{StaticResource CaptionMutedTextStyle}" HorizontalAlignment="Right" />
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
             </Border>
         </Grid>
     </Grid>

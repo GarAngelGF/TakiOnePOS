@@ -18,8 +18,6 @@ public partial class MovimientosCaja
 
     public int? CategoriaMovimientoId { get; set; }
 
-    public int? GastoRecurrenteId { get; set; }
-
     public string Concepto { get; set; } = null!;
 
     public decimal SaldoPrevio { get; set; }
@@ -41,8 +39,6 @@ public partial class MovimientosCaja
     public virtual CategoriasMovimientoCaja? CategoriaMovimiento { get; set; }
 
     public virtual CortesCaja? CorteCaja { get; set; }
-
-    public virtual GastosRecurrentes? GastoRecurrente { get; set; }
 
     public virtual NaturalezasMovimientoCaja NaturalezaCodigoNavigation { get; set; } = null!;
 

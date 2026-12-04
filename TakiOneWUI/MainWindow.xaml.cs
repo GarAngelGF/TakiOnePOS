@@ -15,6 +15,7 @@ public sealed partial class MainWindow : Window
 {
     private readonly INavigationService _navigation;
     private readonly IDialogService _dialogService;
+    private readonly IPosCheckoutModalService _checkoutModalService;
     private readonly IToastNotificationService _toastService;
     private readonly ISessionContext _sessionContext;
     private readonly SetupInicialService _setupService;
@@ -31,6 +32,7 @@ public sealed partial class MainWindow : Window
 
         _navigation = App.GetRequiredService<INavigationService>();
         _dialogService = App.GetRequiredService<IDialogService>();
+        _checkoutModalService = App.GetRequiredService<IPosCheckoutModalService>();
         _toastService = App.GetRequiredService<IToastNotificationService>();
         _sessionContext = App.GetRequiredService<ISessionContext>();
         _setupService = App.GetRequiredService<SetupInicialService>();
@@ -39,10 +41,13 @@ public sealed partial class MainWindow : Window
 
         _navigation.Initialize(RootFrame);
         ToastHost.Attach(_toastService);
+        GlobalCheckoutModal.ConfigureSession(_sessionContext);
+        _checkoutModalService.Attach(GlobalCheckoutModal, GlobalCashChangeModal);
 
         _sessionContext.SessionChanged += (_, _) => DispatcherQueue.TryEnqueue(ActualizarEstadoShell);
         RootFrame.Navigated += OnRootFrameNavigated;
         RootFrame.GotFocus += OnRootFrameGotFocus;
+        GlobalCheckoutModal.GotFocus += OnRootFrameGotFocus;
         RootGrid.Loaded += OnRootGridLoaded;
     }
 
@@ -105,6 +110,10 @@ public sealed partial class MainWindow : Window
                             c.MostrarCuadriculaRapidaPos,
                             c.ColumnasCuadriculaPos);
                     }
+
+                    var negRes = await _cajaConfigService.ObtenerNegocioAsync(estado.NegocioId.Value);
+                    if (negRes.IsSuccess && negRes.Value is not null)
+                        _sessionContext.SetNegocioPoliticas(negRes.Value.PermitirAperturaCajonSinVenta);
                 }
 
                 _navigation.Navigate<UserSelectorPage>();

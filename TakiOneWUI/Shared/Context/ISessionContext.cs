@@ -19,6 +19,7 @@ public interface ISessionContext
     bool MostrarPadNumericoPos { get; }
     bool MostrarCuadriculaRapidaPos { get; }
     byte ColumnasCuadriculaPos { get; }
+    bool PermitirAperturaCajonSinVenta { get; }
 
     bool EstaAutenticado { get; }
     bool EsAdministrador { get; }
@@ -40,6 +41,8 @@ public interface ISessionContext
         bool mostrarPadNumericoPos,
         bool mostrarCuadriculaRapidaPos,
         byte columnasCuadriculaPos);
+
+    void SetNegocioPoliticas(bool permitirAperturaCajonSinVenta);
 
     void SetUsuario(
         int usuarioId,
@@ -71,6 +74,7 @@ public sealed class SessionContext : ISessionContext
     public bool MostrarPadNumericoPos { get; private set; } = true;
     public bool MostrarCuadriculaRapidaPos { get; private set; } = true;
     public byte ColumnasCuadriculaPos { get; private set; } = 4;
+    public bool PermitirAperturaCajonSinVenta { get; private set; } = true;
 
     public bool EstaAutenticado => UsuarioId.HasValue && !string.IsNullOrWhiteSpace(RolCodigo);
     public bool EsAdministrador => string.Equals(RolCodigo, RolesConstants.Admin, StringComparison.OrdinalIgnoreCase);
@@ -131,6 +135,16 @@ public sealed class SessionContext : ISessionContext
         SessionChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    public void SetNegocioPoliticas(bool permitirAperturaCajonSinVenta)
+    {
+        lock (_lock)
+        {
+            PermitirAperturaCajonSinVenta = permitirAperturaCajonSinVenta;
+        }
+
+        SessionChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     public void SetUsuario(
         int usuarioId,
         string nombreUsuario,
@@ -179,6 +193,7 @@ public sealed class SessionContext : ISessionContext
             MostrarPadNumericoPos = true;
             MostrarCuadriculaRapidaPos = true;
             ColumnasCuadriculaPos = 4;
+            PermitirAperturaCajonSinVenta = true;
         }
 
         SessionChanged?.Invoke(this, EventArgs.Empty);

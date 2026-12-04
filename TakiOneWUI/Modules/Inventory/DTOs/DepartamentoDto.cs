@@ -8,7 +8,17 @@ public sealed record DepartamentoDto(
     bool Activo,
     string? ImagenRuta = null,
     string ColorTarjetaHex = "#EFF6FF",
-    int OrdenVisual = 0);
+    int OrdenVisual = 0,
+    int? DepartamentoPadreId = null,
+    string? DepartamentoPadreNombre = null,
+    int TotalSubdepartamentos = 0)
+{
+    public bool EsSubdepartamento => DepartamentoPadreId.HasValue;
+
+    public string NombreJerarquico => string.IsNullOrWhiteSpace(DepartamentoPadreNombre)
+        ? Nombre
+        : $"{DepartamentoPadreNombre} › {Nombre}";
+}
 
 public sealed record GuardarDepartamentoRequestDto(
     int? DepartamentoId,
@@ -18,4 +28,5 @@ public sealed record GuardarDepartamentoRequestDto(
     bool Activo = true,
     string? ImagenRuta = null,
     string ColorTarjetaHex = "#EFF6FF",
-    int OrdenVisual = 0);
+    int OrdenVisual = 0,
+    int? DepartamentoPadreId = null);

@@ -50,7 +50,8 @@ public sealed class ReportePedidosService
                 v.FechaCreacionUtc,
                 v.FechaEstimadaEntrega,
                 v.FechaEntregaRealUtc,
-                v.Estado))
+                v.Estado,
+                v.DescontarInventario))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 

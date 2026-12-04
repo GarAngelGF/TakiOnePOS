@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using TakiOneWUI.Infrastructure.Platform.Licensing;
 using TakiOneWUI.Infrastructure.Platform.Logging;
+using TakiOneWUI.Infrastructure.Platform.Storage;
 using TakiOneWUI.Infrastructure.Platform.Sync;
 using TakiOneWUI.Infrastructure.Platform.Updates;
 using TakiOneWUI.Shared.Abstractions;
@@ -13,6 +14,7 @@ public static class DependencyInjection
     {
         services.AddLogging(builder => builder.ConfigureTakiOneLogging());
         services.AddTransient<ILicenseService, LicenseService>();
+        services.AddSingleton<ILocalImageStorageService, LocalImageStorageService>();
         services.AddSingleton<ISyncService, MultiBranchSyncService>();
         services.AddSingleton<IAutoUpdateService, AutoUpdateService>();
         return services;

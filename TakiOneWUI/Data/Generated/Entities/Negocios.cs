@@ -14,6 +14,16 @@ public partial class Negocios
 
     public decimal MargenGananciaDefault { get; set; }
 
+    public bool PermitirAperturaCajonSinVenta { get; set; } = true;
+
+    public string? TicketEncabezadoTexto { get; set; }
+
+    public string? TicketPieTexto { get; set; }
+
+    public string? LogoImagenRuta { get; set; }
+
+    public bool IncluirLogoEnTicket { get; set; }
+
     public bool ConfiguracionInicialCompleta { get; set; }
 
     public bool Activo { get; set; }

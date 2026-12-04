@@ -68,7 +68,11 @@ public sealed class ReporteCorteCajaService
             resumen.ObservacionesCierre,
             resumen.TotalAperturasCajon,
             resumen.AperturasManualesSinVenta,
-            ConstruirDesglose(movs)));
+            ConstruirDesglose(movs),
+            resumen.EsCorteAutomatico,
+            resumen.ConteoPendiente,
+            resumen.UsuarioConteoNombre,
+            resumen.FechaConteoRealUtc));
     }
 
     public async Task<Result<ReporteCorteCajaDto>> GenerarPendienteCajaAsync(
@@ -155,7 +159,11 @@ public sealed class ReporteCorteCajaService
                 c.DiferenciaCierre ?? (c.EfectivoContado - c.EfectivoEsperado),
                 c.TotalAperturasCajon,
                 c.AperturasManualesSinVenta,
-                c.ObservacionesCierre))
+                c.ObservacionesCierre,
+                c.EsCorteAutomatico,
+                c.ConteoPendiente,
+                c.UsuarioConteoNombre,
+                c.FechaConteoRealUtc))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 

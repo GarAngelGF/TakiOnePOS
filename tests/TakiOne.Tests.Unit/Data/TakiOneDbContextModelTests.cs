@@ -41,7 +41,7 @@ public sealed class TakiOneDbContextModelTests
         "Server=(localdb)\\MSSQLLocalDB;Database=TakiOneBD;Trusted_Connection=True;TrustServerCertificate=True;";
 
     [Fact]
-    public void Model_ShouldBuildCleanly_WithAllTablesViewsAndTriggers()
+    public void Model_ShouldBuildCleanly_WithAllTablesViewsAndTriggersWithoutRecurringExpenses()
     {
         var services = new ServiceCollection();
         services.AddTakiOneData(DummyConnectionString);
@@ -52,27 +52,56 @@ public sealed class TakiOneDbContextModelTests
 
         var model = context.Model;
 
-        // 44 tablas (incluye pos.CortesCaja, pos.AccesosRapidosPos, mp.SucursalesMp, mp.CajasPosMp, mp.AuditoriaEventos) + 6 vistas keyless = 50 tipos de entidad
-        Assert.Equal(50, model.GetEntityTypes().Count());
+        // 43 tablas (sin pos.GastosRecurrentes) + 5 vistas keyless (sin vw_GastosRecurrentesPendientes) = 48 tipos de entidad
+        Assert.Equal(48, model.GetEntityTypes().Count());
         Assert.NotNull(model.FindEntityType(typeof(CortesCaja)));
         Assert.NotNull(model.FindEntityType(typeof(AccesosRapidosPos)));
         Assert.NotNull(model.FindEntityType(typeof(SucursalesMp)));
         Assert.NotNull(model.FindEntityType(typeof(CajasPosMp)));
         Assert.NotNull(model.FindEntityType(typeof(AuditoriaEventos)));
 
+        // Verificar que GastosRecurrentes fue eliminado completamente del modelo EF Core
+        Assert.DoesNotContain(model.GetEntityTypes(), t => t.GetTableName() == "GastosRecurrentes" || t.GetViewName() == "vw_GastosRecurrentesPendientes");
+
+        // Verificar columnas nuevas: Departamentos.DepartamentoPadreId y DetalleVentas.DescripcionPersonalizada
+        var departamentos = model.FindEntityType(typeof(Departamentos))!;
+        Assert.NotNull(departamentos.FindProperty(nameof(Departamentos.DepartamentoPadreId)));
+        Assert.Contains(departamentos.GetTriggers(), t => t.GetDatabaseName() == "TR_Departamentos_MaxUnNivelSubdepartamento");
+
+        var detalleVentas = model.FindEntityType(typeof(DetalleVentas))!;
+        Assert.NotNull(detalleVentas.FindProperty(nameof(DetalleVentas.DescripcionPersonalizada)));
+
+        // Verificar nuevas columnas de migración 20261204_04 (Negocios, CortesCaja, PedidosClientes)
+        var negocios = model.FindEntityType(typeof(Negocios))!;
+        Assert.NotNull(negocios.FindProperty(nameof(Negocios.PermitirAperturaCajonSinVenta)));
+        Assert.NotNull(negocios.FindProperty(nameof(Negocios.TicketEncabezadoTexto)));
+        Assert.NotNull(negocios.FindProperty(nameof(Negocios.TicketPieTexto)));
+        Assert.NotNull(negocios.FindProperty(nameof(Negocios.LogoImagenRuta)));
+        Assert.NotNull(negocios.FindProperty(nameof(Negocios.IncluirLogoEnTicket)));
+
+        var cortesCaja = model.FindEntityType(typeof(CortesCaja))!;
+        Assert.NotNull(cortesCaja.FindProperty(nameof(CortesCaja.EsCorteAutomatico)));
+        Assert.NotNull(cortesCaja.FindProperty(nameof(CortesCaja.ConteoPendiente)));
+        Assert.NotNull(cortesCaja.FindProperty(nameof(CortesCaja.UsuarioConteoId)));
+        Assert.NotNull(cortesCaja.FindProperty(nameof(CortesCaja.FechaConteoRealUtc)));
+
+        var pedidosClientes = model.FindEntityType(typeof(PedidosClientes))!;
+        Assert.True(pedidosClientes.FindProperty(nameof(PedidosClientes.FechaEstimadaEntrega))!.IsNullable);
+        Assert.NotNull(pedidosClientes.FindProperty(nameof(PedidosClientes.DescontarInventario)));
+
         // Verificar triggers explícitos en Partials/TakiOneDbContext.Partial.cs (Regla 4.4)
         var movimientosCaja = model.FindEntityType(typeof(MovimientosCaja))!;
+        Assert.Null(movimientosCaja.FindProperty("GastoRecurrenteId"));
         Assert.Contains(movimientosCaja.GetTriggers(), t => t.GetDatabaseName() == "TR_MovimientosCaja_ValidarSigno");
 
         var abonosPedido = model.FindEntityType(typeof(AbonosPedidoCliente))!;
         Assert.Contains(abonosPedido.GetTriggers(), t => t.GetDatabaseName() == "TR_AbonosPedidoCliente_ValidarLimite");
 
-        // Verificar las 6 vistas keyless (Regla 4.3)
+        // Verificar las 5 vistas keyless (Regla 4.3)
         AssertKeylessView(model, typeof(VwPendienteCorteCaja), "vw_PendienteCorteCaja", "pos");
         AssertKeylessView(model, typeof(VwCortesCajaResumen), "vw_CortesCajaResumen", "pos");
         AssertKeylessView(model, typeof(VwPedidosClientesResumen), "vw_PedidosClientesResumen", "pos");
         AssertKeylessView(model, typeof(VwReporteVentasSeparado), "vw_ReporteVentasSeparado", "pos");
-        AssertKeylessView(model, typeof(VwGastosRecurrentesPendientes), "vw_GastosRecurrentesPendientes", "pos");
         AssertKeylessView(model, typeof(VwAlertasStockBajo), "vw_AlertasStockBajo", "inv");
     }
 
@@ -106,13 +135,12 @@ public sealed class TakiOneDbContextModelTests
         Assert.NotNull(provider.GetRequiredService<PromocionService>());
         Assert.NotNull(provider.GetRequiredService<EvaluadorPromocionesService>());
 
-        // Sales, CashClosings, CashFlow, Orders, Purchases & Returns
+        // Sales, CashClosings, CashFlow, Orders, Purchases & Returns (sin GastosRecurrentesService)
         Assert.NotNull(provider.GetRequiredService<CorteCajaService>());
         Assert.NotNull(provider.GetRequiredService<AperturaCajonService>());
         Assert.NotNull(provider.GetRequiredService<AccesoRapidoPosService>());
         Assert.NotNull(provider.GetRequiredService<CategoriasMovimientoService>());
         Assert.NotNull(provider.GetRequiredService<FlujoEfectivoService>());
-        Assert.NotNull(provider.GetRequiredService<GastosRecurrentesService>());
         Assert.NotNull(provider.GetRequiredService<VentaMostradorService>());
         Assert.NotNull(provider.GetRequiredService<PedidoClienteService>());
         Assert.NotNull(provider.GetRequiredService<CompraService>());
@@ -123,6 +151,7 @@ public sealed class TakiOneDbContextModelTests
         Assert.NotNull(provider.GetRequiredService<OrdenCompraService>());
         Assert.NotNull(provider.GetRequiredService<ReporteVentasService>());
         Assert.NotNull(provider.GetRequiredService<ReporteCorteCajaService>());
+        Assert.NotNull(provider.GetRequiredService<ReporteAperturasCajonService>());
         Assert.NotNull(provider.GetRequiredService<ReportePedidosService>());
         Assert.NotNull(provider.GetRequiredService<ReporteGastosService>());
         Assert.NotNull(provider.GetRequiredService<ReporteStockService>());
@@ -136,21 +165,23 @@ public sealed class TakiOneDbContextModelTests
         Assert.NotNull(provider.GetRequiredService<IBarcodeGeneratorService>());
         Assert.NotNull(provider.GetRequiredService<IWindowsStartupService>());
         Assert.NotNull(provider.GetRequiredService<ILicenseService>());
+        Assert.NotNull(provider.GetRequiredService<ILocalImageStorageService>());
         Assert.NotNull(provider.GetRequiredService<ISyncService>());
         Assert.NotNull(provider.GetRequiredService<IAutoUpdateService>());
 
-        // Presentation Services & all 24 ViewModels
+        // Presentation Services & all 26 ViewModels
         Assert.NotNull(provider.GetRequiredService<INavigationService>());
         Assert.NotNull(provider.GetRequiredService<IDialogService>());
+        Assert.NotNull(provider.GetRequiredService<IPosCheckoutModalService>());
         Assert.NotNull(provider.GetRequiredService<IToastNotificationService>());
         Assert.NotNull(provider.GetRequiredService<PosCartState>());
+        Assert.NotNull(provider.GetRequiredService<PosTicketPrintService>());
         Assert.NotNull(provider.GetRequiredService<FirstTimeSetupViewModel>());
         Assert.NotNull(provider.GetRequiredService<UserSelectorViewModel>());
         Assert.NotNull(provider.GetRequiredService<PinLoginViewModel>());
         Assert.NotNull(provider.GetRequiredService<AdminLoginViewModel>());
         Assert.NotNull(provider.GetRequiredService<CashFlowViewModel>());
         Assert.NotNull(provider.GetRequiredService<CashCategoriesViewModel>());
-        Assert.NotNull(provider.GetRequiredService<RecurringExpensesViewModel>());
         Assert.NotNull(provider.GetRequiredService<InventoryViewModel>());
         Assert.NotNull(provider.GetRequiredService<ProductEditorViewModel>());
         Assert.NotNull(provider.GetRequiredService<PendingOrdersViewModel>());
@@ -158,11 +189,14 @@ public sealed class TakiOneDbContextModelTests
         Assert.NotNull(provider.GetRequiredService<PosMainViewModel>());
         Assert.NotNull(provider.GetRequiredService<CheckoutAdvanceOrderViewModel>());
         Assert.NotNull(provider.GetRequiredService<CashClosingViewModel>());
+        Assert.NotNull(provider.GetRequiredService<ManualDrawerOpenViewModel>());
         Assert.NotNull(provider.GetRequiredService<PromotionsViewModel>());
         Assert.NotNull(provider.GetRequiredService<PromotionEditorViewModel>());
         Assert.NotNull(provider.GetRequiredService<PurchasesReturnsViewModel>());
         Assert.NotNull(provider.GetRequiredService<SalesReportViewModel>());
         Assert.NotNull(provider.GetRequiredService<CashCutReportViewModel>());
+        Assert.NotNull(provider.GetRequiredService<CashFlowReportViewModel>());
+        Assert.NotNull(provider.GetRequiredService<DrawerOpeningsReportViewModel>());
         Assert.NotNull(provider.GetRequiredService<HardwareSettingsViewModel>());
         Assert.NotNull(provider.GetRequiredService<MercadoPagoLinkViewModel>());
         Assert.NotNull(provider.GetRequiredService<UsersSettingsViewModel>());

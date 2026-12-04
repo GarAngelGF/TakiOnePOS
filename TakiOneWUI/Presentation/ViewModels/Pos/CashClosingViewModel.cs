@@ -8,16 +8,13 @@ namespace TakiOneWUI.Presentation.ViewModels.Pos;
 public sealed class CashClosingViewModel : ViewModelBase
 {
     private readonly CorteCajaService _corteService;
-    private readonly AperturaCajonService _cajonService;
     private readonly ISessionContext _session;
 
     public CashClosingViewModel(
         CorteCajaService corteService,
-        AperturaCajonService cajonService,
         ISessionContext session)
     {
         _corteService = corteService;
-        _cajonService = cajonService;
         _session = session;
     }
 
@@ -26,20 +23,25 @@ public sealed class CashClosingViewModel : ViewModelBase
     public Task<Result<PendienteCorteCajaDto>> ObtenerPendienteAsync() =>
         _corteService.ObtenerPendienteCorteAsync(_session.CajaId ?? 0);
 
+    public Task<Result<IReadOnlyList<CorteCajaDto>>> ListarCortesAutomaticosPendientesAsync() =>
+        _corteService.ListarCortesPendientesConteoAsync(_session.SucursalId ?? 0, _session.CajaId);
+
+    public Task<Result<CorteCajaDto>> RegistrarConteoAutomaticoAsync(
+        long corteCajaId,
+        decimal efectivoContado,
+        string? observaciones) =>
+        _corteService.RegistrarConteoCorteAutomaticoAsync(
+            corteCajaId,
+            _session.UsuarioId ?? 0,
+            efectivoContado,
+            observaciones);
+
     public Task<Result<CorteCajaDto>> EjecutarCorteAsync(decimal efectivoContado, string? observaciones) =>
         _corteService.EjecutarCorteCajaAsync(new EjecutarCorteCajaRequestDto(
             _session.CajaId ?? 0,
             _session.UsuarioId ?? 0,
             efectivoContado,
             observaciones));
-
-    public Task<Result<long>> AbrirCajonManualAsync(string observacion) =>
-        _cajonService.RegistrarYAbrirCajonAsync(new RegistrarAperturaCajonRequestDto(
-            _session.CajaId ?? 0,
-            _session.UsuarioId ?? 0,
-            "MANUAL_SIN_VENTA",
-            Observacion: observacion,
-            EnviarPulsoFisico: true));
 
     public decimal CalcularDiferencia(decimal esperado, decimal contado) =>
         CorteCajaService.CalcularDiferenciaCierre(esperado, contado);

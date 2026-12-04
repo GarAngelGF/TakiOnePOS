@@ -1,3 +1,4 @@
+using TakiOneWUI.Infrastructure.Hardware.Printing;
 using TakiOneWUI.Modules.Auth.Services;
 using TakiOneWUI.Modules.Reports.DTOs;
 using TakiOneWUI.Modules.Reports.Exporters;
@@ -11,20 +12,17 @@ namespace TakiOneWUI.Presentation.ViewModels.Reports;
 public sealed class CashCutReportViewModel : ViewModelBase
 {
     private readonly ReporteCorteCajaService _corteService;
-    private readonly ReporteGastosService _gastosService;
     private readonly ReportDirectPrinter _directPrinter;
     private readonly CajaConfigService _cajaConfigService;
     private readonly ISessionContext _session;
 
     public CashCutReportViewModel(
         ReporteCorteCajaService corteService,
-        ReporteGastosService gastosService,
         ReportDirectPrinter directPrinter,
         CajaConfigService cajaConfigService,
         ISessionContext session)
     {
         _corteService = corteService;
-        _gastosService = gastosService;
         _directPrinter = directPrinter;
         _cajaConfigService = cajaConfigService;
         _session = session;
@@ -41,9 +39,6 @@ public sealed class CashCutReportViewModel : ViewModelBase
     public Task<Result<ReporteCorteCajaDto>> GenerarPendienteActualAsync() =>
         _corteService.GenerarPendienteCajaAsync(_session.CajaId ?? 0);
 
-    public Task<Result<ReporteGastosDto>> GenerarFlujoEfectivoAsync(DateTime desdeUtc, DateTime hastaUtc) =>
-        _gastosService.GenerarAsync(_session.SucursalId ?? 0, desdeUtc, hastaUtc);
-
     public async Task<Result> ImprimirSinCajonAsync(ReporteCorteCajaDto corte)
     {
         var cajaRes = await _cajaConfigService.ObtenerCajaLocalAsync(_session.SucursalId ?? 0);
@@ -51,7 +46,7 @@ public sealed class CashCutReportViewModel : ViewModelBase
             return Result.Fail(cajaRes.ErrorCode!, cajaRes.ErrorMessage!);
 
         var c = cajaRes.Value!;
-        var settings = new PrinterSettings(c.ImpresoraModo, c.ImpresoraNombre, c.ImpresoraPuertoOIp, c.AnchoPapelMm, c.ComandoAbrirCajonHex);
+        var settings = new PrinterSettings("SPOOLER", c.ImpresoraNombre, null, c.AnchoPapelMm, DrawerTrigger.DefaultPulseHex);
         return await _directPrinter.ImprimirCorteCajaAsync(corte, settings);
     }
 }

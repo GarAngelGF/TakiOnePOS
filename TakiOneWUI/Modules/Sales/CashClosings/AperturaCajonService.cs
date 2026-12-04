@@ -30,6 +30,19 @@ public sealed class AperturaCajonService
         _printerService = printerService;
     }
 
+    public static Result ValidarAperturaManualPermitida(string motivoApertura, bool permitirAperturaCajonSinVenta)
+    {
+        if (string.Equals(motivoApertura?.Trim(), "MANUAL_SIN_VENTA", StringComparison.OrdinalIgnoreCase) &&
+            !permitirAperturaCajonSinVenta)
+        {
+            return Result.Fail(
+                ErrorCodes.Forbidden,
+                "La apertura manual de cajón sin venta fue deshabilitada por el Administrador Principal.");
+        }
+
+        return Result.Ok();
+    }
+
     public async Task<Result<long>> RegistrarYAbrirCajonAsync(
         RegistrarAperturaCajonRequestDto request,
         CancellationToken cancellationToken = default)
@@ -45,11 +58,17 @@ public sealed class AperturaCajonService
 
         var caja = await db.Cajas
             .AsNoTracking()
+            .Include(c => c.Sucursal)
+                .ThenInclude(s => s.Negocio)
             .FirstOrDefaultAsync(c => c.CajaId == request.CajaId && c.Activo, cancellationToken)
             .ConfigureAwait(false);
 
         if (caja is null)
             return Result.Fail<long>(ErrorCodes.NotFound, "Estación de caja no encontrada o inactiva.");
+
+        var reglaManual = ValidarAperturaManualPermitida(motivo, caja.Sucursal.Negocio.PermitirAperturaCajonSinVenta);
+        if (reglaManual.IsFailure)
+            return Result.Fail<long>(reglaManual.ErrorCode!, reglaManual.ErrorMessage!);
 
         var entity = new AperturasCajon
         {

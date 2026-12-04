@@ -7,90 +7,235 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <Grid RowSpacing="6" ColumnSpacing="6">
+    <Grid RowSpacing="8">
         <Grid.RowDefinitions>
-            <RowDefinition Height="*" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="1.15*" />
-        </Grid.ColumnDefinitions>
 
-        <!-- Fila 0: 7 8 9 Borrar -->
-        <Button Grid.Row="0" Grid.Column="0" Content="7" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
-        <Button Grid.Row="0" Grid.Column="1" Content="8" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
-        <Button Grid.Row="0" Grid.Column="2" Content="9" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
-        <Button
-            Grid.Row="0"
-            Grid.Column="3"
-            Content="⌫"
-            ToolTipService.ToolTip="Borrar último dígito"
-            Style="{StaticResource TouchNumPadKeyStyle}"
-            Background="{StaticResource SurfaceSubtleBrush}"
-            Click="OnBackspaceClick" />
+        <!-- Conmutador opcional Modo POS / Modo Calculadora (solo visible cuando AllowCalculatorMode=True) -->
+        <Grid x:Name="ModeToggleBar" Grid.Row="0" Visibility="Collapsed" ColumnSpacing="6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Button
+                x:Name="PosModeBtn"
+                Grid.Column="0"
+                Content="Modo POS"
+                Style="{StaticResource TouchPrimaryButtonStyle}"
+                MinHeight="44"
+                FontSize="14"
+                HorizontalAlignment="Stretch"
+                AllowFocusOnInteraction="False"
+                Click="OnSelectPosModeClick" />
+            <Button
+                x:Name="CalcModeBtn"
+                Grid.Column="1"
+                Content="Calculadora"
+                Style="{StaticResource TouchButtonStyle}"
+                MinHeight="44"
+                FontSize="14"
+                HorizontalAlignment="Stretch"
+                AllowFocusOnInteraction="False"
+                Click="OnSelectCalcModeClick" />
+        </Grid>
 
-        <!-- Fila 1: 4 5 6 C -->
-        <Button Grid.Row="1" Grid.Column="0" Content="4" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
-        <Button Grid.Row="1" Grid.Column="1" Content="5" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
-        <Button Grid.Row="1" Grid.Column="2" Content="6" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
-        <Button
-            Grid.Row="1"
-            Grid.Column="3"
-            Content="C"
-            ToolTipService.ToolTip="Limpiar"
-            Style="{StaticResource TouchNumPadKeyStyle}"
-            Background="{StaticResource DangerSoftBrush}"
-            Foreground="{StaticResource DangerBrush}"
-            BorderBrush="{StaticResource DangerBorderBrush}"
-            Click="OnClearClick" />
+        <!-- MODO 1: Teclado Numérico POS Estándar -->
+        <Grid x:Name="PosPadGrid" Grid.Row="1" RowSpacing="6" ColumnSpacing="6">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="1.15*" />
+            </Grid.ColumnDefinitions>
 
-        <!-- Fila 2: 1 2 3 + -->
-        <Button Grid.Row="2" Grid.Column="0" Content="1" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
-        <Button Grid.Row="2" Grid.Column="1" Content="2" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
-        <Button Grid.Row="2" Grid.Column="2" Content="3" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
-        <Button
-            x:Name="PlusBtn"
-            Grid.Row="2"
-            Grid.Column="3"
-            Content="+"
-            ToolTipService.ToolTip="Sumar / Multiplicar cantidad"
-            Style="{StaticResource TouchNumPadKeyStyle}"
-            Background="{StaticResource AccentPrimarySoftBrush}"
-            Foreground="{StaticResource AccentPrimaryBrush}"
-            BorderBrush="{StaticResource AccentPrimaryBorderBrush}"
-            Click="OnPlusClick" />
+            <!-- Fila 0: 7 8 9 Borrar -->
+            <Button Grid.Row="0" Grid.Column="0" Content="7" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
+            <Button Grid.Row="0" Grid.Column="1" Content="8" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
+            <Button Grid.Row="0" Grid.Column="2" Content="9" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
+            <Button
+                Grid.Row="0"
+                Grid.Column="3"
+                Content="⌫"
+                ToolTipService.ToolTip="Borrar último dígito"
+                Style="{StaticResource TouchNumPadKeyStyle}"
+                Background="{StaticResource SurfaceSubtleBrush}"
+                Click="OnBackspaceClick" />
 
-        <!-- Fila 3: 0 . Aceptar -->
-        <Button
-            x:Name="ZeroBtn"
-            Grid.Row="3"
-            Grid.Column="0"
-            Content="0"
-            Style="{StaticResource TouchNumPadKeyStyle}"
-            Click="OnDigitClick" />
-        <Button
-            x:Name="DecimalBtn"
-            Grid.Row="3"
-            Grid.Column="1"
-            Content="."
-            Style="{StaticResource TouchNumPadKeyStyle}"
-            Click="OnDigitClick" />
-        <Button
-            x:Name="EnterBtn"
-            Grid.Row="3"
-            Grid.Column="2"
-            Grid.ColumnSpan="2"
-            Content="Aceptar"
-            FontSize="16"
-            Style="{StaticResource TouchNumPadKeyStyle}"
-            Background="{StaticResource AccentPrimaryBrush}"
-            Foreground="White"
-            BorderBrush="{StaticResource AccentPrimaryBrush}"
-            Click="OnEnterClick" />
+            <!-- Fila 1: 4 5 6 C -->
+            <Button Grid.Row="1" Grid.Column="0" Content="4" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
+            <Button Grid.Row="1" Grid.Column="1" Content="5" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
+            <Button Grid.Row="1" Grid.Column="2" Content="6" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
+            <Button
+                Grid.Row="1"
+                Grid.Column="3"
+                Content="C"
+                ToolTipService.ToolTip="Limpiar"
+                Style="{StaticResource TouchNumPadKeyStyle}"
+                Background="{StaticResource DangerSoftBrush}"
+                Foreground="{StaticResource DangerBrush}"
+                BorderBrush="{StaticResource DangerBorderBrush}"
+                Click="OnClearClick" />
+
+            <!-- Fila 2: 1 2 3 + -->
+            <Button Grid.Row="2" Grid.Column="0" Content="1" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
+            <Button Grid.Row="2" Grid.Column="1" Content="2" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
+            <Button Grid.Row="2" Grid.Column="2" Content="3" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
+            <Button
+                x:Name="PlusBtn"
+                Grid.Row="2"
+                Grid.Column="3"
+                Content="+"
+                ToolTipService.ToolTip="Sumar / Multiplicar cantidad"
+                Style="{StaticResource TouchNumPadKeyStyle}"
+                Background="{StaticResource AccentPrimarySoftBrush}"
+                Foreground="{StaticResource AccentPrimaryBrush}"
+                BorderBrush="{StaticResource AccentPrimaryBorderBrush}"
+                Click="OnPlusClick" />
+
+            <!-- Fila 3: 0 . Aceptar -->
+            <Button
+                x:Name="ZeroBtn"
+                Grid.Row="3"
+                Grid.Column="0"
+                Content="0"
+                Style="{StaticResource TouchNumPadKeyStyle}"
+                Click="OnDigitClick" />
+            <Button
+                x:Name="DecimalBtn"
+                Grid.Row="3"
+                Grid.Column="1"
+                Content="."
+                Style="{StaticResource TouchNumPadKeyStyle}"
+                Click="OnDigitClick" />
+            <Button
+                x:Name="EnterBtn"
+                Grid.Row="3"
+                Grid.Column="2"
+                Grid.ColumnSpan="2"
+                Content="Aceptar"
+                FontSize="16"
+                Style="{StaticResource TouchNumPadKeyStyle}"
+                Background="{StaticResource AccentPrimaryBrush}"
+                Foreground="White"
+                BorderBrush="{StaticResource AccentPrimaryBrush}"
+                Click="OnEnterClick" />
+        </Grid>
+
+        <!-- MODO 2: Calculadora Aritmética Táctil + Agregar como "General" -->
+        <Grid x:Name="CalculatorPanel" Grid.Row="1" Visibility="Collapsed" RowSpacing="6">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Pantalla de expresión y resultado -->
+            <Border
+                Grid.Row="0"
+                Background="{StaticResource SurfaceSubtleBrush}"
+                BorderBrush="{StaticResource BorderStrongBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="10,6">
+                <StackPanel Spacing="2">
+                    <TextBlock
+                        x:Name="CalcExpressionText"
+                        Text=""
+                        FontSize="12"
+                        Foreground="{StaticResource TextSecondaryBrush}"
+                        HorizontalAlignment="Right"
+                        TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        x:Name="CalcDisplayText"
+                        Text="0"
+                        FontSize="24"
+                        FontWeight="Bold"
+                        Foreground="{StaticResource TextPrimaryBrush}"
+                        HorizontalAlignment="Right"
+                        TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Border>
+
+            <!-- Concepto opcional para el cargo rápido -->
+            <TextBox
+                x:Name="CalcConceptBox"
+                Grid.Row="1"
+                PlaceholderText="Concepto opcional (por defecto: General)"
+                MinHeight="40"
+                MaxLength="150" />
+
+            <!-- Teclado aritmético 4x5 -->
+            <Grid Grid.Row="2" RowSpacing="5" ColumnSpacing="5">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Button Grid.Row="0" Grid.Column="0" Content="C" Style="{StaticResource TouchNumPadKeyStyle}" MinHeight="44" FontSize="17" Background="{StaticResource DangerSoftBrush}" Foreground="{StaticResource DangerBrush}" BorderBrush="{StaticResource DangerBorderBrush}" Click="OnCalcClearClick" />
+                <Button Grid.Row="0" Grid.Column="1" Content="⌫" Style="{StaticResource TouchNumPadKeyStyle}" MinHeight="44" FontSize="17" Background="{StaticResource SurfaceSubtleBrush}" Click="OnCalcBackspaceClick" />
+                <Button Grid.Row="0" Grid.Column="2" Content="÷" Style="{StaticResource TouchNumPadKeyStyle}" MinHeight="44" FontSize="19" Background="{StaticResource AccentPrimarySoftBrush}" Foreground="{StaticResource AccentPrimaryBrush}" BorderBrush="{StaticResource AccentPrimaryBorderBrush}" Click="OnCalcOperatorClick" />
+                <Button Grid.Row="0" Grid.Column="3" Content="×" Style="{StaticResource TouchNumPadKeyStyle}" MinHeight="44" FontSize="19" Background="{StaticResource AccentPrimarySoftBrush}" Foreground="{StaticResource AccentPrimaryBrush}" BorderBrush="{StaticResource AccentPrimaryBorderBrush}" Click="OnCalcOperatorClick" />
+
+                <Button Grid.Row="1" Grid.Column="0" Content="7" Style="{StaticResource TouchNumPadKeyStyle}" MinHeight="44" FontSize="18" Click="OnCalcDigitClick" />
+                <Button Grid.Row="1" Grid.Column="1" Content="8" Style="{StaticResource TouchNumPadKeyStyle}" MinHeight="44" FontSize="18" Click="OnCalcDigitClick" />
+                <Button Grid.Row="1" Grid.Column="2" Content="9" Style="{StaticResource TouchNumPadKeyStyle}" MinHeight="44" FontSize="18" Click="OnCalcDigitClick" />
+                <Button Grid.Row="1" Grid.Column="3" Content="-" Style="{StaticResource TouchNumPadKeyStyle}" MinHeight="44" FontSize="20" Background="{StaticResource AccentPrimarySoftBrush}" Foreground="{StaticResource AccentPrimaryBrush}" BorderBrush="{StaticResource AccentPrimaryBorderBrush}" Click="OnCalcOperatorClick" />
+
+                <Button Grid.Row="2" Grid.Column="0" Content="4" Style="{StaticResource TouchNumPadKeyStyle}" MinHeight="44" FontSize="18" Click="OnCalcDigitClick" />
+                <Button Grid.Row="2" Grid.Column="1" Content="5" Style="{StaticResource TouchNumPadKeyStyle}" MinHeight="44" FontSize="18" Click="OnCalcDigitClick" />
+                <Button Grid.Row="2" Grid.Column="2" Content="6" Style="{StaticResource TouchNumPadKeyStyle}" MinHeight="44" FontSize="18" Click="OnCalcDigitClick" />
+                <Button Grid.Row="2" Grid.Column="3" Content="+" Style="{StaticResource TouchNumPadKeyStyle}" MinHeight="44" FontSize="20" Background="{StaticResource AccentPrimarySoftBrush}" Foreground="{StaticResource AccentPrimaryBrush}" BorderBrush="{StaticResource AccentPrimaryBorderBrush}" Click="OnCalcOperatorClick" />
+
+                <Button Grid.Row="3" Grid.Column="0" Content="1" Style="{StaticResource TouchNumPadKeyStyle}" MinHeight="44" FontSize="18" Click="OnCalcDigitClick" />
+                <Button Grid.Row="3" Grid.Column="1" Content="2" Style="{StaticResource TouchNumPadKeyStyle}" MinHeight="44" FontSize="18" Click="OnCalcDigitClick" />
+                <Button Grid.Row="3" Grid.Column="2" Content="3" Style="{StaticResource TouchNumPadKeyStyle}" MinHeight="44" FontSize="18" Click="OnCalcDigitClick" />
+                <Button
+                    Grid.Row="3"
+                    Grid.RowSpan="2"
+                    Grid.Column="3"
+                    Content="="
+                    Style="{StaticResource TouchNumPadKeyStyle}"
+                    MinHeight="44"
+                    FontSize="22"
+                    Background="{StaticResource AccentPrimaryBrush}"
+                    Foreground="White"
+                    BorderBrush="{StaticResource AccentPrimaryBrush}"
+                    Click="OnCalcEqualsClick" />
+
+                <Button Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" Content="0" Style="{StaticResource TouchNumPadKeyStyle}" MinHeight="44" FontSize="18" Click="OnCalcDigitClick" />
+                <Button Grid.Row="4" Grid.Column="2" Content="." Style="{StaticResource TouchNumPadKeyStyle}" MinHeight="44" FontSize="20" Click="OnCalcDecimalClick" />
+            </Grid>
+
+            <!-- Botón Agregar como General -->
+            <Button
+                x:Name="AddGeneralBtn"
+                Grid.Row="3"
+                Content="+ Agregar como General"
+                Style="{StaticResource TouchPrimaryButtonStyle}"
+                MinHeight="48"
+                FontSize="15"
+                HorizontalAlignment="Stretch"
+                IsEnabled="False"
+                AllowFocusOnInteraction="False"
+                Click="OnAddAsGeneralClick" />
+        </Grid>
     </Grid>
 </UserControl>

@@ -36,6 +36,14 @@ public partial class CortesCaja
 
     public string? ObservacionesCierre { get; set; }
 
+    public bool EsCorteAutomatico { get; set; }
+
+    public bool ConteoPendiente { get; set; }
+
+    public int? UsuarioConteoId { get; set; }
+
+    public DateTime? FechaConteoRealUtc { get; set; }
+
     public virtual ICollection<AbonosPedidoCliente> AbonosPedidoCliente { get; set; } = new List<AbonosPedidoCliente>();
 
     public virtual ICollection<AperturasCajon> AperturasCajon { get; set; } = new List<AperturasCajon>();
@@ -49,6 +57,8 @@ public partial class CortesCaja
     public virtual ICollection<MovimientosCaja> MovimientosCaja { get; set; } = new List<MovimientosCaja>();
 
     public virtual Usuarios UsuarioCierre { get; set; } = null!;
+
+    public virtual Usuarios? UsuarioConteo { get; set; }
 
     public virtual ICollection<Ventas> Ventas { get; set; } = new List<Ventas>();
 }

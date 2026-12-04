@@ -1,16 +1,28 @@
+using TakiOneWUI.Shared.Constants;
+
 namespace TakiOneWUI.Presentation.Services;
 
 public sealed class CartLineModel
 {
     public string CodigoProducto { get; set; } = string.Empty;
     public string NombreProducto { get; set; } = string.Empty;
+    public string? DescripcionPersonalizada { get; set; }
     public decimal Cantidad { get; set; }
     public decimal PrecioUnitario { get; set; }
     public decimal DescuentoRapidoItem { get; set; }
 
+    public bool EsCargoGeneral =>
+        string.Equals(CodigoProducto, ProductoSistemaConstants.CodigoGeneral, StringComparison.OrdinalIgnoreCase);
+
+    public string NombreMostrar => !string.IsNullOrWhiteSpace(DescripcionPersonalizada)
+        ? DescripcionPersonalizada!
+        : NombreProducto;
+
     public decimal Subtotal => Math.Max(0m, Math.Round((Cantidad * PrecioUnitario) - DescuentoRapidoItem, 2, MidpointRounding.AwayFromZero));
 
-    public string ResumenLinea => $"{CodigoProducto} - {NombreProducto} | Cant: {Cantidad:0.###} x {PrecioUnitario:C2} - Desc: {DescuentoRapidoItem:C2} = {Subtotal:C2}";
+    public string ResumenLinea => EsCargoGeneral
+        ? $"GENERAL · Cant: {Cantidad:0.###} x {PrecioUnitario:C2} = {Subtotal:C2}"
+        : $"{CodigoProducto} | Cant: {Cantidad:0.###} x {PrecioUnitario:C2} - Desc: {DescuentoRapidoItem:C2} = {Subtotal:C2}";
 }
 
 /// <summary>

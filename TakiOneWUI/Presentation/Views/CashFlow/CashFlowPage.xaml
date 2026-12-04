@@ -22,29 +22,27 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Spacing="2">
-                <TextBlock Text="Flujo de Efectivo" Style="{StaticResource PageTitleTextStyle}" />
-                <TextBlock Text="Selecciona una categoría táctil, captura el monto y registra en 1 toque" Style="{StaticResource BodySecondaryTextStyle}" />
+                <TextBlock Text="Registrar Flujo de Efectivo" Style="{StaticResource PageTitleTextStyle}" />
+                <TextBlock Text="Elige el tipo, toca la categoría y captura el monto en efectivo" Style="{StaticResource BodySecondaryTextStyle}" />
             </StackPanel>
-            <Button Grid.Column="1" Content="↻ Actualizar" Style="{StaticResource TouchButtonStyle}" Click="OnReloadClick" />
+            <Button Grid.Column="1" Content="↻ Actualizar categorías" Style="{StaticResource TouchButtonStyle}" Click="OnReloadClick" />
         </Grid>
 
         <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" />
 
         <Grid Grid.Row="2" ColumnSpacing="16">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1.2*" />
+                <ColumnDefinition Width="1.25*" />
                 <ColumnDefinition Width="380" />
             </Grid.ColumnDefinitions>
 
-            <!-- Columna izquierda: Naturalezas + Tarjetas 1-tap + Movimientos pendientes -->
+            <!-- Columna izquierda: Naturaleza 1-tap + Tarjetas táctiles de categorías activas (solo registro) -->
             <Grid Grid.Column="0" RowSpacing="12">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <!-- Selector 1-tap de naturaleza -->
                 <Grid Grid.Row="0" ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -56,50 +54,16 @@
                     <Button x:Name="NatIngresoBtn" Grid.Column="2" Content="Ingreso Extra" Style="{StaticResource TouchButtonStyle}" HorizontalAlignment="Stretch" Click="OnSelectNaturalezaClick" Tag="INGRESO_EXTRA" />
                 </Grid>
 
-                <!-- Tarjetas táctiles de categorías activas -->
                 <Border Grid.Row="1" Style="{StaticResource TouchCardBorderStyle}">
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="Categorías disponibles (toca para elegir)" Style="{StaticResource CardTitleTextStyle}" />
-                        <Grid x:Name="CategoriesCardsGrid" RowSpacing="8" ColumnSpacing="8" />
-                    </StackPanel>
-                </Border>
-
-                <!-- Movimientos pendientes de corte -->
-                <Border Grid.Row="2" Style="{StaticResource TouchCardBorderStyle}">
-                    <Grid RowSpacing="8">
+                    <Grid RowSpacing="10">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
-                        <TextBlock Text="Movimientos pendientes del corte actual" Style="{StaticResource CardTitleTextStyle}" />
-                        <ListView x:Name="MovimientosList" Grid.Row="1" SelectionMode="None">
-                            <ListView.ItemContainerStyle>
-                                <Style TargetType="ListViewItem">
-                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                                    <Setter Property="Padding" Value="0,3" />
-                                </Style>
-                            </ListView.ItemContainerStyle>
-                            <ListView.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="10,8">
-                                        <Grid ColumnSpacing="10">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding Concepto}" FontWeight="SemiBold" />
-                                                <TextBlock Text="{Binding NaturalezaNombre}" Style="{StaticResource CaptionMutedTextStyle}" />
-                                            </StackPanel>
-                                            <StackPanel Grid.Column="1" HorizontalAlignment="Right">
-                                                <TextBlock Text="{Binding MontoNeto}" FontWeight="Bold" FontSize="16" HorizontalAlignment="Right" />
-                                                <TextBlock Text="{Binding SaldoPosterior}" Style="{StaticResource CaptionMutedTextStyle}" HorizontalAlignment="Right" />
-                                            </StackPanel>
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ListView.ItemTemplate>
-                        </ListView>
+                        <TextBlock Text="Categorías disponibles (toca una tarjeta para seleccionar)" Style="{StaticResource SectionTitleTextStyle}" />
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <Grid x:Name="CategoriesCardsGrid" RowSpacing="10" ColumnSpacing="10" />
+                        </ScrollViewer>
                     </Grid>
                 </Border>
             </Grid>
@@ -108,8 +72,8 @@
             <Border Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}">
                 <StackPanel Spacing="12">
                     <StackPanel Spacing="2">
-                        <TextBlock Text="Registrar Movimiento" Style="{StaticResource SectionTitleTextStyle}" />
-                        <TextBlock x:Name="SelectedCategoryText" Text="Selecciona una categoría a la izquierda" Style="{StaticResource BodySecondaryTextStyle}" />
+                        <TextBlock Text="Captura de Movimiento" Style="{StaticResource SectionTitleTextStyle}" />
+                        <TextBlock x:Name="SelectedCategoryText" Text="Selecciona una categoría a la izquierda" Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
                     </StackPanel>
 
                     <TextBox

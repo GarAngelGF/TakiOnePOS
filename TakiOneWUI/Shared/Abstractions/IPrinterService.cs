@@ -7,10 +7,13 @@ public sealed record PrinterSettings(
     string? ImpresoraNombre,
     string? ImpresoraPuertoOIp,
     short AnchoPapelMm = 80,
-    string ComandoAbrirCajonHex = "1B700019FA");
+    string ComandoAbrirCajonHex = "1B700019FA",
+    byte[]? LogoRaster = null);
 
 public interface IPrinterService
 {
+    IReadOnlyList<string> ListarImpresorasInstaladas();
+
     Task<Result> ImprimirTextoAsync(
         string contenido,
         PrinterSettings settings,

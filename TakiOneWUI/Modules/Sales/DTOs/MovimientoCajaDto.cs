@@ -12,7 +12,6 @@ public sealed record MovimientoCajaDto(
     bool AfectaUtilidadOperativa,
     int? CategoriaMovimientoId,
     string? CategoriaNombre,
-    int? GastoRecurrenteId,
     string Concepto,
     decimal SaldoPrevio,
     decimal MontoNeto,
@@ -28,6 +27,5 @@ public sealed record RegistrarMovimientoCajaManualRequestDto(
     int CategoriaMovimientoId,
     decimal MontoAbsoluto,
     string? Concepto = null,
-    int? GastoRecurrenteId = null,
     string? PinAutorizacionAdmin = null,
     bool AbrirCajon = true);

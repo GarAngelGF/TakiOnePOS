@@ -9,9 +9,10 @@ public sealed record LineaReportePedidoDto(
     decimal TotalAbonado,
     decimal SaldoPendiente,
     DateTime FechaCreacionUtc,
-    DateOnly FechaEstimadaEntrega,
+    DateOnly? FechaEstimadaEntrega,
     DateTime? FechaEntregaRealUtc,
-    string Estado);
+    string Estado,
+    bool DescontarInventario = true);
 
 public sealed record ReportePedidosDto(
     int SucursalId,
