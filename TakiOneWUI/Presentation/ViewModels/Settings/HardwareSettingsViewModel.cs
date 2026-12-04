@@ -49,6 +49,9 @@ public sealed class HardwareSettingsViewModel : ViewModelBase
     public Task<Result<NegocioConfigDto>> ObtenerNegocioAsync() =>
         _cajaService.ObtenerNegocioAsync(_session.NegocioId ?? 0);
 
+    public Task<Result<NegocioConfigDto>> GuardarModoRedondeoPrecioAsync(string modoRedondeoPrecio) =>
+        _cajaService.ActualizarModoRedondeoPrecioAsync(_session.NegocioId ?? 0, modoRedondeoPrecio);
+
     public string? ResolverRutaLogo(string? storedPath) =>
         _imageStorage.ResolverRutaAbsolutaExistente(storedPath);
 

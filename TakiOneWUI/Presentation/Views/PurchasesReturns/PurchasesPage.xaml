@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="TakiOneWUI.Presentation.Views.PurchasesReturns.PurchasesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="{StaticResource SurfaceCanvasBrush}"
+    mc:Ignorable="d">
+
+    <Grid Padding="20" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="2">
+                <TextBlock Text="Compras a Proveedores" Style="{StaticResource PageTitleTextStyle}" />
+                <TextBlock Text="Registra entradas de mercancía a inventario y controla pagos realizados desde caja." Style="{StaticResource BodySecondaryTextStyle}" />
+            </StackPanel>
+            <Button Grid.Column="1" Content="↻ Recargar" Style="{StaticResource TouchButtonStyle}" Click="OnReloadClick" />
+        </Grid>
+
+        <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" />
+
+        <!-- Formulario de registro de compra -->
+        <Border Grid.Row="2" Style="{StaticResource TouchCardBorderStyle}" Padding="16">
+            <StackPanel Spacing="12">
+                <TextBlock Text="Registrar Compra de Mercancía" Style="{StaticResource SectionTitleTextStyle}" />
+
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.4*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="110" />
+                        <ColumnDefinition Width="130" />
+                        <ColumnDefinition Width="160" />
+                    </Grid.ColumnDefinitions>
+
+                    <ComboBox
+                        x:Name="ProveedorBox"
+                        Grid.Column="0"
+                        Header="Proveedor *"
+                        DisplayMemberPath="NombreComercial"
+                        HorizontalAlignment="Stretch"
+                        MinHeight="48" />
+                    <TextBox x:Name="CompraCodigoBox" Grid.Column="1" Header="Código Producto *" MinHeight="48" />
+                    <TextBox x:Name="CompraCantBox" Grid.Column="2" Header="Cantidad" Text="1" MinHeight="48" />
+                    <TextBox x:Name="CompraCostoBox" Grid.Column="3" Header="Costo Unit. ($)" Text="0" MinHeight="48" />
+                    <TextBox x:Name="CompraFolioBox" Grid.Column="4" Header="Folio Factura (opc.)" MinHeight="48" />
+                </Grid>
+
+                <StackPanel Orientation="Horizontal" Spacing="14">
+                    <CheckBox x:Name="PagadaCajaCheck" Content="Pagada con efectivo de la caja actual" />
+                    <Button
+                        x:Name="RegistrarCompraBtn"
+                        Content="Registrar Compra"
+                        Style="{StaticResource TouchPrimaryButtonStyle}"
+                        MinHeight="48"
+                        Click="OnRegistrarCompraClick" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Historial de compras -->
+        <Border Grid.Row="3" Style="{StaticResource TouchCardBorderStyle}" Padding="12">
+            <Grid RowSpacing="8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <TextBlock Text="Compras Registradas" Style="{StaticResource CardTitleTextStyle}" />
+                <ListView x:Name="ComprasList" Grid.Row="1" SelectionMode="None">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="Padding" Value="0,4" />
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="12,8">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="110" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="130" />
+                                        <ColumnDefinition Width="150" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding FolioTexto}" FontWeight="Bold" VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding ProveedorNombre}" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding DetalleTexto}" Style="{StaticResource CaptionMutedTextStyle}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Text="{Binding PagoTexto}" Style="{StaticResource CaptionMutedTextStyle}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="3" Text="{Binding TotalTexto}" FontWeight="Bold" FontSize="16" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </Grid>
+        </Border>
+    </Grid>
+</Page>

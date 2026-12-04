@@ -60,7 +60,11 @@
             </Border>
 
             <Border Grid.Row="1" Style="{StaticResource TouchCardBorderStyle}">
-                <ListView x:Name="ProductsList" SelectionMode="Single">
+                <ListView
+                    x:Name="ProductsList"
+                    SelectionMode="Single"
+                    IsItemClickEnabled="True"
+                    ItemClick="OnProductItemClick">
                     <ListView.ItemContainerStyle>
                         <Style TargetType="ListViewItem">
                             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -138,7 +142,13 @@
                         <Button Content="Desactivar" Style="{StaticResource TouchDangerButtonStyle}" MinHeight="44" Click="OnDesactivarRootDeptoClick" />
                     </StackPanel>
 
-                    <ListView x:Name="RootDepartmentsList" Grid.Row="2" SelectionMode="Single" SelectionChanged="OnRootDepartmentSelected">
+                    <ListView
+                        x:Name="RootDepartmentsList"
+                        Grid.Row="2"
+                        SelectionMode="Single"
+                        IsItemClickEnabled="True"
+                        SelectionChanged="OnRootDepartmentSelected"
+                        ItemClick="OnRootDepartmentItemClick">
                         <ListView.ItemContainerStyle>
                             <Style TargetType="ListViewItem">
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -188,7 +198,13 @@
                         <Button x:Name="DesactivarSubdeptoBtn" Content="Desactivar" Style="{StaticResource TouchDangerButtonStyle}" MinHeight="44" IsEnabled="False" Click="OnDesactivarSubdeptoClick" />
                     </StackPanel>
 
-                    <ListView x:Name="SubdepartmentsList" Grid.Row="2" SelectionMode="Single" SelectionChanged="OnSubdepartmentSelected">
+                    <ListView
+                        x:Name="SubdepartmentsList"
+                        Grid.Row="2"
+                        SelectionMode="Single"
+                        IsItemClickEnabled="True"
+                        SelectionChanged="OnSubdepartmentSelected"
+                        ItemClick="OnSubdepartmentItemClick">
                         <ListView.ItemContainerStyle>
                             <Style TargetType="ListViewItem">
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch" />

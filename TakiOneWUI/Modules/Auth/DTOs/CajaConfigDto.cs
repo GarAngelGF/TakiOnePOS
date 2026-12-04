@@ -41,4 +41,5 @@ public sealed record NegocioConfigDto(
     string? TicketEncabezadoTexto = null,
     string? TicketPieTexto = null,
     string? LogoImagenRuta = null,
-    bool IncluirLogoEnTicket = false);
+    bool IncluirLogoEnTicket = false,
+    string ModoRedondeoPrecio = EstadosConstants.ModoRedondeoPrecio.SinRedondeo);

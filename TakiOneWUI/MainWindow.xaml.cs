@@ -113,7 +113,7 @@ public sealed partial class MainWindow : Window
 
                     var negRes = await _cajaConfigService.ObtenerNegocioAsync(estado.NegocioId.Value);
                     if (negRes.IsSuccess && negRes.Value is not null)
-                        _sessionContext.SetNegocioPoliticas(negRes.Value.PermitirAperturaCajonSinVenta);
+                        _sessionContext.SetNegocioPoliticas(negRes.Value.PermitirAperturaCajonSinVenta, negRes.Value.ModoRedondeoPrecio);
                 }
 
                 _navigation.Navigate<UserSelectorPage>();

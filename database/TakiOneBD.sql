@@ -51,6 +51,7 @@ CREATE TABLE [core].[Negocios] (
     [Giro]                         NVARCHAR(100)    NOT NULL,
     [Rfc]                          VARCHAR(13)      NULL,
     [MargenGananciaDefault]        DECIMAL(6,2)     NOT NULL CONSTRAINT [DF_Negocios_Margen] DEFAULT (30.00),
+    [ModoRedondeoPrecio]           VARCHAR(25)      NOT NULL CONSTRAINT [DF_Negocios_ModoRedondeo] DEFAULT ('SinRedondeo'),
     [PermitirAperturaCajonSinVenta] BIT             NOT NULL CONSTRAINT [DF_Negocios_PermitirApManual] DEFAULT (1),
     [TicketEncabezadoTexto]        NVARCHAR(300)    NULL,
     [TicketPieTexto]               NVARCHAR(300)    NULL,
@@ -64,6 +65,7 @@ CREATE TABLE [core].[Negocios] (
     CONSTRAINT [UQ_Negocios_SyncId] UNIQUE ([SyncId]),
     CONSTRAINT [CK_Negocios_NombreNoVacio] CHECK (LEN(LTRIM(RTRIM([NombreComercial]))) >= 2),
     CONSTRAINT [CK_Negocios_Margen] CHECK ([MargenGananciaDefault] >= 0.00 AND [MargenGananciaDefault] <= 1000.00),
+    CONSTRAINT [CK_Negocios_ModoRedondeo] CHECK ([ModoRedondeoPrecio] IN ('SinRedondeo', 'RedondeoEntero30', 'RedondeoMedio50')),
     CONSTRAINT [CK_Negocios_Rfc] CHECK ([Rfc] IS NULL OR LEN([Rfc]) IN (12, 13))
 );
 GO

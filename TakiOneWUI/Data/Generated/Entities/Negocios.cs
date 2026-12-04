@@ -14,6 +14,8 @@ public partial class Negocios
 
     public decimal MargenGananciaDefault { get; set; }
 
+    public string ModoRedondeoPrecio { get; set; } = "SinRedondeo";
+
     public bool PermitirAperturaCajonSinVenta { get; set; } = true;
 
     public string? TicketEncabezadoTexto { get; set; }

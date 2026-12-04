@@ -87,7 +87,49 @@
                 </StackPanel>
             </Border>
 
-            <!-- Sección 3 (Exclusiva del Administrador Principal): Política de Cajón, Ticket y Logo del Negocio -->
+            <!-- Sección 3: Reglas de Redondeo de Precios e Importación Excel -->
+            <Border Style="{StaticResource TouchCardBorderStyle}">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Reglas de Redondeo de Precios" Style="{StaticResource SectionTitleTextStyle}" />
+                    <TextBlock
+                        Text="Define cómo se redondea automáticamente el precio de venta al registrar productos, calcular margen o importar desde Excel."
+                        Style="{StaticResource BodySecondaryTextStyle}"
+                        TextWrapping="Wrap" />
+
+                    <StackPanel Spacing="8">
+                        <RadioButton
+                            x:Name="RoundEntero30Radio"
+                            GroupName="PriceRoundingMode"
+                            Content="Redondear desde .30 al entero siguiente (Ej: $1.29 → $1.00 | $1.30 → $2.00)"
+                            Tag="RedondeoEntero30" />
+                        <RadioButton
+                            x:Name="RoundMedio50Radio"
+                            GroupName="PriceRoundingMode"
+                            Content="Redondear a .50 o entero siguiente (Ej: $1.20 → $1.50 | $1.50 → $1.50 | $1.51 → $2.00 | $1.00 → $1.00)"
+                            Tag="RedondeoMedio50" />
+                        <RadioButton
+                            x:Name="RoundNoneRadio"
+                            GroupName="PriceRoundingMode"
+                            Content="No redondear (mantener el precio exacto a 2 decimales)"
+                            Tag="SinRedondeo"
+                            IsChecked="True" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Button
+                            x:Name="GuardarRedondeoBtn"
+                            Content="Guardar Regla de Redondeo"
+                            Style="{StaticResource TouchPrimaryButtonStyle}"
+                            Click="OnGuardarRedondeoClick" />
+                        <Button
+                            Content="Importar Inventario desde Excel (.xlsx)"
+                            Style="{StaticResource TouchButtonStyle}"
+                            Click="OnAbrirImportarExcelClick" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Sección 4 (Exclusiva del Administrador Principal): Política de Cajón, Ticket y Logo del Negocio -->
             <StackPanel x:Name="PrincipalAdminSection" Visibility="Collapsed" Spacing="14">
                 <Border Style="{StaticResource TouchCardBorderStyle}">
                     <StackPanel Spacing="10">

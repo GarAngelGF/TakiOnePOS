@@ -46,7 +46,8 @@ public sealed partial class MenuHubPage : Page
         SettingsColumnCard.Visibility = adminVis;
         TileProductEditor.Visibility = adminVis;
         TilePromotions.Visibility = adminVis;
-        TilePurchasesReturns.Visibility = adminVis;
+        TilePurchases.Visibility = adminVis;
+        TileReturns.Visibility = adminVis;
         TileSuppliers.Visibility = adminVis;
         TilePurchaseOrders.Visibility = adminVis;
 
@@ -64,32 +65,6 @@ public sealed partial class MenuHubPage : Page
         if (sender is not Button btn || btn.Tag is not string tag)
             return;
 
-        Type? target = tag switch
-        {
-            "PosMain" => typeof(PosMainPage),
-            "CashClosing" => typeof(CashClosingPage),
-            "CashFlow" => typeof(CashFlowPage),
-            "ManualDrawerOpen" => typeof(ManualDrawerOpenPage),
-            "PendingOrders" => typeof(PendingOrdersPage),
-            "OrdersHistory" => typeof(OrdersHistoryPage),
-            "Inventory" => typeof(InventoryPage),
-            "ProductEditor" => typeof(ProductEditorPage),
-            "Promotions" => typeof(PromotionsPage),
-            "PurchasesReturns" => typeof(PurchasesReturnsPage),
-            "Suppliers" => typeof(SuppliersPage),
-            "PurchaseOrders" => typeof(PurchaseOrdersPage),
-            "SalesReport" => typeof(SalesReportPage),
-            "CashCutReport" => typeof(CashCutReportPage),
-            "CashFlowHistory" => typeof(CashFlowHistoryPage),
-            "DrawerOpeningsReport" => typeof(DrawerOpeningsReportPage),
-            "HardwareSettings" => typeof(HardwareSettingsPage),
-            "MercadoPagoLink" => typeof(MercadoPagoLinkPage),
-            "UsersSettings" => typeof(UsersSettingsPage),
-            "CashCategories" => typeof(CashCategoriesPage),
-            _ => null
-        };
-
-        if (target is not null)
-            _navigation.Navigate(target);
+        _navigation.NavigateByRoute(tag);
     }
 }

@@ -73,6 +73,7 @@ public sealed class TakiOneDbContextModelTests
 
         // Verificar nuevas columnas de migración 20261204_04 (Negocios, CortesCaja, PedidosClientes)
         var negocios = model.FindEntityType(typeof(Negocios))!;
+        Assert.NotNull(negocios.FindProperty(nameof(Negocios.ModoRedondeoPrecio)));
         Assert.NotNull(negocios.FindProperty(nameof(Negocios.PermitirAperturaCajonSinVenta)));
         Assert.NotNull(negocios.FindProperty(nameof(Negocios.TicketEncabezadoTexto)));
         Assert.NotNull(negocios.FindProperty(nameof(Negocios.TicketPieTexto)));
@@ -130,6 +131,7 @@ public sealed class TakiOneDbContextModelTests
         Assert.NotNull(provider.GetRequiredService<StockService>());
         Assert.NotNull(provider.GetRequiredService<KardexService>());
         Assert.NotNull(provider.GetRequiredService<AlertaStockService>());
+        Assert.NotNull(provider.GetRequiredService<ExcelInventoryImportService>());
 
         // Promotions
         Assert.NotNull(provider.GetRequiredService<PromocionService>());
@@ -192,12 +194,14 @@ public sealed class TakiOneDbContextModelTests
         Assert.NotNull(provider.GetRequiredService<ManualDrawerOpenViewModel>());
         Assert.NotNull(provider.GetRequiredService<PromotionsViewModel>());
         Assert.NotNull(provider.GetRequiredService<PromotionEditorViewModel>());
-        Assert.NotNull(provider.GetRequiredService<PurchasesReturnsViewModel>());
+        Assert.NotNull(provider.GetRequiredService<PurchasesViewModel>());
+        Assert.NotNull(provider.GetRequiredService<ReturnsViewModel>());
         Assert.NotNull(provider.GetRequiredService<SalesReportViewModel>());
         Assert.NotNull(provider.GetRequiredService<CashCutReportViewModel>());
         Assert.NotNull(provider.GetRequiredService<CashFlowReportViewModel>());
         Assert.NotNull(provider.GetRequiredService<DrawerOpeningsReportViewModel>());
         Assert.NotNull(provider.GetRequiredService<HardwareSettingsViewModel>());
+        Assert.NotNull(provider.GetRequiredService<ExcelInventoryImportViewModel>());
         Assert.NotNull(provider.GetRequiredService<MercadoPagoLinkViewModel>());
         Assert.NotNull(provider.GetRequiredService<UsersSettingsViewModel>());
         Assert.NotNull(provider.GetRequiredService<SuppliersViewModel>());

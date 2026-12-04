@@ -291,7 +291,9 @@ public sealed class AuthService
             caja.MostrarCuadriculaRapidaPos,
             caja.ColumnasCuadriculaPos);
 
-        _sessionContext.SetNegocioPoliticas(usuario.Negocio.PermitirAperturaCajonSinVenta);
+        _sessionContext.SetNegocioPoliticas(
+            usuario.Negocio.PermitirAperturaCajonSinVenta,
+            usuario.Negocio.ModoRedondeoPrecio);
 
         _sessionContext.SetUsuario(
             usuario.UsuarioId,

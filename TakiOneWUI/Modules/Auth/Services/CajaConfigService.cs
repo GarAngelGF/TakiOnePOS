@@ -347,6 +347,55 @@ public sealed class CajaConfigService
         return Result.Ok(MapNegocio(negocio));
     }
 
+    public static Result<string> ValidarModoRedondeoPrecio(string? modo)
+    {
+        var trimmed = modo?.Trim() ?? string.Empty;
+        if (string.Equals(trimmed, EstadosConstants.ModoRedondeoPrecio.SinRedondeo, StringComparison.OrdinalIgnoreCase))
+            return Result.Ok(EstadosConstants.ModoRedondeoPrecio.SinRedondeo);
+        if (string.Equals(trimmed, EstadosConstants.ModoRedondeoPrecio.RedondeoEntero30, StringComparison.OrdinalIgnoreCase))
+            return Result.Ok(EstadosConstants.ModoRedondeoPrecio.RedondeoEntero30);
+        if (string.Equals(trimmed, EstadosConstants.ModoRedondeoPrecio.RedondeoMedio50, StringComparison.OrdinalIgnoreCase))
+            return Result.Ok(EstadosConstants.ModoRedondeoPrecio.RedondeoMedio50);
+
+        return Result.Fail<string>(
+            ErrorCodes.ValidationError,
+            "ModoRedondeoPrecio debe ser SinRedondeo, RedondeoEntero30 o RedondeoMedio50.");
+    }
+
+    public async Task<Result<NegocioConfigDto>> ActualizarModoRedondeoPrecioAsync(
+        int negocioId,
+        string modoRedondeoPrecio,
+        string? pinAutorizacionAdmin = null,
+        CancellationToken cancellationToken = default)
+    {
+        var modoVal = ValidarModoRedondeoPrecio(modoRedondeoPrecio);
+        if (modoVal.IsFailure)
+            return Result.Fail<NegocioConfigDto>(modoVal.ErrorCode!, modoVal.ErrorMessage!);
+
+        var auth = await _adminPinVerifier
+            .VerificarAutorizacionAdminAsync(negocioId, pinAutorizacionAdmin, cancellationToken)
+            .ConfigureAwait(false);
+        if (auth.IsFailure)
+            return Result.Fail<NegocioConfigDto>(auth.ErrorCode!, auth.ErrorMessage!);
+
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        var negocio = await db.Negocios
+            .FirstOrDefaultAsync(n => n.NegocioId == negocioId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (negocio is null)
+            return Result.Fail<NegocioConfigDto>(ErrorCodes.NotFound, "Negocio no encontrado.");
+
+        negocio.ModoRedondeoPrecio = modoVal.Value!;
+        negocio.FechaActualizacionUtc = DateTime.UtcNow;
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        if (_sessionContext.NegocioId == negocio.NegocioId)
+            _sessionContext.SetModoRedondeoPrecio(negocio.ModoRedondeoPrecio);
+
+        return Result.Ok(MapNegocio(negocio));
+    }
+
     public async Task<Result<NegocioConfigDto>> ActualizarNegocioAsync(
         NegocioConfigDto dto,
         string? pinAutorizacionAdmin = null,
@@ -395,7 +444,8 @@ public sealed class CajaConfigService
         n.TicketEncabezadoTexto,
         n.TicketPieTexto,
         n.LogoImagenRuta,
-        n.IncluirLogoEnTicket);
+        n.IncluirLogoEnTicket,
+        n.ModoRedondeoPrecio);
 
     private static CajaConfigDto MapCaja(Cajas c) => new(
         c.CajaId,

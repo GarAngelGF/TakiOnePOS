@@ -81,4 +81,11 @@ public static class EstadosConstants
         public const string SelfService = "SELF_SERVICE";
         public const string Standalone = "STANDALONE";
     }
+
+    public static class ModoRedondeoPrecio
+    {
+        public const string SinRedondeo = "SinRedondeo";
+        public const string RedondeoEntero30 = "RedondeoEntero30";
+        public const string RedondeoMedio50 = "RedondeoMedio50";
+    }
 }

@@ -7,21 +7,18 @@ using TakiOneWUI.Shared.Results;
 
 namespace TakiOneWUI.Presentation.ViewModels.PurchasesReturns;
 
-public sealed class PurchasesReturnsViewModel : ViewModelBase
+public sealed class PurchasesViewModel : ViewModelBase
 {
     private readonly CompraService _compraService;
-    private readonly DevolucionService _devolucionService;
     private readonly ProveedorService _proveedorService;
     private readonly ISessionContext _session;
 
-    public PurchasesReturnsViewModel(
+    public PurchasesViewModel(
         CompraService compraService,
-        DevolucionService devolucionService,
         ProveedorService proveedorService,
         ISessionContext session)
     {
         _compraService = compraService;
-        _devolucionService = devolucionService;
         _proveedorService = proveedorService;
         _session = session;
     }
@@ -31,9 +28,6 @@ public sealed class PurchasesReturnsViewModel : ViewModelBase
 
     public Task<Result<IReadOnlyList<CompraDto>>> ListarComprasAsync(DateTime? desdeUtc = null, DateTime? hastaUtc = null) =>
         _compraService.ListarAsync(_session.SucursalId ?? 0, desdeUtc, hastaUtc);
-
-    public Task<Result<IReadOnlyList<DevolucionDto>>> ListarDevolucionesAsync(DateTime? desdeUtc = null, DateTime? hastaUtc = null) =>
-        _devolucionService.ListarAsync(_session.SucursalId ?? 0, desdeUtc, hastaUtc);
 
     public Task<Result<CompraDto>> RegistrarCompraAsync(
         int proveedorId,
@@ -51,25 +45,4 @@ public sealed class PurchasesReturnsViewModel : ViewModelBase
             CajaId: pagadaDesdeCaja ? _session.CajaId : null,
             PagadaDesdeCaja: pagadaDesdeCaja,
             FolioDocumento: folioDocumento));
-
-    public Task<Result<DevolucionDto>> RegistrarDevolucionAsync(
-        string tipo,
-        long documentoId,
-        string codigoProducto,
-        decimal cantidad,
-        decimal montoUnitario,
-        bool reingresa,
-        bool afectaCaja,
-        string motivo) =>
-        _devolucionService.RegistrarDevolucionAsync(new RegistrarDevolucionRequestDto(
-            _session.SucursalId ?? 0,
-            _session.UsuarioId ?? 0,
-            tipo,
-            new[] { new ItemDevolucionRequestDto(codigoProducto, cantidad, montoUnitario, reingresa) },
-            motivo,
-            VentaId: tipo == "CLIENTE_VENTA" ? documentoId : null,
-            PedidoClienteId: tipo == "CLIENTE_PEDIDO" ? documentoId : null,
-            CompraId: tipo == "PROVEEDOR" ? documentoId : null,
-            CajaId: afectaCaja ? _session.CajaId : null,
-            AfectaCajaEfectivo: afectaCaja));
 }

@@ -82,6 +82,20 @@ public sealed class PosMainViewModel : ViewModelBase
     public Task<Result<IReadOnlyList<AccesoRapidoPosDto>>> ListarAccesosRapidosAsync() =>
         _accesoRapidoService.ListarPorSucursalAsync(_session.SucursalId ?? 0, incluirInactivos: false);
 
+    public static IReadOnlyList<DepartamentoDto> ObtenerDepartamentosRaizOrdenados(
+        IEnumerable<DepartamentoDto> departamentos) =>
+        AccesoRapidoPosService.ObtenerDepartamentosRaizOrdenados(departamentos);
+
+    public static IReadOnlyList<DepartamentoDto> ObtenerSubdepartamentosOrdenados(
+        IEnumerable<DepartamentoDto> departamentos,
+        int departamentoPadreId) =>
+        AccesoRapidoPosService.ObtenerSubdepartamentosOrdenados(departamentos, departamentoPadreId);
+
+    public static IReadOnlyList<ProductoDto> ObtenerProductosDirectosOrdenados(
+        IEnumerable<ProductoDto> productos,
+        int departamentoId) =>
+        AccesoRapidoPosService.ObtenerProductosDirectosOrdenados(productos, departamentoId);
+
     public Task<Result<AccesoRapidoPosDto>> GuardarAccesoRapidoAsync(
         string tipoAcceso,
         string? codigoProducto,

@@ -24,7 +24,7 @@ public static class DependencyInjection
         services.AddSingleton<PosCartState>();
         services.AddTransient<PosTicketPrintService>();
 
-        // ViewModels (26)
+        // ViewModels (28)
         services.AddTransient<FirstTimeSetupViewModel>();
         services.AddTransient<UserSelectorViewModel>();
         services.AddTransient<PinLoginViewModel>();
@@ -47,7 +47,8 @@ public static class DependencyInjection
         services.AddTransient<PromotionsViewModel>();
         services.AddTransient<PromotionEditorViewModel>();
 
-        services.AddTransient<PurchasesReturnsViewModel>();
+        services.AddTransient<PurchasesViewModel>();
+        services.AddTransient<ReturnsViewModel>();
 
         services.AddTransient<SalesReportViewModel>();
         services.AddTransient<CashCutReportViewModel>();
@@ -55,6 +56,7 @@ public static class DependencyInjection
         services.AddTransient<DrawerOpeningsReportViewModel>();
 
         services.AddTransient<HardwareSettingsViewModel>();
+        services.AddTransient<ExcelInventoryImportViewModel>();
         services.AddTransient<MercadoPagoLinkViewModel>();
         services.AddTransient<UsersSettingsViewModel>();
 

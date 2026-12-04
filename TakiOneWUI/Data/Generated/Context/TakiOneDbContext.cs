@@ -103,6 +103,7 @@ public partial class TakiOneDbContext : DbContext
             entity.Property(e => e.Giro).HasMaxLength(100);
             entity.Property(e => e.Rfc).HasMaxLength(13).IsUnicode(false);
             entity.Property(e => e.MargenGananciaDefault).HasColumnType("decimal(6, 2)").HasDefaultValue(30.00m, "DF_Negocios_Margen");
+            entity.Property(e => e.ModoRedondeoPrecio).HasMaxLength(25).IsUnicode(false).HasDefaultValue("SinRedondeo", "DF_Negocios_ModoRedondeo").ValueGeneratedNever();
             entity.Property(e => e.PermitirAperturaCajonSinVenta).HasDefaultValue(true, "DF_Negocios_PermitirApManual").ValueGeneratedNever();
             entity.Property(e => e.TicketEncabezadoTexto).HasMaxLength(300);
             entity.Property(e => e.TicketPieTexto).HasMaxLength(300);

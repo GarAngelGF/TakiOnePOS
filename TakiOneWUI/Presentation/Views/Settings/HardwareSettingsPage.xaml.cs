@@ -11,6 +11,7 @@ namespace TakiOneWUI.Presentation.Views.Settings;
 public sealed partial class HardwareSettingsPage : Page
 {
     private readonly HardwareSettingsViewModel _vm;
+    private readonly INavigationService _navigation;
     private CajaConfigDto? _cajaActual;
     private string? _logoRutaActual;
 
@@ -18,6 +19,7 @@ public sealed partial class HardwareSettingsPage : Page
     {
         InitializeComponent();
         _vm = App.GetRequiredService<HardwareSettingsViewModel>();
+        _navigation = App.GetRequiredService<INavigationService>();
     }
 
     protected override async void OnNavigatedTo(NavigationEventArgs e)
@@ -50,17 +52,19 @@ public sealed partial class HardwareSettingsPage : Page
             CargarImpresorasDetectadas(null);
         }
 
-        // Mostrar opciones exclusivas únicamente al Administrador Principal
+        // Cargar configuración del negocio (regla de redondeo visible para todos los ADMIN + políticas exclusivas para Principal)
         PrincipalAdminSection.Visibility = _vm.EsAdministradorPrincipal
             ? Visibility.Visible
             : Visibility.Collapsed;
 
-        if (_vm.EsAdministradorPrincipal)
+        var negRes = await _vm.ObtenerNegocioAsync();
+        if (negRes.IsSuccess && negRes.Value is not null)
         {
-            var negRes = await _vm.ObtenerNegocioAsync();
-            if (negRes.IsSuccess && negRes.Value is not null)
+            var neg = negRes.Value;
+            AplicarSeleccionRedondeoUi(neg.ModoRedondeoPrecio);
+
+            if (_vm.EsAdministradorPrincipal)
             {
-                var neg = negRes.Value;
                 PermitirAperturaManualCheck.IsChecked = neg.PermitirAperturaCajonSinVenta;
                 TicketEncabezadoBox.Text = neg.TicketEncabezadoTexto ?? string.Empty;
                 TicketPieBox.Text = neg.TicketPieTexto ?? string.Empty;
@@ -129,6 +133,42 @@ public sealed partial class HardwareSettingsPage : Page
         _cajaActual = res.Value;
         ShowStatus("Configuración de impresora, teclado virtual y cuadrícula guardada y aplicada.", InfoBarSeverity.Success);
     }
+
+    private void AplicarSeleccionRedondeoUi(string? modo)
+    {
+        RoundEntero30Radio.IsChecked = string.Equals(modo, EstadosConstants.ModoRedondeoPrecio.RedondeoEntero30, StringComparison.OrdinalIgnoreCase);
+        RoundMedio50Radio.IsChecked = string.Equals(modo, EstadosConstants.ModoRedondeoPrecio.RedondeoMedio50, StringComparison.OrdinalIgnoreCase);
+        RoundNoneRadio.IsChecked = RoundEntero30Radio.IsChecked != true && RoundMedio50Radio.IsChecked != true;
+    }
+
+    private async void OnGuardarRedondeoClick(object sender, RoutedEventArgs e)
+    {
+        var modo = RoundEntero30Radio.IsChecked == true
+            ? EstadosConstants.ModoRedondeoPrecio.RedondeoEntero30
+            : RoundMedio50Radio.IsChecked == true
+                ? EstadosConstants.ModoRedondeoPrecio.RedondeoMedio50
+                : EstadosConstants.ModoRedondeoPrecio.SinRedondeo;
+
+        GuardarRedondeoBtn.IsEnabled = false;
+        try
+        {
+            var res = await _vm.GuardarModoRedondeoPrecioAsync(modo);
+            if (res.IsFailure)
+            {
+                ShowStatus($"{res.ErrorCode}: {res.ErrorMessage}", InfoBarSeverity.Error);
+                return;
+            }
+
+            ShowStatus("Regla de redondeo de precios guardada y aplicada al catálogo e importaciones.", InfoBarSeverity.Success);
+        }
+        finally
+        {
+            GuardarRedondeoBtn.IsEnabled = true;
+        }
+    }
+
+    private void OnAbrirImportarExcelClick(object sender, RoutedEventArgs e) =>
+        _navigation.Navigate<ExcelInventoryImportPage>();
 
     private async void OnSelectLogoClick(object sender, RoutedEventArgs e)
     {

@@ -267,7 +267,9 @@ public sealed class SetupInicialService
                 caja.MostrarCuadriculaRapidaPos,
                 caja.ColumnasCuadriculaPos);
 
-            _sessionContext.SetNegocioPoliticas(negocio.PermitirAperturaCajonSinVenta);
+            _sessionContext.SetNegocioPoliticas(
+                negocio.PermitirAperturaCajonSinVenta,
+                negocio.ModoRedondeoPrecio);
 
             _sessionContext.SetUsuario(
                 adminPrincipal.UsuarioId,

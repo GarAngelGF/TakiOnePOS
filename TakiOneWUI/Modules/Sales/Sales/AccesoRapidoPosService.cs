@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TakiOneWUI.Data.Generated.Context;
 using TakiOneWUI.Data.Generated.Entities;
+using TakiOneWUI.Modules.Inventory.DTOs;
 using TakiOneWUI.Modules.Inventory.Services;
 using TakiOneWUI.Modules.Sales.DTOs;
 using TakiOneWUI.Shared.Constants;
@@ -20,6 +21,42 @@ public sealed class AccesoRapidoPosService
     {
         _dbFactory = dbFactory;
     }
+
+    /// <summary>
+    /// Nivel raíz de Accesos Rápidos del POS: únicamente departamentos principales activos
+    /// ordenados alfabéticamente por Nombre (sin productos sueltos).
+    /// </summary>
+    public static IReadOnlyList<DepartamentoDto> ObtenerDepartamentosRaizOrdenados(
+        IEnumerable<DepartamentoDto> departamentos) =>
+        departamentos
+            .Where(d => d.Activo && !d.EsSubdepartamento)
+            .OrderBy(d => d.Nombre, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+
+    /// <summary>
+    /// Subdepartamentos activos hijos de un departamento ordenados alfabéticamente por Nombre.
+    /// </summary>
+    public static IReadOnlyList<DepartamentoDto> ObtenerSubdepartamentosOrdenados(
+        IEnumerable<DepartamentoDto> departamentos,
+        int departamentoPadreId) =>
+        departamentos
+            .Where(d => d.Activo && d.DepartamentoPadreId == departamentoPadreId)
+            .OrderBy(d => d.Nombre, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+
+    /// <summary>
+    /// Productos activos pertenecientes directamente a un departamento/subdepartamento,
+    /// ordenados alfabéticamente por Nombre (excluye producto de sistema GENERAL).
+    /// </summary>
+    public static IReadOnlyList<ProductoDto> ObtenerProductosDirectosOrdenados(
+        IEnumerable<ProductoDto> productos,
+        int departamentoId) =>
+        productos
+            .Where(p => p.Activo
+                && p.DepartamentoId == departamentoId
+                && !string.Equals(p.CodigoProducto, ProductoSistemaConstants.CodigoGeneral, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(p => p.Nombre, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
 
     public async Task<Result<IReadOnlyList<AccesoRapidoPosDto>>> ListarPorSucursalAsync(
         int sucursalId,

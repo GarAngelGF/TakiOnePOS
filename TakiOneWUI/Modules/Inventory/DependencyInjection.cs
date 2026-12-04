@@ -14,6 +14,7 @@ public static class DependencyInjection
         services.AddTransient<StockService>();
         services.AddTransient<KardexService>();
         services.AddTransient<AlertaStockService>();
+        services.AddTransient<ExcelInventoryImportService>();
         return services;
     }
 }

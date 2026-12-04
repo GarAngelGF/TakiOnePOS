@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
+using TakiOneWUI.Modules.Inventory.Calculators;
 using TakiOneWUI.Modules.Inventory.DTOs;
 using TakiOneWUI.Presentation.Services;
 using TakiOneWUI.Presentation.ViewModels.Inventory;
@@ -42,9 +43,12 @@ public sealed partial class ProductEditorPage : Page
                 DepartamentoBox.SelectedIndex = 0;
         }
 
-        var margen = await _vm.ObtenerMargenDefaultAsync();
-        if (margen.IsSuccess)
-            MargenBox.Text = margen.Value.ToString("0.##");
+        var cfgPrecio = await _vm.ObtenerConfigPrecioAsync();
+        if (cfgPrecio.IsSuccess)
+        {
+            MargenBox.Text = cfgPrecio.Value.MargenDefault.ToString("0.##");
+            MargenInfoText.Text = $"Regla de redondeo activa: {CalculadoraMargenService.ObtenerDescripcionModoRedondeo(cfgPrecio.Value.ModoRedondeoPrecio)}";
+        }
 
         if (e.Parameter is ProductoDto prod)
         {
@@ -177,7 +181,8 @@ public sealed partial class ProductEditorPage : Page
         }
 
         PrecioVentaBox.Text = res.Value!.PrecioSugerido.ToString("0.00");
-        MargenInfoText.Text = $"Precio sugerido: {res.Value.PrecioSugerido:C2} | Utilidad unitaria: {res.Value.UtilidadUnitaria:C2}";
+        var regla = CalculadoraMargenService.ObtenerDescripcionModoRedondeo(res.Value.ModoRedondeoAplicado);
+        MargenInfoText.Text = $"Precio sugerido: {res.Value.PrecioSugerido:C2} (base: {res.Value.PrecioSinRedondear:C2}) | Utilidad: {res.Value.UtilidadUnitaria:C2} · {regla}";
     }
 
     private async void OnGuardarClick(object sender, RoutedEventArgs e)
@@ -221,8 +226,9 @@ public sealed partial class ProductEditorPage : Page
             return;
         }
 
-        ShowStatus($"Producto '{res.Value!.Nombre}' guardado con código {res.Value.CodigoProducto}.", InfoBarSeverity.Success);
+        ShowStatus($"Producto '{res.Value!.Nombre}' guardado con código {res.Value.CodigoProducto} (Precio final: {res.Value.PrecioVenta:C2}).", InfoBarSeverity.Success);
         CodigoBox.Text = res.Value.CodigoProducto;
+        PrecioVentaBox.Text = res.Value.PrecioVenta.ToString("0.00");
     }
 
     private void OnVolverClick(object sender, RoutedEventArgs e) =>

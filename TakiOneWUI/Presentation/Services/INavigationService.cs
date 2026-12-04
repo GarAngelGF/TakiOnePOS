@@ -12,6 +12,8 @@ public interface INavigationService
 
     bool Navigate<TPage>(object? parameter = null) where TPage : Page;
 
+    bool NavigateByRoute(string routeKey, object? parameter = null);
+
     bool GoBack();
 
     void ClearBackStack();

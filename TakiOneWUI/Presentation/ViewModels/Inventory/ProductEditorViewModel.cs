@@ -33,6 +33,8 @@ public sealed class ProductEditorViewModel : ViewModelBase
         _session = session;
     }
 
+    public string ModoRedondeoActual => _session.ModoRedondeoPrecio;
+
     public string? ResolverRutaImagen(string? storedPath) =>
         _imageStorage.ResolverRutaAbsolutaExistente(storedPath);
 
@@ -48,8 +50,19 @@ public sealed class ProductEditorViewModel : ViewModelBase
     public Task<Result<decimal>> ObtenerMargenDefaultAsync() =>
         _margenService.ObtenerMargenDefaultNegocioAsync(_session.NegocioId ?? 0);
 
-    public Result<MargenCalculadoDto> CalcularPrecio(decimal costo, decimal margen) =>
-        _margenService.CalcularPrecioSugerido(costo, margen);
+    public async Task<Result<(decimal MargenDefault, string ModoRedondeoPrecio)>> ObtenerConfigPrecioAsync()
+    {
+        var res = await _margenService.ObtenerConfigPrecioNegocioAsync(_session.NegocioId ?? 0);
+        if (res.IsSuccess)
+            _session.SetModoRedondeoPrecio(res.Value.ModoRedondeoPrecio);
+        return res;
+    }
+
+    public Result<MargenCalculadoDto> CalcularPrecio(decimal costo, decimal margen, string? modoRedondeoOverride = null) =>
+        _margenService.CalcularPrecioSugerido(costo, margen, modoRedondeoOverride ?? _session.ModoRedondeoPrecio);
+
+    public decimal AplicarRedondeo(decimal precio, string? modoRedondeoOverride = null) =>
+        CalculadoraMargenService.AplicarRedondeoPrecio(precio, modoRedondeoOverride ?? _session.ModoRedondeoPrecio);
 
     public string GenerarCodigo(string formato) =>
         formato == "CODE128" ? _barcodeGenerator.GenerarCodigoCode128() : _barcodeGenerator.GenerarCodigoEan13();
@@ -68,8 +81,11 @@ public sealed class ProductEditorViewModel : ViewModelBase
         decimal stockMinimo,
         string? imagenRuta = null,
         string colorTarjetaHex = "#F8FAFC",
-        bool permiteVentaPorMonto = false) =>
-        _productoService.GuardarAsync(new GuardarProductoRequestDto(
+        bool permiteVentaPorMonto = false)
+    {
+        var precioFinal = AplicarRedondeo(precioVenta);
+
+        return _productoService.GuardarAsync(new GuardarProductoRequestDto(
             string.IsNullOrWhiteSpace(codigo) ? null : codigo.Trim(),
             _session.NegocioId ?? 0,
             _session.SucursalId ?? 0,
@@ -81,7 +97,7 @@ public sealed class ProductEditorViewModel : ViewModelBase
             ControlaStock: !esServicio,
             unidad,
             costo,
-            precioVenta,
+            precioFinal,
             StockInicial: stockInicial,
             StockMinimo: stockMinimo,
             Activo: true,
@@ -89,4 +105,8 @@ public sealed class ProductEditorViewModel : ViewModelBase
             ImagenRuta: imagenRuta,
             ColorTarjetaHex: colorTarjetaHex,
             PermiteVentaPorMonto: permiteVentaPorMonto));
+    }
+
+    public Task<Result> DesactivarAsync(string codigoProducto) =>
+        _productoService.DesactivarAsync(_session.NegocioId ?? 0, codigoProducto);
 }

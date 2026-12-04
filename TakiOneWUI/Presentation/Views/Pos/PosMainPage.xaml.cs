@@ -25,7 +25,6 @@ public sealed partial class PosMainPage : Page
 
     private IReadOnlyList<ProductoDto> _catalogoActual = Array.Empty<ProductoDto>();
     private IReadOnlyList<DepartamentoDto> _departamentos = Array.Empty<DepartamentoDto>();
-    private IReadOnlyList<AccesoRapidoPosDto> _accesosRapidos = Array.Empty<AccesoRapidoPosDto>();
 
     private decimal _promoDiscountPreview;
     private decimal _totalActual;
@@ -89,10 +88,6 @@ public sealed partial class PosMainPage : Page
         if (deptosRes.IsSuccess)
             _departamentos = deptosRes.Value!;
 
-        var accesosRes = await _vm.ListarAccesosRapidosAsync();
-        if (accesosRes.IsSuccess)
-            _accesosRapidos = accesosRes.Value!;
-
         var prodsRes = await _vm.BuscarProductosAsync(null);
         if (prodsRes.IsSuccess)
             _catalogoActual = prodsRes.Value!;
@@ -112,49 +107,15 @@ public sealed partial class PosMainPage : Page
 
         var tiles = new List<(string Titulo, string Subtitulo, string ColorHex, string? ImagenRuta, Action OnClick)>();
 
-        if (_accesosRapidos.Count > 0)
+        // Nivel raíz: mostrar ÚNICAMENTE los departamentos principales activos ordenados alfabéticamente (sin productos sueltos)
+        var raices = PosMainViewModel.ObtenerDepartamentosRaizOrdenados(_departamentos);
+        foreach (var depto in raices)
         {
-            foreach (var acceso in _accesosRapidos)
-            {
-                var acc = acceso;
-                var sub = acc.TipoAcceso switch
-                {
-                    EstadosConstants.TipoAccesoRapido.Producto => acc.PrecioProducto.HasValue ? $"{acc.PrecioProducto.Value:C2}" : (acc.CodigoProducto ?? "Producto"),
-                    EstadosConstants.TipoAccesoRapido.Departamento => "Departamento",
-                    _ => "Monto libre"
-                };
-                tiles.Add((acc.EtiquetaCorta, sub, acc.ColorTarjetaHex, acc.ImagenRuta, () => _ = EjecutarAccesoRapidoAsync(acc)));
-            }
-        }
-        else
-        {
-            // Mostrar departamentos raíz primero (excluyendo el de sistema "General" si hay otros), luego productos frecuentes
-            var raices = _departamentos
-                .Where(d => !d.EsSubdepartamento)
-                .OrderBy(d => d.OrdenVisual)
-                .ThenBy(d => d.Nombre)
-                .ToList();
-
-            foreach (var depto in raices.Take(cols))
-            {
-                var d = depto;
-                var sub = d.TotalSubdepartamentos > 0
-                    ? $"{d.TotalSubdepartamentos} subdepto(s)"
-                    : "Departamento";
-                tiles.Add((d.Nombre, sub, d.ColorTarjetaHex, d.ImagenRuta, () => _ = AbrirCatalogoDepartamentoAsync(d)));
-            }
-
-            var productosVisibles = _catalogoActual
-                .Where(p => !string.Equals(p.CodigoProducto, ProductoSistemaConstants.CodigoGeneral, StringComparison.OrdinalIgnoreCase))
-                .Take(Math.Max(cols, 12));
-
-            foreach (var prod in productosVisibles)
-            {
-                var p = prod;
-                var precio = p.PrecioVentaSucursal ?? p.PrecioVenta;
-                var badge = p.PermiteVentaPorMonto ? $"{precio:C2}/{p.UnidadMedida} · $" : $"{precio:C2}";
-                tiles.Add((p.Nombre, badge, p.ColorTarjetaHex, p.ImagenRuta, () => _ = SeleccionarProductoParaTicketAsync(p)));
-            }
+            var d = depto;
+            var sub = d.TotalSubdepartamentos > 0
+                ? $"{d.TotalSubdepartamentos} subdepto(s)"
+                : "Departamento";
+            tiles.Add((d.Nombre, sub, d.ColorTarjetaHex, d.ImagenRuta, () => _ = AbrirCatalogoDepartamentoAsync(d)));
         }
 
         if (tiles.Count == 0)
@@ -162,7 +123,7 @@ public sealed partial class PosMainPage : Page
             QuickAccessGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var empty = new TextBlock
             {
-                Text = "Sin productos todavía. Agrega productos en Menú → Alta / Edición Producto.",
+                Text = "Sin departamentos activos todavía. Crea departamentos en Menú → Inventario y Productos.",
                 Foreground = (Brush)Application.Current.Resources["TextSecondaryBrush"],
                 Margin = new Thickness(8)
             };
@@ -183,29 +144,6 @@ public sealed partial class PosMainPage : Page
             Grid.SetColumn(btn, i % cols);
             QuickAccessGrid.Children.Add(btn);
         }
-    }
-
-    private async Task EjecutarAccesoRapidoAsync(AccesoRapidoPosDto acceso)
-    {
-        if (acceso.TipoAcceso == EstadosConstants.TipoAccesoRapido.Departamento && acceso.DepartamentoId.HasValue)
-        {
-            var depto = _departamentos.FirstOrDefault(d => d.DepartamentoId == acceso.DepartamentoId.Value);
-            if (depto is not null)
-                await AbrirCatalogoDepartamentoAsync(depto);
-            return;
-        }
-
-        if (acceso.TipoAcceso == EstadosConstants.TipoAccesoRapido.Producto && !string.IsNullOrWhiteSpace(acceso.CodigoProducto))
-        {
-            var prodRes = await _vm.ObtenerProductoPorCodigoAsync(acceso.CodigoProducto);
-            if (prodRes.IsSuccess)
-                await SeleccionarProductoParaTicketAsync(prodRes.Value!);
-            else
-                ShowStatus(prodRes.ErrorMessage ?? "Producto no disponible.", InfoBarSeverity.Warning);
-            return;
-        }
-
-        await AbrirCatalogoCompletoAsync(null);
     }
 
     private async Task AbrirCatalogoDepartamentoAsync(DepartamentoDto depto)
@@ -234,22 +172,15 @@ public sealed partial class PosMainPage : Page
         QuickAccessScroll.Visibility = Visibility.Collapsed;
         VisualCatalogPanel.Visibility = Visibility.Visible;
 
-        // Mostrar tarjetas de subdepartamentos si es un departamento raíz con hijos
-        var subdeptos = !depto.EsSubdepartamento
-            ? _departamentos
-                .Where(d => d.DepartamentoPadreId == depto.DepartamentoId)
-                .OrderBy(d => d.OrdenVisual)
-                .ThenBy(d => d.Nombre)
-                .ToList()
-            : new List<DepartamentoDto>();
-
+        // Mostrar PRIMERO subdepartamentos hijos activos ordenados alfabéticamente por Nombre
+        var subdeptos = PosMainViewModel.ObtenerSubdepartamentosOrdenados(_departamentos, depto.DepartamentoId);
         RenderizarSubdepartamentos(subdeptos);
 
-        // Si tiene subdepartamentos, incluimos productos del padre y sus hijos o los directos del nivel actual
-        var res = await _vm.BuscarProductosAsync(null, depto.DepartamentoId, incluirSubdepartamentos: !depto.EsSubdepartamento);
+        // Mostrar DESPUÉS productos activos pertenecientes directamente a este departamento/subdepartamento, ordenados alfabéticamente
+        var res = await _vm.BuscarProductosAsync(null, depto.DepartamentoId, incluirSubdepartamentos: false);
         if (res.IsSuccess)
         {
-            _catalogoActual = res.Value!;
+            _catalogoActual = PosMainViewModel.ObtenerProductosDirectosOrdenados(res.Value!, depto.DepartamentoId);
             RenderizarCatalogoVisual();
         }
     }
@@ -316,10 +247,12 @@ public sealed partial class PosMainPage : Page
         CatalogProductsGrid.RowDefinitions.Clear();
 
         var filtrados = _catalogoActual.Where(p =>
+            p.Activo &&
             !string.Equals(p.CodigoProducto, ProductoSistemaConstants.CodigoGeneral, StringComparison.OrdinalIgnoreCase) &&
             (_letraFiltro == "TODOS" ||
              (!string.IsNullOrWhiteSpace(p.Nombre) &&
               p.Nombre.TrimStart().StartsWith(_letraFiltro, StringComparison.OrdinalIgnoreCase))))
+            .OrderBy(p => p.Nombre, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
 
         var cols = Math.Clamp((int)_vm.Session.ColumnasCuadriculaPos, 3, 6);
@@ -585,7 +518,7 @@ public sealed partial class PosMainPage : Page
         _deptoPadreActual = null;
         _letraFiltro = "TODOS";
         SearchBox.Text = string.Empty;
-        CatalogHeaderText.Text = "Accesos Rápidos";
+        CatalogHeaderText.Text = "Departamentos";
         BackToQuickGridBtn.Visibility = Visibility.Collapsed;
         BackToParentDeptBtn.Visibility = Visibility.Collapsed;
         SubdepartmentsSection.Visibility = Visibility.Collapsed;

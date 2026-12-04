@@ -10,9 +10,9 @@ namespace TakiOneWUI.Presentation.Services;
 /// </summary>
 public static class ImagePickerHelper
 {
-    public static async Task<string?> PickImageFilePathAsync()
+    public static async Task<string?> PickImageFilePathAsync(Microsoft.UI.Xaml.Window? ownerWindow = null)
     {
-        var window = App.MainAppWindow;
+        var window = ownerWindow ?? App.MainAppWindow;
         if (window is null)
             return null;
 
@@ -32,6 +32,48 @@ public static class ImagePickerHelper
         InitializeWithWindow.Initialize(picker, hwnd);
 
         var file = await picker.PickSingleFileAsync();
+        return file?.Path;
+    }
+
+    public static async Task<string?> PickExcelFilePathAsync(Microsoft.UI.Xaml.Window? ownerWindow = null)
+    {
+        var window = ownerWindow ?? App.MainAppWindow;
+        if (window is null)
+            return null;
+
+        var picker = new FileOpenPicker
+        {
+            ViewMode = PickerViewMode.List,
+            SuggestedStartLocation = PickerLocationId.DocumentsLibrary
+        };
+
+        picker.FileTypeFilter.Add(".xlsx");
+
+        var hwnd = WindowNative.GetWindowHandle(window);
+        InitializeWithWindow.Initialize(picker, hwnd);
+
+        var file = await picker.PickSingleFileAsync();
+        return file?.Path;
+    }
+
+    public static async Task<string?> PickSaveExcelFilePathAsync(string suggestedFileName = "Plantilla_Inventario_TakiOne.xlsx", Microsoft.UI.Xaml.Window? ownerWindow = null)
+    {
+        var window = ownerWindow ?? App.MainAppWindow;
+        if (window is null)
+            return null;
+
+        var picker = new FileSavePicker
+        {
+            SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
+            SuggestedFileName = suggestedFileName
+        };
+
+        picker.FileTypeChoices.Add("Libro de Excel (.xlsx)", new List<string> { ".xlsx" });
+
+        var hwnd = WindowNative.GetWindowHandle(window);
+        InitializeWithWindow.Initialize(picker, hwnd);
+
+        var file = await picker.PickSaveFileAsync();
         return file?.Path;
     }
 

@@ -103,10 +103,16 @@
                                 <TextBlock Text="Combos, 2x1 y descuentos automáticos" Style="{StaticResource CaptionMutedTextStyle}" />
                             </StackPanel>
                         </Button>
-                        <Button x:Name="TilePurchasesReturns" Style="{StaticResource TouchHubTileStyle}" Tag="PurchasesReturns" Click="OnTileClick">
+                        <Button x:Name="TilePurchases" Style="{StaticResource TouchHubTileStyle}" Tag="Purchases" Click="OnTileClick">
                             <StackPanel>
-                                <TextBlock Text="Compras y Devoluciones" FontWeight="SemiBold" FontSize="15" />
-                                <TextBlock Text="Entradas de mercancía y reembolsos" Style="{StaticResource CaptionMutedTextStyle}" />
+                                <TextBlock Text="Compras" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Entradas de mercancía y facturas a proveedores" Style="{StaticResource CaptionMutedTextStyle}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="TileReturns" Style="{StaticResource TouchHubTileStyle}" Tag="Returns" Click="OnTileClick">
+                            <StackPanel>
+                                <TextBlock Text="Devoluciones" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Reembolsos y reingresos de clientes o proveedores" Style="{StaticResource CaptionMutedTextStyle}" />
                             </StackPanel>
                         </Button>
                         <Button x:Name="TileSuppliers" Style="{StaticResource TouchHubTileStyle}" Tag="Suppliers" Click="OnTileClick">
@@ -161,8 +167,14 @@
                         <TextBlock Text="Configuración" Style="{StaticResource SectionTitleTextStyle}" />
                         <Button Style="{StaticResource TouchHubTileStyle}" Tag="HardwareSettings" Click="OnTileClick">
                             <StackPanel>
-                                <TextBlock Text="Caja, Teclado y Hardware" FontWeight="SemiBold" FontSize="15" />
-                                <TextBlock Text="Teclado virtual, cuadrícula e impresora" Style="{StaticResource CaptionMutedTextStyle}" />
+                                <TextBlock Text="Caja, Redondeo y Hardware" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Redondeo de precios, impresora, teclado y logo" Style="{StaticResource CaptionMutedTextStyle}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource TouchHubTileStyle}" Tag="ExcelInventoryImport" Click="OnTileClick">
+                            <StackPanel>
+                                <TextBlock Text="Importar Inventario (Excel)" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Carga masiva .xlsx con redondeo automático" Style="{StaticResource CaptionMutedTextStyle}" />
                             </StackPanel>
                         </Button>
                         <Button Style="{StaticResource TouchHubTileStyle}" Tag="MercadoPagoLink" Click="OnTileClick">

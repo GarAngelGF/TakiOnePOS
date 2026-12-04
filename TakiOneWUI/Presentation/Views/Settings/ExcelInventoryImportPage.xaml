@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="TakiOneWUI.Presentation.Views.Settings.ExcelInventoryImportPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Background="{StaticResource SurfaceCanvasBrush}"
+    mc:Ignorable="d">
+
+    <Grid Padding="20" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Encabezado -->
+        <Grid Grid.Row="0" ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="2">
+                <TextBlock Text="Importar Inventario desde Excel (.xlsx)" Style="{StaticResource PageTitleTextStyle}" />
+                <TextBlock
+                    Text="Columnas sugeridas: Nombre (obligatorio), Codigo, Costo, PrecioVenta, Departamento, Subdepartamento, Stock (opcional → 0), Unidad (opcional → PZA)."
+                    Style="{StaticResource BodySecondaryTextStyle}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+            <Button
+                Grid.Column="1"
+                Content="Descargar Plantilla .xlsx"
+                Style="{StaticResource TouchButtonStyle}"
+                Click="OnGenerateTemplateClick" />
+            <Button
+                Grid.Column="2"
+                Content="Seleccionar Archivo .xlsx"
+                Style="{StaticResource TouchPrimaryButtonStyle}"
+                Click="OnSelectExcelClick" />
+        </Grid>
+
+        <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" />
+
+        <!-- Resumen de análisis previo -->
+        <Grid x:Name="SummaryGrid" Grid.Row="2" Visibility="Collapsed" ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="1.6*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource TouchCardBorderStyle}" Padding="14">
+                <StackPanel>
+                    <TextBlock Text="TOTAL FILAS" Style="{StaticResource CaptionMutedTextStyle}" />
+                    <TextBlock x:Name="TotalRowsText" Text="0" FontSize="26" FontWeight="Bold" />
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}" Padding="14">
+                <StackPanel>
+                    <TextBlock Text="FILAS VÁLIDAS" Style="{StaticResource CaptionMutedTextStyle}" />
+                    <TextBlock x:Name="ValidRowsText" Text="0" FontSize="26" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}" />
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="2" Style="{StaticResource TouchCardBorderStyle}" Padding="14">
+                <StackPanel>
+                    <TextBlock Text="OMITIDAS / ERROR" Style="{StaticResource CaptionMutedTextStyle}" />
+                    <TextBlock x:Name="ErrorRowsText" Text="0" FontSize="26" FontWeight="Bold" Foreground="{StaticResource DangerBrush}" />
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="3" Style="{StaticResource TouchCardBorderStyle}" Padding="14">
+                <StackPanel Spacing="2">
+                    <TextBlock x:Name="FileNameText" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="RoundingInfoText" Style="{StaticResource CaptionMutedTextStyle}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="OptionalColsInfoText" Style="{StaticResource CaptionMutedTextStyle}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Encabezado tabla vista previa -->
+        <Border Grid.Row="3" Style="{StaticResource TouchSubtleCardStyle}" Padding="12,8">
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="52" />
+                    <ColumnDefinition Width="130" />
+                    <ColumnDefinition Width="1.6*" />
+                    <ColumnDefinition Width="1.2*" />
+                    <ColumnDefinition Width="65" />
+                    <ColumnDefinition Width="90" />
+                    <ColumnDefinition Width="95" />
+                    <ColumnDefinition Width="75" />
+                    <ColumnDefinition Width="130" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="Fila" FontWeight="SemiBold" />
+                <TextBlock Grid.Column="1" Text="Código" FontWeight="SemiBold" />
+                <TextBlock Grid.Column="2" Text="Nombre" FontWeight="SemiBold" />
+                <TextBlock Grid.Column="3" Text="Departamento" FontWeight="SemiBold" />
+                <TextBlock Grid.Column="4" Text="Unidad" FontWeight="SemiBold" />
+                <TextBlock Grid.Column="5" Text="Costo" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                <TextBlock Grid.Column="6" Text="Precio Final" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                <TextBlock Grid.Column="7" Text="Stock" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                <TextBlock Grid.Column="8" Text="Estado" FontWeight="SemiBold" HorizontalAlignment="Right" />
+            </Grid>
+        </Border>
+
+        <!-- Vista previa de filas -->
+        <Border Grid.Row="4" Style="{StaticResource TouchCardBorderStyle}" Padding="8">
+            <ListView x:Name="PreviewList" SelectionMode="None">
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Padding" Value="4,3" />
+                    </Style>
+                </ListView.ItemContainerStyle>
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <Border
+                            Background="{StaticResource SurfaceCanvasBrush}"
+                            BorderBrush="{StaticResource BorderSubtleBrush}"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Padding="8,6">
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="52" />
+                                    <ColumnDefinition Width="130" />
+                                    <ColumnDefinition Width="1.6*" />
+                                    <ColumnDefinition Width="1.2*" />
+                                    <ColumnDefinition Width="65" />
+                                    <ColumnDefinition Width="90" />
+                                    <ColumnDefinition Width="95" />
+                                    <ColumnDefinition Width="75" />
+                                    <ColumnDefinition Width="130" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding NumeroFila}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding CodigoMostrar}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Text="{Binding Nombre}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="3" Text="{Binding DepartamentoMostrar}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="4" Text="{Binding UnidadMedida}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="5" Text="{Binding CostoCompra}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="6" Text="{Binding PrecioVentaFinal}" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="7" Text="{Binding StockInicial}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="8" Text="{Binding EstadoMostrar}" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </Border>
+
+        <!-- Confirmación -->
+        <Grid Grid.Row="5" ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Button
+                Grid.Column="0"
+                Content="← Volver a Configuraciones"
+                Style="{StaticResource TouchButtonStyle}"
+                MinHeight="54"
+                Click="OnBackSettingsClick" />
+            <Button
+                x:Name="ConfirmImportBtn"
+                Grid.Column="1"
+                Content="Confirmar e Importar Inventario"
+                Style="{StaticResource TouchCobrarButtonStyle}"
+                MinHeight="54"
+                IsEnabled="False"
+                HorizontalAlignment="Stretch"
+                Click="OnConfirmImportClick" />
+        </Grid>
+    </Grid>
+</Page>

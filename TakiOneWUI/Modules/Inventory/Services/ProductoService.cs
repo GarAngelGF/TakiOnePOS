@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TakiOneWUI.Data.Generated.Context;
 using TakiOneWUI.Data.Generated.Entities;
+using TakiOneWUI.Modules.Inventory.Calculators;
 using TakiOneWUI.Modules.Inventory.DTOs;
 using TakiOneWUI.Shared.Abstractions;
 using TakiOneWUI.Shared.Constants;
@@ -33,6 +34,24 @@ public sealed class ProductoService
     {
         _dbFactory = dbFactory;
         _barcodeGenerator = barcodeGenerator;
+    }
+
+    public static string NormalizarUnidadMedida(string? unidadRaw, bool esServicio = false)
+    {
+        if (string.IsNullOrWhiteSpace(unidadRaw))
+            return esServicio ? "SRV" : "PZA";
+
+        var norm = unidadRaw.Trim().ToUpperInvariant();
+        return norm switch
+        {
+            "PZA" or "PZ" or "PIEZA" or "PIEZAS" or "UNI" or "UNIDAD" or "UNIDADES" or "EA" or "PCS" => "PZA",
+            "KG" or "KGS" or "KILO" or "KILOS" or "KILOGRAMO" or "KILOGRAMOS" => "KG",
+            "LT" or "L" or "LTS" or "LITRO" or "LITROS" => "LT",
+            "MT" or "M" or "MTS" or "METRO" or "METROS" => "MT",
+            "CAJA" or "CAJAS" or "CJ" or "BOX" => "CAJA",
+            "SRV" or "SERVICIO" or "SERVICIOS" => "SRV",
+            _ => norm
+        };
     }
 
     public async Task<Result<IReadOnlyList<ProductoDto>>> BuscarAsync(
@@ -206,9 +225,7 @@ public sealed class ProductoService
         if (!TiposCodigoValidos.Contains(tipoCodigo))
             return Result.Fail<ProductoDto>(ErrorCodes.ValidationError, "Tipo de código de barras inválido.");
 
-        var unidad = string.IsNullOrWhiteSpace(request.UnidadMedida)
-            ? (request.EsServicio ? "SRV" : "PZA")
-            : request.UnidadMedida.Trim().ToUpperInvariant();
+        var unidad = NormalizarUnidadMedida(request.UnidadMedida, request.EsServicio);
 
         if (!UnidadesValidas.Contains(unidad))
             return Result.Fail<ProductoDto>(ErrorCodes.ValidationError, "Unidad de medida inválida.");
@@ -217,6 +234,18 @@ public sealed class ProductoService
         var controlaStock = !request.EsServicio && request.ControlaStock;
 
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+
+        var modoRedondeo = await db.Negocios
+            .AsNoTracking()
+            .Where(n => n.NegocioId == request.NegocioId)
+            .Select(n => n.ModoRedondeoPrecio)
+            .FirstOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false) ?? EstadosConstants.ModoRedondeoPrecio.SinRedondeo;
+
+        var precioVentaFinal = CalculadoraMargenService.AplicarRedondeoPrecio(request.PrecioVenta, modoRedondeo);
+        var precioSucursalFinal = request.PrecioVentaSucursal.HasValue
+            ? CalculadoraMargenService.AplicarRedondeoPrecio(request.PrecioVentaSucursal.Value, modoRedondeo)
+            : (decimal?)null;
 
         var depto = await db.Departamentos
             .AsNoTracking()
@@ -256,8 +285,8 @@ public sealed class ProductoService
         entity.EsServicio = request.EsServicio;
         entity.ControlaStock = controlaStock;
         entity.UnidadMedida = unidad;
-        entity.CostoCompra = request.CostoCompra;
-        entity.PrecioVenta = request.PrecioVenta;
+        entity.CostoCompra = Math.Round(request.CostoCompra, 2, MidpointRounding.AwayFromZero);
+        entity.PrecioVenta = precioVentaFinal;
         entity.ImagenRuta = string.IsNullOrWhiteSpace(request.ImagenRuta) ? null : request.ImagenRuta.Trim();
         entity.ColorTarjetaHex = DepartamentoService.NormalizarHex(request.ColorTarjetaHex, "#F8FAFC");
         entity.PermiteVentaPorMonto = request.PermiteVentaPorMonto;
@@ -287,7 +316,7 @@ public sealed class ProductoService
                     StockActual = request.StockInicial,
                     StockReservado = 0m,
                     StockMinimo = request.StockMinimo,
-                    PrecioVentaSucursal = request.PrecioVentaSucursal,
+                    PrecioVentaSucursal = precioSucursalFinal,
                     FechaActualizacionUtc = ahora
                 };
                 db.InventarioSucursal.Add(inv);
@@ -314,7 +343,7 @@ public sealed class ProductoService
             else
             {
                 inv.StockMinimo = request.StockMinimo;
-                inv.PrecioVentaSucursal = request.PrecioVentaSucursal;
+                inv.PrecioVentaSucursal = precioSucursalFinal;
                 inv.FechaActualizacionUtc = ahora;
             }
         }

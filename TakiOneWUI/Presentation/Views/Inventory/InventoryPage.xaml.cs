@@ -58,7 +58,27 @@ public sealed partial class InventoryPage : Page
     private void OnEditarProductoClick(object sender, RoutedEventArgs e)
     {
         if (ProductsList.SelectedItem is ProductoDto prod)
-            _navigation.Navigate<ProductEditorPage>(prod);
+            AbrirVentanaEditarProducto(prod);
+    }
+
+    private void OnProductItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is ProductoDto prod)
+            AbrirVentanaEditarProducto(prod);
+    }
+
+    private void AbrirVentanaEditarProducto(ProductoDto prod)
+    {
+        var editWindow = new ProductEditWindow(prod, () =>
+        {
+            DispatcherQueue.TryEnqueue(async () =>
+            {
+                await CargarProductosYAlertasAsync();
+                ShowStatus($"Catálogo actualizado tras editar '{prod.Nombre}'.", InfoBarSeverity.Success);
+            });
+            return Task.CompletedTask;
+        });
+        editWindow.Activate();
     }
 
     private async void OnSumarStockClick(object sender, RoutedEventArgs e) => await AjustarAsync(true);
@@ -117,8 +137,7 @@ public sealed partial class InventoryPage : Page
         _todosDepartamentos = res.Value!;
         var raices = _todosDepartamentos
             .Where(d => !d.EsSubdepartamento)
-            .OrderBy(d => d.OrdenVisual)
-            .ThenBy(d => d.Nombre)
+            .OrderBy(d => d.Nombre, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
 
         var prevRootId = _rootSeleccionado?.DepartamentoId;
@@ -147,6 +166,37 @@ public sealed partial class InventoryPage : Page
 
         if (_rootSeleccionado is not null)
             CargarEnEditorDepartamento(_rootSeleccionado);
+    }
+
+    private void OnRootDepartmentItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is DepartamentoDto depto)
+        {
+            _rootSeleccionado = depto;
+            RefrescarListaSubdepartamentos();
+            AbrirVentanaEditarDepartamento(depto);
+        }
+    }
+
+    private void OnSubdepartmentItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is DepartamentoDto sub)
+            AbrirVentanaEditarDepartamento(sub);
+    }
+
+    private void AbrirVentanaEditarDepartamento(DepartamentoDto depto)
+    {
+        var editWindow = new DepartmentEditWindow(depto, _todosDepartamentos, () =>
+        {
+            DispatcherQueue.TryEnqueue(async () =>
+            {
+                await CargarDepartamentosAsync();
+                await CargarProductosYAlertasAsync();
+                ShowStatus($"Departamentos actualizados tras editar '{depto.Nombre}'.", InfoBarSeverity.Success);
+            });
+            return Task.CompletedTask;
+        });
+        editWindow.Activate();
     }
 
     private void RefrescarListaSubdepartamentos()

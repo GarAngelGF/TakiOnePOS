@@ -20,6 +20,7 @@ public interface ISessionContext
     bool MostrarCuadriculaRapidaPos { get; }
     byte ColumnasCuadriculaPos { get; }
     bool PermitirAperturaCajonSinVenta { get; }
+    string ModoRedondeoPrecio { get; }
 
     bool EstaAutenticado { get; }
     bool EsAdministrador { get; }
@@ -42,7 +43,9 @@ public interface ISessionContext
         bool mostrarCuadriculaRapidaPos,
         byte columnasCuadriculaPos);
 
-    void SetNegocioPoliticas(bool permitirAperturaCajonSinVenta);
+    void SetNegocioPoliticas(bool permitirAperturaCajonSinVenta, string? modoRedondeoPrecio = null);
+
+    void SetModoRedondeoPrecio(string modoRedondeoPrecio);
 
     void SetUsuario(
         int usuarioId,
@@ -75,6 +78,7 @@ public sealed class SessionContext : ISessionContext
     public bool MostrarCuadriculaRapidaPos { get; private set; } = true;
     public byte ColumnasCuadriculaPos { get; private set; } = 4;
     public bool PermitirAperturaCajonSinVenta { get; private set; } = true;
+    public string ModoRedondeoPrecio { get; private set; } = EstadosConstants.ModoRedondeoPrecio.SinRedondeo;
 
     public bool EstaAutenticado => UsuarioId.HasValue && !string.IsNullOrWhiteSpace(RolCodigo);
     public bool EsAdministrador => string.Equals(RolCodigo, RolesConstants.Admin, StringComparison.OrdinalIgnoreCase);
@@ -135,15 +139,35 @@ public sealed class SessionContext : ISessionContext
         SessionChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    public void SetNegocioPoliticas(bool permitirAperturaCajonSinVenta)
+    public void SetNegocioPoliticas(bool permitirAperturaCajonSinVenta, string? modoRedondeoPrecio = null)
     {
         lock (_lock)
         {
             PermitirAperturaCajonSinVenta = permitirAperturaCajonSinVenta;
+            if (!string.IsNullOrWhiteSpace(modoRedondeoPrecio))
+                ModoRedondeoPrecio = NormalizarModoRedondeo(modoRedondeoPrecio);
         }
 
         SessionChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    public void SetModoRedondeoPrecio(string modoRedondeoPrecio)
+    {
+        lock (_lock)
+        {
+            ModoRedondeoPrecio = NormalizarModoRedondeo(modoRedondeoPrecio);
+        }
+
+        SessionChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private static string NormalizarModoRedondeo(string? modo) =>
+        modo?.Trim() switch
+        {
+            EstadosConstants.ModoRedondeoPrecio.RedondeoEntero30 => EstadosConstants.ModoRedondeoPrecio.RedondeoEntero30,
+            EstadosConstants.ModoRedondeoPrecio.RedondeoMedio50 => EstadosConstants.ModoRedondeoPrecio.RedondeoMedio50,
+            _ => EstadosConstants.ModoRedondeoPrecio.SinRedondeo
+        };
 
     public void SetUsuario(
         int usuarioId,
@@ -194,6 +218,7 @@ public sealed class SessionContext : ISessionContext
             MostrarCuadriculaRapidaPos = true;
             ColumnasCuadriculaPos = 4;
             PermitirAperturaCajonSinVenta = true;
+            ModoRedondeoPrecio = EstadosConstants.ModoRedondeoPrecio.SinRedondeo;
         }
 
         SessionChanged?.Invoke(this, EventArgs.Empty);

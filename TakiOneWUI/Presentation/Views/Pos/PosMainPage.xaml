@@ -53,7 +53,7 @@
                             <Button
                                 x:Name="BackToQuickGridBtn"
                                 Grid.Column="0"
-                                Content="← Accesos Rápidos"
+                                Content="← Departamentos"
                                 Style="{StaticResource TouchButtonStyle}"
                                 MinHeight="48"
                                 Visibility="Collapsed"
@@ -71,7 +71,7 @@
                             <TextBlock
                                 x:Name="CatalogHeaderText"
                                 Grid.Column="2"
-                                Text="Accesos Rápidos"
+                                Text="Departamentos"
                                 Style="{StaticResource SectionTitleTextStyle}"
                                 VerticalAlignment="Center"
                                 TextTrimming="CharacterEllipsis" />
