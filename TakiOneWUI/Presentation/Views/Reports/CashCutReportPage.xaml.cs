@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
 using TakiOneWUI.Modules.Reports.DTOs;
 using TakiOneWUI.Presentation.Services;
@@ -13,6 +14,8 @@ public sealed partial class CashCutReportPage : Page
     private readonly CashCutReportViewModel _vm;
     private readonly INavigationService _navigation;
     private ReporteCorteCajaDto? _corteSeleccionado;
+    private ReporteCorteCajaDto? _resumenGeneralActual;
+    private bool _modoResumenGeneral;
     private string _periodoActual = "MES";
 
     public CashCutReportPage()
@@ -82,18 +85,51 @@ public sealed partial class CashCutReportPage : Page
         PeriodoResumenText.Text = $"Periodo: {desdeUtc.ToLocalTime():dd/MM/yyyy} — {hastaUtc.ToLocalTime():dd/MM/yyyy}";
 
         var cortesRes = await _vm.ListarCortesAsync(desdeUtc, hastaUtc);
+        var resumenRes = await _vm.GenerarResumenGeneralPeriodoAsync(desdeUtc, hastaUtc);
+        _resumenGeneralActual = resumenRes.IsSuccess ? resumenRes.Value : null;
+
         if (cortesRes.IsSuccess)
         {
-            CortesList.ItemsSource = cortesRes.Value!.Select(c => new CorteHistorialRowItem(c)).ToList();
-            if (cortesRes.Value!.Count > 0)
+            var lista = cortesRes.Value!;
+            CortesList.ItemsSource = lista.Select(c => new CorteHistorialRowItem(c)).ToList();
+
+            var count = lista.Count;
+            ResumenGeneralBtnTitulo.Text = $"Resumen General ({count} {(count == 1 ? "corte" : "cortes")})";
+            ResumenGeneralBtnSub.Text = count > 0
+                ? "Toca para ver la suma acumulada del periodo"
+                : "Sin cortes ejecutados en este rango";
+            ResumenGeneralBtnTotal.Text = _resumenGeneralActual is not null
+                ? (_resumenGeneralActual.EfectivoContado ?? _resumenGeneralActual.EfectivoEsperado).ToString("C2")
+                : "$0.00";
+            ResumenGeneralBtn.IsEnabled = _resumenGeneralActual is not null && count > 0;
+
+            if (count > 0 && _resumenGeneralActual is not null)
             {
-                CortesList.SelectedIndex = 0;
+                ActivarResumenGeneral();
             }
             else
             {
+                _modoResumenGeneral = false;
+                ActualizarEstadoBotonResumen();
                 await CargarPendienteActualAsync();
             }
         }
+    }
+
+    private void ActivarResumenGeneral()
+    {
+        if (_resumenGeneralActual is null)
+            return;
+
+        _modoResumenGeneral = true;
+        CortesList.SelectedItem = null;
+        ActualizarEstadoBotonResumen();
+        MostrarDetalleCorte(_resumenGeneralActual);
+    }
+
+    private void OnVerResumenGeneralClick(object sender, RoutedEventArgs e)
+    {
+        ActivarResumenGeneral();
     }
 
     private async void OnCorteSelected(object sender, SelectionChangedEventArgs e)
@@ -101,16 +137,32 @@ public sealed partial class CashCutReportPage : Page
         if (CortesList.SelectedItem is not CorteHistorialRowItem item)
             return;
 
+        _modoResumenGeneral = false;
+        ActualizarEstadoBotonResumen();
+
         var res = await _vm.GenerarPorCorteAsync(item.Resumen.CorteCajaId);
         if (res.IsSuccess)
             MostrarDetalleCorte(res.Value!);
     }
 
+    private void ActualizarEstadoBotonResumen()
+    {
+        var active = (Style)Application.Current.Resources["TouchPrimaryButtonStyle"];
+        var normal = (Style)Application.Current.Resources["TouchButtonStyle"];
+        ResumenGeneralBtn.Style = _modoResumenGeneral ? active : normal;
+        ImprimirBtn.Content = _modoResumenGeneral ? "🖨 Imprimir Resumen" : "🖨 Imprimir Corte";
+    }
+
     private void OnGoCapturePendingCountClick(object sender, RoutedEventArgs e) =>
         _navigation.Navigate<CashClosingPage>();
 
-    private async void OnVerPendienteClick(object sender, RoutedEventArgs e) =>
+    private async void OnVerPendienteClick(object sender, RoutedEventArgs e)
+    {
+        _modoResumenGeneral = false;
+        CortesList.SelectedItem = null;
+        ActualizarEstadoBotonResumen();
         await CargarPendienteActualAsync();
+    }
 
     private async Task CargarPendienteActualAsync()
     {
@@ -127,31 +179,83 @@ public sealed partial class CashCutReportPage : Page
     private void MostrarDetalleCorte(ReporteCorteCajaDto c)
     {
         _corteSeleccionado = c;
+        var tot = _vm.CalcularTotalesKpi(c);
+
         GoCapturePendingCountBtn.Visibility = c.EsCorteAutomatico && c.ConteoPendiente
             ? Visibility.Visible
             : Visibility.Collapsed;
 
-        var tipoEtiqueta = c.EsPendiente
-            ? $"Corte Pendiente · {c.NombreCaja}"
-            : c.EsCorteAutomatico
-                ? $"Corte Automático #{c.CorteCajaId} · {c.NombreCaja}" + (c.ConteoPendiente ? " (CONTEO PENDIENTE)" : " (Contado)")
-                : $"Corte #{c.CorteCajaId} · {c.NombreCaja}";
-        DetalleTituloText.Text = tipoEtiqueta;
+        var inicioLocal = c.FechaInicioPeriodoUtc.Kind == DateTimeKind.Local
+            ? c.FechaInicioPeriodoUtc
+            : DateTime.SpecifyKind(c.FechaInicioPeriodoUtc, DateTimeKind.Utc).ToLocalTime();
 
-        var estadoConteoLinea = c.EsCorteAutomatico
-            ? (c.ConteoPendiente
-                ? "\nEstado conteo: PENDIENTE DE CAPTURAR EFECTIVO CONTADO"
-                : $"\nConteo capturado por: {c.UsuarioConteoNombre ?? "-"} el {(c.FechaConteoRealUtc.HasValue ? DateTime.SpecifyKind(c.FechaConteoRealUtc.Value, DateTimeKind.Utc).ToLocalTime().ToString("dd/MM/yyyy HH:mm") : "-")}")
-            : string.Empty;
+        var cierreLocalTexto = c.FechaCierreUtc.HasValue
+            ? (c.FechaCierreUtc.Value.Kind == DateTimeKind.Local
+                ? c.FechaCierreUtc.Value
+                : DateTime.SpecifyKind(c.FechaCierreUtc.Value, DateTimeKind.Utc).ToLocalTime()).ToString("dd/MM/yyyy HH:mm")
+            : "En curso";
 
-        DetalleResumenText.Text =
-            $"Responsable: {c.UsuarioCierreNombre} | Periodo: {c.FechaInicioPeriodoUtc.ToLocalTime():dd/MM HH:mm} - {(c.FechaCierreUtc?.ToLocalTime().ToString("dd/MM HH:mm") ?? "En curso")}\n" +
-            $"Ventas Efec: {c.TotalVentasEfectivo:C2} | Tarjeta MP: {c.TotalVentasTarjetaMp:C2} | Transferencia: {c.TotalVentasTransf:C2}\n" +
-            $"Ingresos Extra: +{c.TotalIngresosExtra:C2} | Gastos Operat: -{c.TotalGastosOperativos:C2} | Retiros: -{c.TotalRetirosSangrias:C2} | Devoluciones: -{c.TotalDevolucionesEfectivo:C2} | Compras Caja: -{c.TotalComprasCaja:C2}\n" +
-            $"Esperado: {c.EfectivoEsperado:C2} | Contado: {c.EfectivoContado?.ToString("C2") ?? "-"} | Diferencia: {c.Diferencia?.ToString("C2") ?? "-"}\n" +
-            $"Aperturas Cajón: {c.TotalAperturasCajon} (Manuales sin venta: {c.AperturasManualesSinVenta}){estadoConteoLinea}";
+        if (c.CantidadCortesConsolidados.HasValue)
+        {
+            var n = c.CantidadCortesConsolidados.Value;
+            DetalleTituloText.Text = $"Resumen General ({n} {(n == 1 ? "corte" : "cortes")})";
+            DetalleSubtituloText.Text = $"{c.UsuarioCierreNombre} · Del {inicioLocal:dd/MM/yyyy HH:mm} al {cierreLocalTexto}";
+        }
+        else if (c.EsPendiente)
+        {
+            DetalleTituloText.Text = $"Corte Pendiente · {c.NombreCaja}";
+            DetalleSubtituloText.Text = $"Desde {inicioLocal:dd/MM/yyyy HH:mm} · Periodo en curso";
+        }
+        else if (c.EsCorteAutomatico)
+        {
+            DetalleTituloText.Text = $"Corte Automático #{c.CorteCajaId} · {c.NombreCaja}" + (c.ConteoPendiente ? " (CONTEO PENDIENTE)" : " (Contado)");
+            var conteoTxt = c.ConteoPendiente
+                ? "Pendiente capturar conteo físico"
+                : $"Contado por {c.UsuarioConteoNombre ?? "-"} el {(c.FechaConteoRealUtc.HasValue ? DateTime.SpecifyKind(c.FechaConteoRealUtc.Value, DateTimeKind.Utc).ToLocalTime().ToString("dd/MM/yyyy HH:mm") : "-")}";
+            DetalleSubtituloText.Text = $"Cierre: {c.UsuarioCierreNombre} · {inicioLocal:dd/MM HH:mm} - {cierreLocalTexto} · {conteoTxt}";
+        }
+        else
+        {
+            DetalleTituloText.Text = $"Corte #{c.CorteCajaId} · {c.NombreCaja}";
+            DetalleSubtituloText.Text = $"Responsable: {c.UsuarioCierreNombre} · {inicioLocal:dd/MM/yyyy HH:mm} - {cierreLocalTexto}";
+        }
+
+        DetalleEsperadoText.Text = tot.DineroRestanteEsperado.ToString("C2");
+        DetalleContadoText.Text = c.EfectivoContado.HasValue ? c.EfectivoContado.Value.ToString("C2") : "-";
+
+        if (c.Diferencia.HasValue)
+        {
+            var dif = c.Diferencia.Value;
+            DetalleDiferenciaText.Text = dif > 0m ? $"+{dif:C2}" : dif.ToString("C2");
+            DetalleDiferenciaText.Foreground = dif >= 0m
+                ? (Brush)Application.Current.Resources["SuccessBrush"]
+                : (Brush)Application.Current.Resources["DangerBrush"];
+        }
+        else
+        {
+            DetalleDiferenciaText.Text = "-";
+            DetalleDiferenciaText.Foreground = (Brush)Application.Current.Resources["TextMutedBrush"];
+        }
+
+        DetalleEfectivoText.Text = tot.IngresosEfectivo.ToString("C2");
+        DetalleEfectivoSubText.Text = $"Ventas ef.: {tot.VentasEfectivo:C2} · Entradas: {tot.EntradasEfectivoCaja:C2}";
+
+        DetalleTarjetaTransfText.Text = tot.TarjetaYTransferencia.ToString("C2");
+        DetalleTarjetaTransfSubText.Text = $"MP Point: {tot.VentasTarjetaMp:C2} · Transf.: {tot.VentasTransferencia:C2}";
+
+        DetalleRetirosText.Text = tot.RetirosCaja > 0m ? $"-{tot.RetirosCaja:C2}" : "$0.00";
+
+        var gastosYDev = tot.GastosOperativos + tot.DevolucionesYComprasEfectivo;
+        DetalleGastosDevText.Text = gastosYDev > 0m ? $"-{gastosYDev:C2}" : "$0.00";
+        DetalleGastosDevSubText.Text = $"Gastos: {tot.GastosOperativos:C2} · Dev./Compras: {tot.DevolucionesYComprasEfectivo:C2}";
+
+        DetalleAperturasText.Text = $"{c.TotalAperturasCajon} aperturas ({c.AperturasManualesSinVenta} manuales)";
+        DetalleObservacionesText.Text = string.IsNullOrWhiteSpace(c.ObservacionesCierre)
+            ? string.Empty
+            : $"Obs: {c.ObservacionesCierre}";
 
         DesgloseList.ItemsSource = c.DesglosePorCategoria;
+        DesgloseSection.Visibility = c.DesglosePorCategoria.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private sealed class CorteHistorialRowItem
@@ -190,7 +294,10 @@ public sealed partial class CashCutReportPage : Page
         }
 
         var res = await _vm.ImprimirSinCajonAsync(_corteSeleccionado);
-        ShowStatus(res.IsSuccess ? "Corte impreso (cajón bloqueado)." : res.ErrorMessage ?? "Error de impresión.",
+        var okMsg = _corteSeleccionado.CantidadCortesConsolidados.HasValue
+            ? "Resumen general acumulado impreso (cajón bloqueado)."
+            : "Corte impreso (cajón bloqueado).";
+        ShowStatus(res.IsSuccess ? okMsg : res.ErrorMessage ?? "Error de impresión.",
             res.IsSuccess ? InfoBarSeverity.Success : InfoBarSeverity.Warning);
     }
 

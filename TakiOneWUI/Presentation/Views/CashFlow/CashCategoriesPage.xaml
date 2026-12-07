@@ -43,8 +43,8 @@
             </Grid.RowDefinitions>
 
             <StackPanel Grid.Row="0" Spacing="4">
-                <TextBlock Text="Categorías de Flujo de Efectivo" Style="{StaticResource PageTitleTextStyle}" />
-                <TextBlock Text="Configura botones táctiles de 1 toque para gastos operativos, retiros e ingresos extra." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
+                <TextBlock Text="Categorías de Efectivo" Style="{StaticResource PageTitleTextStyle}" />
+                <TextBlock Text="Botones rápidos para entradas y retiros de caja." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
             </StackPanel>
 
             <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" />
@@ -62,10 +62,10 @@
                 <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource TouchCardBorderStyle}" VerticalAlignment="Top">
                     <StackPanel Spacing="12">
                         <TextBlock Text="Nueva Categoría" Style="{StaticResource SectionTitleTextStyle}" />
-                        <ComboBox x:Name="NaturalezaBox" Header="Naturaleza Fija" SelectedIndex="0" HorizontalAlignment="Stretch" MinHeight="48">
-                            <ComboBoxItem Content="GASTO_OPERATIVO" />
-                            <ComboBoxItem Content="RETIRO_CAJA" />
-                            <ComboBoxItem Content="INGRESO_EXTRA" />
+                        <ComboBox x:Name="NaturalezaBox" Header="Tipo" SelectedIndex="0" HorizontalAlignment="Stretch" MinHeight="48">
+                            <ComboBoxItem Content="Gastos / Pagos" Tag="GASTO_OPERATIVO" />
+                            <ComboBoxItem Content="Retiros" Tag="RETIRO_CAJA" />
+                            <ComboBoxItem Content="Entradas de efectivo" Tag="INGRESO_EXTRA" />
                         </ComboBox>
                         <TextBox x:Name="NombreBox" Header="Nombre categoría *" MinHeight="48" />
                         <TextBox x:Name="DescBox" Header="Descripción (opcional)" MinHeight="48" />

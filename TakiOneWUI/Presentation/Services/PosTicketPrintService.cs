@@ -1,6 +1,7 @@
 using TakiOneWUI.Infrastructure.Hardware.Printing;
 using TakiOneWUI.Modules.Auth.DTOs;
 using TakiOneWUI.Modules.Auth.Services;
+using TakiOneWUI.Modules.Reports.DTOs;
 using TakiOneWUI.Modules.Sales.DTOs;
 using TakiOneWUI.Shared.Abstractions;
 using TakiOneWUI.Shared.Context;
@@ -204,6 +205,51 @@ public sealed class PosTicketPrintService
         catch (Exception ex)
         {
             return new TicketPrintOutcome(false, $"Operación guardada, pero falló la impresora: {ex.Message}");
+        }
+    }
+
+    public async Task<Result> ImprimirCorteCajaTermicoAsync(
+        ReporteCorteCajaDto corte,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var contextoRes = await CargarContextoImpresionAsync(cancellationToken).ConfigureAwait(false);
+            if (contextoRes.IsFailure || contextoRes.Value is null)
+                return Result.Fail(contextoRes.ErrorCode ?? ErrorCodes.PrinterUnavailable, contextoRes.ErrorMessage ?? "No se pudo cargar la configuración de impresora.");
+
+            var (caja, negocio, sucursal, logoRaster) = contextoRes.Value;
+            if (!TieneImpresoraConfigurada(caja))
+                return Result.Fail(ErrorCodes.PrinterUnavailable, "No hay una impresora térmica configurada en Configuraciones.");
+
+            var settings = new PrinterSettings(
+                caja.ImpresoraModo,
+                caja.ImpresoraNombre,
+                caja.ImpresoraPuertoOIp,
+                caja.AnchoPapelMm,
+                DrawerTrigger.DefaultPulseHex,
+                logoRaster);
+
+            var pieTicket = !string.IsNullOrWhiteSpace(negocio?.TicketPieTexto)
+                ? negocio.TicketPieTexto
+                : sucursal?.MensajeTicketPie;
+
+            var texto = _ticketBuilder.ConstruirTicketCorteCaja(
+                negocio?.NombreComercial ?? _session.NombreNegocio ?? "TakiOne POS",
+                sucursal?.Nombre ?? _session.NombreSucursal ?? "Sucursal",
+                corte,
+                caja.AnchoPapelMm,
+                negocio?.TicketEncabezadoTexto,
+                pieTicket);
+
+            // Impresión informativa de corte: nunca abrir el cajón de forma automática al consultar/reimprimir
+            return await _printerService
+                .ImprimirTextoAsync(texto, settings, abrirCajon: false, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            return Result.Fail(ErrorCodes.PrinterUnavailable, $"Error al imprimir el corte en la impresora térmica: {ex.Message}");
         }
     }
 

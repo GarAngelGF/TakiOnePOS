@@ -25,15 +25,21 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Spacing="4" VerticalAlignment="Center">
-                    <TextBlock Text="Descuentos y Promociones" Style="{StaticResource PageTitleTextStyle}" />
-                    <TextBlock Text="Administra combos, 2x1, descuentos automáticos y su historial de aplicación." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
+                    <TextBlock Text="Promociones" Style="{StaticResource PageTitleTextStyle}" />
+                    <TextBlock Text="Combos, 2x1 y descuentos automáticos." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
                 </StackPanel>
-                <controls:WrapPanel Grid.Column="1" Spacing="10" LineSpacing="8" VerticalAlignment="Center">
-                    <Button Content="+ Nueva Promoción" Style="{StaticResource TouchPrimaryButtonStyle}" Click="OnNuevaClick" />
-                    <Button Content="Editar" Style="{StaticResource TouchButtonStyle}" Click="OnEditarClick" />
-                    <Button Content="Reactivar (+30 días)" Style="{StaticResource TouchButtonStyle}" Click="OnReactivarClick" />
-                    <Button Content="Desactivar" Style="{StaticResource TouchDangerButtonStyle}" Click="OnDesactivarClick" />
-                </controls:WrapPanel>
+                <Grid Grid.Column="1" ColumnSpacing="8" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0" Content="+ Nueva" Style="{StaticResource TouchPrimaryButtonStyle}" MinHeight="44" Padding="12,8" Click="OnNuevaClick" />
+                    <Button Grid.Column="1" Content="Editar" Style="{StaticResource TouchButtonStyle}" MinHeight="44" Padding="12,8" Click="OnEditarClick" />
+                    <Button Grid.Column="2" Content="Reactivar" Style="{StaticResource TouchButtonStyle}" MinHeight="44" Padding="12,8" Click="OnReactivarClick" />
+                    <Button Grid.Column="3" Content="Desactivar" Style="{StaticResource TouchDangerButtonStyle}" MinHeight="44" Padding="12,8" Click="OnDesactivarClick" />
+                </Grid>
             </Grid>
 
             <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" />

@@ -27,16 +27,20 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Spacing="4" VerticalAlignment="Center">
-                    <TextBlock Text="Importar Inventario desde Excel (.xlsx)" Style="{StaticResource PageTitleTextStyle}" TextWrapping="Wrap" />
+                    <TextBlock Text="Importar Excel" Style="{StaticResource PageTitleTextStyle}" TextWrapping="Wrap" />
                     <TextBlock
-                        Text="Columnas sugeridas: Nombre (obligatorio), Codigo, Costo, PrecioVenta, Departamento, Subdepartamento, Stock (opcional → 0), Unidad (opcional → PZA)."
+                        Text="Columnas: Nombre*, Codigo, Costo, PrecioVenta, Departamento, Subdepartamento, Stock, Unidad."
                         Style="{StaticResource BodySecondaryTextStyle}"
                         TextWrapping="Wrap" />
                 </StackPanel>
-                <controls:WrapPanel Grid.Column="1" Spacing="10" LineSpacing="8" VerticalAlignment="Center">
-                    <Button Content="Descargar Plantilla .xlsx" Style="{StaticResource TouchButtonStyle}" Click="OnGenerateTemplateClick" />
-                    <Button Content="Seleccionar Archivo .xlsx" Style="{StaticResource TouchPrimaryButtonStyle}" Click="OnSelectExcelClick" />
-                </controls:WrapPanel>
+                <Grid Grid.Column="1" ColumnSpacing="8" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0" Content="Plantilla" Style="{StaticResource TouchButtonStyle}" MinHeight="44" Padding="12,8" Click="OnGenerateTemplateClick" />
+                    <Button Grid.Column="1" Content="Elegir .xlsx" Style="{StaticResource TouchPrimaryButtonStyle}" MinHeight="44" Padding="14,8" Click="OnSelectExcelClick" />
+                </Grid>
             </Grid>
 
             <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" />

@@ -54,10 +54,14 @@
                     <TextBlock Text="Historial de Compras" Style="{StaticResource PageTitleTextStyle}" TextWrapping="Wrap" />
                     <TextBlock x:Name="PeriodoResumenText" Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
                 </StackPanel>
-                <controls:WrapPanel Grid.Column="1" Spacing="10" LineSpacing="8" VerticalAlignment="Center">
-                    <Button Content="Exportar CSV" Style="{StaticResource TouchButtonStyle}" Click="OnCsvClick" />
-                    <Button Content="Exportar PDF" Style="{StaticResource TouchPrimaryButtonStyle}" Click="OnPdfClick" />
-                </controls:WrapPanel>
+                <Grid Grid.Column="1" ColumnSpacing="8" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0" Content="CSV" Style="{StaticResource TouchButtonStyle}" MinHeight="44" Padding="14,8" Click="OnCsvClick" />
+                    <Button Grid.Column="1" Content="PDF" Style="{StaticResource TouchPrimaryButtonStyle}" MinHeight="44" Padding="14,8" Click="OnPdfClick" />
+                </Grid>
             </Grid>
 
             <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" />

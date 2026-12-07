@@ -5,7 +5,6 @@ using Microsoft.UI.Xaml.Navigation;
 using TakiOneWUI.Modules.Sales.DTOs;
 using TakiOneWUI.Presentation.Services;
 using TakiOneWUI.Presentation.ViewModels.CashFlow;
-using TakiOneWUI.Shared.Constants;
 
 namespace TakiOneWUI.Presentation.Views.CashFlow;
 
@@ -14,7 +13,7 @@ public sealed partial class CashFlowPage : Page
     private readonly CashFlowViewModel _vm;
     private readonly IDialogService _dialogService;
 
-    private string _naturalezaActual = NaturalezasFlujoConstants.GastoOperativo;
+    private string _modoActual = CashFlowViewModel.ModoSalidaEfectivo;
     private IReadOnlyList<CategoriaMovimientoDto> _categorias = Array.Empty<CategoriaMovimientoDto>();
     private CategoriaMovimientoDto? _categoriaSeleccionada;
 
@@ -31,7 +30,8 @@ public sealed partial class CashFlowPage : Page
     {
         base.OnNavigatedTo(e);
         AplicarReflowNumPad();
-        ActualizarEstiloNaturaleza();
+        ActualizarEstiloModo();
+        await CargarResumenEfectivoAsync();
         await CargarCategoriasAsync();
     }
 
@@ -43,31 +43,46 @@ public sealed partial class CashFlowPage : Page
         CashFlowNumPad.Visibility = _vm.Session.DebeMostrarNumPadPos ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private async void OnSelectNaturalezaClick(object sender, RoutedEventArgs e)
+    private async void OnSelectModoEfectivoClick(object sender, RoutedEventArgs e)
     {
-        if (sender is Button btn && btn.Tag is string nat)
+        if (sender is Button btn && btn.Tag is string modo)
         {
-            _naturalezaActual = nat;
-            ActualizarEstiloNaturaleza();
+            _modoActual = modo;
+            ActualizarEstiloModo();
             await CargarCategoriasAsync();
         }
     }
 
-    private void ActualizarEstiloNaturaleza()
+    private void ActualizarEstiloModo()
     {
         var primary = (Style)Application.Current.Resources["TouchPrimaryButtonStyle"];
         var normal = (Style)Application.Current.Resources["TouchButtonStyle"];
-        NatGastoBtn.Style = _naturalezaActual == NaturalezasFlujoConstants.GastoOperativo ? primary : normal;
-        NatRetiroBtn.Style = _naturalezaActual == NaturalezasFlujoConstants.RetiroCaja ? primary : normal;
-        NatIngresoBtn.Style = _naturalezaActual == NaturalezasFlujoConstants.IngresoExtra ? primary : normal;
+        ModoSalidaBtn.Style = _modoActual == CashFlowViewModel.ModoSalidaEfectivo ? primary : normal;
+        ModoEntradaBtn.Style = _modoActual == CashFlowViewModel.ModoEntradaEfectivo ? primary : normal;
     }
 
-    private async void OnReloadClick(object sender, RoutedEventArgs e) =>
+    private async void OnReloadClick(object sender, RoutedEventArgs e)
+    {
+        await CargarResumenEfectivoAsync();
         await CargarCategoriasAsync();
+    }
+
+    private async Task CargarResumenEfectivoAsync()
+    {
+        var res = await _vm.ObtenerResumenEfectivoActualAsync();
+        if (res.IsSuccess && res.Value is not null)
+        {
+            var r = res.Value;
+            EfectivoActualText.Text = r.EfectivoActualEnCaja.ToString("C2");
+            CajaNombreSaldoText.Text = $"{r.NombreCaja} · {r.CantidadOperacionesPeriodo} mov. en periodo";
+            ResumenFlujoPeriodoText.Text =
+                $"Entradas ef.: +{r.TotalEntradasEfectivoPeriodo:C2} · Retiros/salidas: -{r.TotalRetirosSalidasEfectivoPeriodo:C2}";
+        }
+    }
 
     private async Task CargarCategoriasAsync()
     {
-        var res = await _vm.ListarCategoriasAsync(_naturalezaActual);
+        var res = await _vm.ListarCategoriasAsync(_modoActual);
         if (res.IsFailure)
             return;
 
@@ -173,7 +188,7 @@ public sealed partial class CashFlowPage : Page
         try
         {
             var res = await _vm.AbrirCajonDirectoAsync(
-                _naturalezaActual,
+                _categoriaSeleccionada?.NaturalezaCodigo ?? _modoActual,
                 _categoriaSeleccionada?.Nombre,
                 ConceptoBox.Text);
 
@@ -245,6 +260,7 @@ public sealed partial class CashFlowPage : Page
             }
 
             LimpiarFormularioCaptura();
+            await CargarResumenEfectivoAsync();
         }
         finally
         {

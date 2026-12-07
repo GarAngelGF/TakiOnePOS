@@ -25,9 +25,9 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Spacing="4">
                     <TextBlock Text="Devoluciones" Style="{StaticResource PageTitleTextStyle}" />
-                    <TextBlock Text="Gestiona devoluciones de clientes o hacia proveedores, reingreso a inventario y reembolsos." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
+                    <TextBlock Text="Reembolsos y reingresos de mercancía." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
                 </StackPanel>
-                <Button Grid.Column="1" Content="↻ Recargar" Style="{StaticResource TouchButtonStyle}" VerticalAlignment="Center" Click="OnReloadClick" />
+                <Button Grid.Column="1" Content="↻ Actualizar" Style="{StaticResource TouchButtonStyle}" MinHeight="44" Padding="12,8" VerticalAlignment="Center" Click="OnReloadClick" />
             </Grid>
 
             <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" />

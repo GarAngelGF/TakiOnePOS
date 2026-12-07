@@ -18,8 +18,8 @@
             </Grid.RowDefinitions>
 
             <StackPanel Grid.Row="0" Spacing="4">
-                <TextBlock Text="Historial de Pedidos de Clientes" Style="{StaticResource PageTitleTextStyle}" />
-                <TextBlock Text="Consulta pedidos entregados, cancelados o vigentes por rango de fechas." Style="{StaticResource BodySecondaryTextStyle}" />
+                <TextBlock Text="Historial de Pedidos" Style="{StaticResource PageTitleTextStyle}" />
+                <TextBlock Text="Pedidos entregados, cancelados o vigentes." Style="{StaticResource BodySecondaryTextStyle}" />
             </StackPanel>
 
             <Border Grid.Row="1" Style="{StaticResource TouchCardBorderStyle}" Padding="14">

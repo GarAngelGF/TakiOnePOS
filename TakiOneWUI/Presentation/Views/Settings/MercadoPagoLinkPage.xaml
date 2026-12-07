@@ -13,8 +13,8 @@
     <ScrollViewer Padding="20" VerticalScrollBarVisibility="Auto">
         <StackPanel Spacing="16" MaxWidth="860" HorizontalAlignment="Center">
             <StackPanel Spacing="4">
-                <TextBlock Text="Mercado Pago Point — Vinculación Segura" Style="{StaticResource PageTitleTextStyle}" TextWrapping="Wrap" />
-                <TextBlock Text="Integración oficial mediante OAuth 2.0 + PKCE y Orders API." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
+                <TextBlock Text="Mercado Pago Point" Style="{StaticResource PageTitleTextStyle}" TextWrapping="Wrap" />
+                <TextBlock Text="Vinculación segura y terminales Point." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
             </StackPanel>
 
             <InfoBar x:Name="StatusBar" IsOpen="False" />

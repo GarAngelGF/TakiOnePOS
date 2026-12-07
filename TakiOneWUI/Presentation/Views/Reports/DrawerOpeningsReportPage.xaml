@@ -20,8 +20,8 @@
             </Grid.RowDefinitions>
 
             <StackPanel Grid.Row="0" Spacing="4">
-                <TextBlock Text="Auditoría de Aperturas de Cajón" Style="{StaticResource PageTitleTextStyle}" />
-                <TextBlock Text="Registro completo de quién abrió la caja, motivo, referencia, estación y corte asociado." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
+                <TextBlock Text="Aperturas de Cajón" Style="{StaticResource PageTitleTextStyle}" />
+                <TextBlock Text="Bitácora de quién abrió la caja, motivo y hora." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
             </StackPanel>
 
             <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" />
@@ -45,8 +45,8 @@
                     </controls:WrapPanel>
 
                     <controls:WrapPanel Spacing="10" LineSpacing="8">
-                        <Button x:Name="FilterAllBtn" Content="Todos los motivos" Style="{StaticResource TouchPrimaryButtonStyle}" Click="OnFilterAllClick" />
-                        <Button x:Name="FilterManualOnlyBtn" Content="Solo manuales sin venta" Style="{StaticResource TouchButtonStyle}" Click="OnFilterManualOnlyClick" />
+                        <Button x:Name="FilterAllBtn" Content="Todas" Style="{StaticResource TouchPrimaryButtonStyle}" Click="OnFilterAllClick" />
+                        <Button x:Name="FilterManualOnlyBtn" Content="Solo manuales" Style="{StaticResource TouchButtonStyle}" Click="OnFilterManualOnlyClick" />
                     </controls:WrapPanel>
                 </StackPanel>
             </Border>

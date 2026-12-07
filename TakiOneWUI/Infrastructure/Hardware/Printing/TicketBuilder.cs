@@ -1,4 +1,6 @@
 using System.Text;
+using TakiOneWUI.Modules.Reports.DTOs;
+using TakiOneWUI.Modules.Reports.Services;
 
 namespace TakiOneWUI.Infrastructure.Hardware.Printing;
 
@@ -134,6 +136,93 @@ public sealed class TicketBuilder
         sb.AppendLine(sep);
         sb.AppendLine(AlinearDosColumnas("Abonado acumulado:", $"{totalAbonado:C2}", cols));
         sb.AppendLine(AlinearDosColumnas("Saldo pendiente:", $"{Math.Max(0m, saldoPendiente):C2}", cols));
+
+        if (!string.IsNullOrWhiteSpace(pieTicket))
+        {
+            sb.AppendLine(sep);
+            AppendWrappedCentered(sb, pieTicket, cols);
+        }
+
+        sb.AppendLine();
+        sb.AppendLine();
+        return sb.ToString();
+    }
+
+    public string ConstruirTicketCorteCaja(
+        string nombreNegocio,
+        string nombreSucursal,
+        ReporteCorteCajaDto corte,
+        short anchoPapelMm = 80,
+        string? textoEncabezado = null,
+        string? pieTicket = null)
+    {
+        var cols = ObtenerColumnas(anchoPapelMm);
+        var sep = new string('-', cols);
+        var sb = new StringBuilder();
+        var tot = ReporteCorteCajaService.CalcularTotalesConsolidados(corte);
+
+        AppendWrappedCentered(sb, nombreNegocio, cols);
+        AppendWrappedCentered(sb, nombreSucursal, cols);
+        if (!string.IsNullOrWhiteSpace(textoEncabezado))
+            AppendWrappedCentered(sb, textoEncabezado, cols);
+
+        sb.AppendLine(sep);
+        var titulo = corte.CantidadCortesConsolidados.HasValue
+            ? $"RESUMEN GENERAL ({corte.CantidadCortesConsolidados.Value} CORTES)"
+            : (corte.EsPendiente ? $"CORTE ACTUAL - {corte.NombreCaja}" : $"CORTE DE CAJA #{corte.CorteCajaId}");
+        AppendWrappedCentered(sb, titulo, cols);
+        sb.AppendLine($"Caja: {Truncar(corte.NombreCaja, Math.Max(1, cols - 6))}");
+        sb.AppendLine($"Resp.: {Truncar(corte.UsuarioCierreNombre, Math.Max(1, cols - 7))}");
+        sb.AppendLine($"Inicio: {ConvertirALocal(corte.FechaInicioPeriodoUtc):dd/MM/yyyy HH:mm}");
+        if (corte.FechaCierreUtc.HasValue)
+            sb.AppendLine($"Cierre: {ConvertirALocal(corte.FechaCierreUtc.Value):dd/MM/yyyy HH:mm}");
+
+        sb.AppendLine(sep);
+        sb.AppendLine("[INGRESOS EN EFECTIVO]");
+        sb.AppendLine(AlinearDosColumnas("Ventas efectivo:", $"{tot.VentasEfectivo:C2}", cols));
+        sb.AppendLine(AlinearDosColumnas("Entradas caja:", $"{tot.EntradasEfectivoCaja:C2}", cols));
+        sb.AppendLine(AlinearDosColumnas("TOTAL EFECTIVO:", $"{tot.IngresosEfectivo:C2}", cols));
+
+        sb.AppendLine(sep);
+        sb.AppendLine("[TARJETA Y TRANSFERENCIA]");
+        sb.AppendLine(AlinearDosColumnas("Tarjeta MP Point:", $"{tot.VentasTarjetaMp:C2}", cols));
+        sb.AppendLine(AlinearDosColumnas("Transferencias:", $"{tot.VentasTransferencia:C2}", cols));
+        sb.AppendLine(AlinearDosColumnas("TOTAL TARJ/TRANSF:", $"{tot.TarjetaYTransferencia:C2}", cols));
+
+        sb.AppendLine(sep);
+        sb.AppendLine("[RETIROS Y SALIDAS EFEC.]");
+        sb.AppendLine(AlinearDosColumnas("Retiros caja:", $"-{tot.RetirosCaja:C2}", cols));
+        sb.AppendLine(AlinearDosColumnas("Salidas/Gastos:", $"-{tot.GastosOperativos:C2}", cols));
+        sb.AppendLine(AlinearDosColumnas("Devol./Compras:", $"-{tot.DevolucionesYComprasEfectivo:C2}", cols));
+        sb.AppendLine(AlinearDosColumnas("TOTAL SALIDAS:", $"-{tot.TotalRetirosYSalidasEfectivo:C2}", cols));
+
+        sb.AppendLine(sep);
+        sb.AppendLine("[BALANCE DE CAJON]");
+        sb.AppendLine(AlinearDosColumnas("Dinero restante esp.:", $"{tot.DineroRestanteEsperado:C2}", cols));
+        if (corte.EfectivoContado.HasValue)
+            sb.AppendLine(AlinearDosColumnas("Efectivo contado:", $"{corte.EfectivoContado.Value:C2}", cols));
+        if (corte.Diferencia.HasValue)
+            sb.AppendLine(AlinearDosColumnas("Diferencia:", $"{corte.Diferencia.Value:C2}", cols));
+        sb.AppendLine(AlinearDosColumnas("Aperturas cajon:", $"{corte.TotalAperturasCajon} (Man: {corte.AperturasManualesSinVenta})", cols));
+
+        if (corte.DesglosePorCategoria.Count > 0)
+        {
+            sb.AppendLine(sep);
+            sb.AppendLine("[DESGLOSE FLUJO]");
+            foreach (var item in corte.DesglosePorCategoria.Take(12))
+            {
+                sb.AppendLine(AlinearDosColumnas(
+                    Truncar(item.CategoriaNombre, Math.Max(8, cols - 13)),
+                    $"{item.MontoTotalAbsoluto:C2}",
+                    cols));
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(corte.ObservacionesCierre))
+        {
+            sb.AppendLine(sep);
+            sb.AppendLine($"Obs: {Truncar(corte.ObservacionesCierre.Trim(), Math.Max(1, cols - 5))}");
+        }
 
         if (!string.IsNullOrWhiteSpace(pieTicket))
         {

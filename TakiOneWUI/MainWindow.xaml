@@ -32,49 +32,66 @@
             Background="{StaticResource AccentPressedBrush}"
             BorderBrush="{StaticResource AccentPrimaryBrush}"
             BorderThickness="0,0,0,1"
-            Padding="16,10">
-            <Grid ColumnSpacing="12">
+            Padding="14,8">
+            <Grid x:Name="SessionBarMainGrid" ColumnSpacing="10">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <!-- Izquierda: Regreso / Menú -->
-                <controls:WrapPanel Grid.Column="0" Spacing="8" LineSpacing="8" VerticalAlignment="Center">
+                <!-- Izquierda: Regreso / Menú (siempre en 1 sola fila horizontal) -->
+                <Grid x:Name="LeftNavBarGrid" Grid.Column="0" ColumnSpacing="8" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
                     <Button
                         x:Name="GoToPosBtn"
+                        Grid.Column="0"
                         Content="← Punto de Venta"
+                        MinWidth="0"
                         Style="{StaticResource TouchNavyBarHighlightButtonStyle}"
                         Visibility="Collapsed"
                         Click="OnGoToPosClick" />
 
                     <Button
                         x:Name="GoToMenuBtn"
+                        Grid.Column="1"
                         Content="☰ Menú"
+                        MinWidth="0"
                         Style="{StaticResource TouchNavyBarButtonStyle}"
                         Click="OnGoToMenuClick" />
-                </controls:WrapPanel>
+                </Grid>
 
                 <!-- Centro: Identidad y contexto de estación -->
-                <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="2">
+                <StackPanel Grid.Column="1" MinWidth="0" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="2">
                     <TextBlock
                         x:Name="SessionStatusText"
                         Style="{StaticResource OnPrimaryTitleTextStyle}"
                         HorizontalAlignment="Center"
+                        MaxLines="1"
                         TextTrimming="CharacterEllipsis" />
                     <TextBlock
                         x:Name="SessionSubText"
                         Style="{StaticResource OnPrimarySubtitleTextStyle}"
                         HorizontalAlignment="Center"
+                        MaxLines="1"
                         TextTrimming="CharacterEllipsis" />
                 </StackPanel>
 
-                <!-- Derecha: Acciones de sesión -->
-                <controls:WrapPanel Grid.Column="2" Spacing="8" LineSpacing="8" VerticalAlignment="Center">
+                <!-- Derecha: Acciones de sesión (siempre en 1 sola fila horizontal) -->
+                <Grid x:Name="RightActionsBarGrid" Grid.Column="2" ColumnSpacing="8" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
                     <Button
                         x:Name="KeyboardModeToggleBtn"
+                        Grid.Column="0"
                         Content="⌨ Teclado: Completo"
+                        MinWidth="0"
                         ToolTipService.ToolTip="Alternar modo de teclado virtual (Completo / Solo Numérico / Desactivado)"
                         Style="{StaticResource TouchNavyBarButtonStyle}"
                         AllowFocusOnInteraction="False"
@@ -82,16 +99,20 @@
 
                     <Button
                         x:Name="SwitchUserBtn"
+                        Grid.Column="1"
                         Content="Cambiar Usuario"
+                        MinWidth="0"
                         Style="{StaticResource TouchNavyBarButtonStyle}"
                         Click="OnSwitchUserClick" />
 
                     <Button
                         x:Name="LogoutBtn"
+                        Grid.Column="2"
                         Content="Salir"
+                        MinWidth="0"
                         Style="{StaticResource TouchNavyBarDangerButtonStyle}"
                         Click="OnLogoutClick" />
-                </controls:WrapPanel>
+                </Grid>
             </Grid>
         </Border>
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
@@ -16,6 +17,7 @@ public sealed partial class ProductEditorPage : Page
     private readonly INavigationService _navigation;
 
     private IReadOnlyList<DepartamentoDto> _todosDepartamentos = Array.Empty<DepartamentoDto>();
+    private ProductoDto? _productoEditando;
     private string? _imagenRutaActual;
     private decimal _margenDefaultNegocio = 30m;
 
@@ -35,8 +37,7 @@ public sealed partial class ProductEditorPage : Page
             _todosDepartamentos = deptos.Value!;
             var raices = _todosDepartamentos
                 .Where(d => !d.EsSubdepartamento)
-                .OrderBy(d => d.OrdenVisual)
-                .ThenBy(d => d.Nombre)
+                .OrderBy(d => d.Nombre, StringComparer.CurrentCultureIgnoreCase)
                 .ToList();
 
             DepartamentoBox.ItemsSource = raices;
@@ -49,30 +50,59 @@ public sealed partial class ProductEditorPage : Page
         {
             _margenDefaultNegocio = cfgPrecio.Value.MargenDefault;
             MargenBox.Text = _margenDefaultNegocio.ToString("0.##");
-            MargenInfoText.Text = $"Regla de redondeo activa: {CalculadoraMargenService.ObtenerDescripcionModoRedondeo(cfgPrecio.Value.ModoRedondeoPrecio)}";
+            MargenInfoText.Text = $"Redondeo activo: {CalculadoraMargenService.ObtenerDescripcionModoRedondeo(cfgPrecio.Value.ModoRedondeoPrecio)}";
         }
 
         if (e.Parameter is ProductoDto prod)
         {
+            _productoEditando = prod;
+            EditorTitleText.Text = "Editar Producto";
+            EditorSubTitleText.Text = $"Código {prod.CodigoProducto} · {prod.DepartamentoNombre}";
+
             CodigoBox.Text = prod.CodigoProducto;
+            CodigoBox.IsReadOnly = true;
+            CodigoBox.Header = "Código";
+            GenerarCodigoBtn.Visibility = Visibility.Collapsed;
+
+            SeleccionarComboPorTexto(TipoCodigoBox, prod.TipoCodigoBarras);
+            SeleccionarComboPorTexto(UnidadBox, prod.UnidadMedida);
+
             NombreBox.Text = prod.Nombre;
             DescripcionBox.Text = prod.Descripcion ?? string.Empty;
             EsServicioCheck.IsChecked = prod.EsServicio;
+            StockPanel.Visibility = prod.EsServicio ? Visibility.Collapsed : Visibility.Visible;
             CostoBox.Text = prod.CostoCompra.ToString("0.00");
             PrecioVentaBox.Text = prod.PrecioVenta.ToString("0.00");
+            StockInicialBox.Header = "Stock actual";
+            StockInicialBox.IsReadOnly = true;
             StockInicialBox.Text = prod.StockActual.ToString("0.###");
             StockMinimoBox.Text = prod.StockMinimo.ToString("0.###");
             PermiteMontoLibreCheck.IsChecked = prod.PermiteVentaPorMonto;
-            ColorHexBox.Text = prod.ColorTarjetaHex;
             _imagenRutaActual = prod.ImagenRuta;
             SeleccionarJerarquiaDepartamento(prod.DepartamentoId);
+
+            DesactivarBtn.Visibility = Visibility.Visible;
+            GuardarBtn.Content = "Guardar Cambios";
         }
         else
         {
-            _imagenRutaActual = null;
+            LimpiarFormularioCaptura();
         }
 
         ActualizarPreviewImagen();
+    }
+
+    private static void SeleccionarComboPorTexto(ComboBox box, string valor)
+    {
+        for (int i = 0; i < box.Items.Count; i++)
+        {
+            if (box.Items[i] is ComboBoxItem item &&
+                string.Equals(item.Content?.ToString(), valor, StringComparison.OrdinalIgnoreCase))
+            {
+                box.SelectedIndex = i;
+                return;
+            }
+        }
     }
 
     private void SeleccionarJerarquiaDepartamento(int departamentoId)
@@ -81,8 +111,7 @@ public sealed partial class ProductEditorPage : Page
         if (asignado is null)
             return;
 
-        var raices = DepartamentoBox.ItemsSource as IReadOnlyList<DepartamentoDto>;
-        if (raices is null)
+        if (DepartamentoBox.ItemsSource is not IReadOnlyList<DepartamentoDto> raices)
             return;
 
         var rootId = asignado.DepartamentoPadreId ?? asignado.DepartamentoId;
@@ -104,13 +133,12 @@ public sealed partial class ProductEditorPage : Page
     {
         var opciones = new List<SubdepartamentoOption>
         {
-            new(null, "(Sin subdepartamento — asignar al departamento raíz)")
+            new(null, "(Ninguno — departamento principal)")
         };
 
         var hijos = _todosDepartamentos
             .Where(d => d.DepartamentoPadreId == rootId)
-            .OrderBy(d => d.OrdenVisual)
-            .ThenBy(d => d.Nombre);
+            .OrderBy(d => d.Nombre, StringComparer.CurrentCultureIgnoreCase);
 
         foreach (var h in hijos)
             opciones.Add(new SubdepartamentoOption(h.DepartamentoId, h.Nombre));
@@ -172,7 +200,7 @@ public sealed partial class ProductEditorPage : Page
 
     private void OnCalcularMargenClick(object sender, RoutedEventArgs e)
     {
-        if (!decimal.TryParse(CostoBox.Text, out var costo) || !decimal.TryParse(MargenBox.Text, out var margen))
+        if (!TryParseDecimal(CostoBox.Text, out var costo) || !TryParseDecimal(MargenBox.Text, out var margen))
             return;
 
         var res = _vm.CalcularPrecio(costo, margen);
@@ -184,72 +212,130 @@ public sealed partial class ProductEditorPage : Page
 
         PrecioVentaBox.Text = res.Value!.PrecioSugerido.ToString("0.00");
         var regla = CalculadoraMargenService.ObtenerDescripcionModoRedondeo(res.Value.ModoRedondeoAplicado);
-        MargenInfoText.Text = $"Precio sugerido: {res.Value.PrecioSugerido:C2} (base: {res.Value.PrecioSinRedondear:C2}) | Utilidad: {res.Value.UtilidadUnitaria:C2} · {regla}";
+        MargenInfoText.Text = $"Sugerido: {res.Value.PrecioSugerido:C2} (base: {res.Value.PrecioSinRedondear:C2}) | Utilidad: {res.Value.UtilidadUnitaria:C2} · {regla}";
     }
 
     private async void OnGuardarClick(object sender, RoutedEventArgs e)
     {
         if (DepartamentoBox.SelectedItem is not DepartamentoDto raiz)
         {
-            ShowStatus("Crea o selecciona un Departamento en la pantalla de Inventario primero.", InfoBarSeverity.Warning);
+            ShowStatus("Crea o selecciona un Departamento en Inventario primero.", InfoBarSeverity.Warning);
             return;
         }
 
         var subOpt = SubdepartamentoBox.SelectedItem as SubdepartamentoOption;
         var deptoDestinoId = subOpt?.DepartamentoId ?? raiz.DepartamentoId;
 
-        decimal.TryParse(CostoBox.Text, out var costo);
-        decimal.TryParse(PrecioVentaBox.Text, out var precio);
-        decimal.TryParse(StockInicialBox.Text, out var stockIni);
-        decimal.TryParse(StockMinimoBox.Text, out var stockMin);
+        TryParseDecimal(CostoBox.Text, out var costo);
+        TryParseDecimal(PrecioVentaBox.Text, out var precio);
+        TryParseDecimal(StockInicialBox.Text, out var stockIni);
+        TryParseDecimal(StockMinimoBox.Text, out var stockMin);
 
         var tipoCod = (TipoCodigoBox.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "EAN13";
         var unidad = (UnidadBox.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "PZA";
+        var stockEnviar = _productoEditando?.StockActual ?? stockIni;
+        var colorEnviar = _productoEditando?.ColorTarjetaHex ?? "#F5F7FA";
+        var codigoEnviar = _productoEditando is not null ? _productoEditando.CodigoProducto : CodigoBox.Text;
 
-        var res = await _vm.GuardarAsync(
-            CodigoBox.Text,
-            deptoDestinoId,
-            NombreBox.Text,
-            DescripcionBox.Text,
-            tipoCod,
-            EsServicioCheck.IsChecked == true,
-            unidad,
-            costo,
-            precio,
-            stockIni,
-            stockMin,
-            _imagenRutaActual,
-            ColorHexBox.Text,
-            PermiteMontoLibreCheck.IsChecked == true);
-
-        if (res.IsFailure)
+        GuardarBtn.IsEnabled = false;
+        DesactivarBtn.IsEnabled = false;
+        try
         {
-            ShowStatus($"{res.ErrorCode}: {res.ErrorMessage}", InfoBarSeverity.Error);
-            return;
-        }
+            var res = await _vm.GuardarAsync(
+                codigoEnviar,
+                deptoDestinoId,
+                NombreBox.Text,
+                DescripcionBox.Text,
+                tipoCod,
+                EsServicioCheck.IsChecked == true,
+                unidad,
+                costo,
+                precio,
+                stockEnviar,
+                stockMin,
+                _imagenRutaActual,
+                colorEnviar,
+                PermiteMontoLibreCheck.IsChecked == true);
 
-        ShowStatus($"Producto '{res.Value!.Nombre}' guardado con código {res.Value.CodigoProducto} (Precio final: {res.Value.PrecioVenta:C2}).", InfoBarSeverity.Success);
-        LimpiarFormularioCaptura();
+            if (res.IsFailure)
+            {
+                ShowStatus($"{res.ErrorCode}: {res.ErrorMessage}", InfoBarSeverity.Error);
+                return;
+            }
+
+            if (_productoEditando is not null)
+            {
+                _navigation.Navigate<InventoryPage>();
+                return;
+            }
+
+            ShowStatus($"Producto '{res.Value!.Nombre}' guardado (código {res.Value.CodigoProducto}, precio {res.Value.PrecioVenta:C2}).", InfoBarSeverity.Success);
+            LimpiarFormularioCaptura();
+        }
+        finally
+        {
+            GuardarBtn.IsEnabled = true;
+            DesactivarBtn.IsEnabled = true;
+        }
+    }
+
+    private async void OnDesactivarClick(object sender, RoutedEventArgs e)
+    {
+        if (_productoEditando is null)
+            return;
+
+        GuardarBtn.IsEnabled = false;
+        DesactivarBtn.IsEnabled = false;
+        try
+        {
+            var res = await _vm.DesactivarAsync(_productoEditando.CodigoProducto);
+            if (res.IsFailure)
+            {
+                ShowStatus(res.ErrorMessage ?? "No se pudo desactivar el producto.", InfoBarSeverity.Error);
+                return;
+            }
+
+            _navigation.Navigate<InventoryPage>();
+        }
+        finally
+        {
+            GuardarBtn.IsEnabled = true;
+            DesactivarBtn.IsEnabled = true;
+        }
     }
 
     private void LimpiarFormularioCaptura()
     {
+        _productoEditando = null;
+        EditorTitleText.Text = "Nuevo Producto";
+        EditorSubTitleText.Text = "Configura código, departamento, margen, stock e imagen.";
+
         CodigoBox.Text = string.Empty;
+        CodigoBox.IsReadOnly = false;
+        CodigoBox.Header = "Código (vacío = autogenerar)";
+        GenerarCodigoBtn.Visibility = Visibility.Visible;
+
         TipoCodigoBox.SelectedIndex = 0;
         if (DepartamentoBox.Items.Count > 0)
             DepartamentoBox.SelectedIndex = 0;
+
         NombreBox.Text = string.Empty;
         DescripcionBox.Text = string.Empty;
         EsServicioCheck.IsChecked = false;
+        StockPanel.Visibility = Visibility.Visible;
         UnidadBox.SelectedIndex = 0;
         CostoBox.Text = "0";
         MargenBox.Text = _margenDefaultNegocio.ToString("0.##");
         PrecioVentaBox.Text = "0";
+        StockInicialBox.Header = "Stock inicial";
+        StockInicialBox.IsReadOnly = false;
         StockInicialBox.Text = "10";
         StockMinimoBox.Text = "3";
         PermiteMontoLibreCheck.IsChecked = false;
-        ColorHexBox.Text = "#F5F7FA";
         _imagenRutaActual = null;
+        DesactivarBtn.Visibility = Visibility.Collapsed;
+        GuardarBtn.Content = "Guardar Producto";
+
         ActualizarPreviewImagen();
         _vm.LimpiarFormulario();
         CodigoBox.Focus(FocusState.Programmatic);
@@ -257,6 +343,10 @@ public sealed partial class ProductEditorPage : Page
 
     private void OnVolverClick(object sender, RoutedEventArgs e) =>
         _navigation.Navigate<InventoryPage>();
+
+    private static bool TryParseDecimal(string? raw, out decimal value) =>
+        decimal.TryParse(raw?.Trim(), NumberStyles.Any, CultureInfo.CurrentCulture, out value) ||
+        decimal.TryParse(raw?.Trim(), NumberStyles.Any, CultureInfo.InvariantCulture, out value);
 
     private void ShowStatus(string message, InfoBarSeverity severity)
     {

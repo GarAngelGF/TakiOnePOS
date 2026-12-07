@@ -27,13 +27,17 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Spacing="4" VerticalAlignment="Center">
-                    <TextBlock Text="Auditoría de Flujo de Efectivo" Style="{StaticResource PageTitleTextStyle}" />
+                    <TextBlock Text="Historial de Efectivo" Style="{StaticResource PageTitleTextStyle}" />
                     <TextBlock x:Name="PeriodoResumenText" Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
                 </StackPanel>
-                <controls:WrapPanel Grid.Column="1" Spacing="10" LineSpacing="8" VerticalAlignment="Center">
-                    <Button Content="Exportar CSV" Style="{StaticResource TouchButtonStyle}" Click="OnExportCsvClick" />
-                    <Button Content="Imprimir (Sin Cajón)" Style="{StaticResource TouchPrimaryButtonStyle}" Click="OnImprimirClick" />
-                </controls:WrapPanel>
+                <Grid Grid.Column="1" ColumnSpacing="8" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0" Content="CSV" Style="{StaticResource TouchButtonStyle}" MinHeight="44" Padding="14,8" Click="OnExportCsvClick" />
+                    <Button Grid.Column="1" Content="Imprimir" Style="{StaticResource TouchPrimaryButtonStyle}" MinHeight="44" Padding="14,8" Click="OnImprimirClick" />
+                </Grid>
             </Grid>
 
             <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" />
@@ -63,9 +67,9 @@
                 <StackPanel Spacing="10">
                     <controls:WrapPanel Spacing="10" LineSpacing="8">
                         <Button x:Name="NatTodosBtn" Content="Todos" Style="{StaticResource TouchPrimaryButtonStyle}" MinHeight="48" Tag="TODOS" Click="OnNaturalezaFilterClick" />
-                        <Button x:Name="NatGastoBtn" Content="Gasto Operativo" Style="{StaticResource TouchButtonStyle}" MinHeight="48" Tag="GASTO_OPERATIVO" Click="OnNaturalezaFilterClick" />
-                        <Button x:Name="NatRetiroBtn" Content="Retiro / Sangría" Style="{StaticResource TouchButtonStyle}" MinHeight="48" Tag="RETIRO_CAJA" Click="OnNaturalezaFilterClick" />
-                        <Button x:Name="NatIngresoBtn" Content="Ingreso Extra" Style="{StaticResource TouchButtonStyle}" MinHeight="48" Tag="INGRESO_EXTRA" Click="OnNaturalezaFilterClick" />
+                        <Button x:Name="NatGastoBtn" Content="Gastos" Style="{StaticResource TouchButtonStyle}" MinHeight="48" Tag="GASTO_OPERATIVO" Click="OnNaturalezaFilterClick" />
+                        <Button x:Name="NatRetiroBtn" Content="Retiros" Style="{StaticResource TouchButtonStyle}" MinHeight="48" Tag="RETIRO_CAJA" Click="OnNaturalezaFilterClick" />
+                        <Button x:Name="NatIngresoBtn" Content="Ingresos" Style="{StaticResource TouchButtonStyle}" MinHeight="48" Tag="INGRESO_EXTRA" Click="OnNaturalezaFilterClick" />
                         <CheckBox
                             x:Name="IncluirAutoCheck"
                             Content="Incluir automáticos (ventas / compras / dev.)"
@@ -94,25 +98,25 @@
 
                 <Border Grid.Column="0" Style="{StaticResource TouchCardBorderStyle}">
                     <StackPanel Spacing="4">
-                        <TextBlock Text="GASTOS OPERATIVOS" Style="{StaticResource CaptionMutedTextStyle}" />
+                        <TextBlock Text="GASTOS" Style="{StaticResource CaptionMutedTextStyle}" />
                         <TextBlock x:Name="KpiGastosOp" Text="$0.00" Style="{StaticResource KpiValueTextStyle}" Foreground="{StaticResource DangerBrush}" />
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}">
                     <StackPanel Spacing="4">
-                        <TextBlock Text="RETIROS / SANGRÍAS" Style="{StaticResource CaptionMutedTextStyle}" />
+                        <TextBlock Text="RETIROS" Style="{StaticResource CaptionMutedTextStyle}" />
                         <TextBlock x:Name="KpiRetiros" Text="$0.00" Style="{StaticResource KpiValueTextStyle}" Foreground="{StaticResource WarningBrush}" />
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="2" Style="{StaticResource TouchCardBorderStyle}">
                     <StackPanel Spacing="4">
-                        <TextBlock Text="INGRESOS EXTRA" Style="{StaticResource CaptionMutedTextStyle}" />
+                        <TextBlock Text="INGRESOS" Style="{StaticResource CaptionMutedTextStyle}" />
                         <TextBlock x:Name="KpiIngresosExtra" Text="$0.00" Style="{StaticResource KpiValueTextStyle}" Foreground="{StaticResource SuccessBrush}" />
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="3" Style="{StaticResource TouchCardBorderStyle}">
                     <StackPanel Spacing="4">
-                        <TextBlock Text="TOTAL MOVIMIENTOS" Style="{StaticResource CaptionMutedTextStyle}" />
+                        <TextBlock Text="MOVIMIENTOS" Style="{StaticResource CaptionMutedTextStyle}" />
                         <TextBlock x:Name="KpiConteo" Text="0" Style="{StaticResource KpiValueTextStyle}" Foreground="{StaticResource AccentPrimaryBrush}" />
                     </StackPanel>
                 </Border>

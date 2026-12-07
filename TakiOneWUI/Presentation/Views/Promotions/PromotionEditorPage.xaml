@@ -21,10 +21,10 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Spacing="4">
-                        <TextBlock Text="Editor de Promoción / Descuento" Style="{StaticResource PageTitleTextStyle}" TextWrapping="Wrap" />
-                        <TextBlock Text="Define condiciones, beneficios y periodo de vigencia de la promoción." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
+                        <TextBlock Text="Editor de Promoción" Style="{StaticResource PageTitleTextStyle}" TextWrapping="Wrap" />
+                        <TextBlock Text="Condiciones, beneficio y vigencia." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
                     </StackPanel>
-                    <Button Grid.Column="1" Content="← Promociones" Style="{StaticResource TouchButtonStyle}" VerticalAlignment="Center" Click="OnVolverClick" />
+                    <Button Grid.Column="1" Content="← Regresar" Style="{StaticResource TouchButtonStyle}" MinHeight="44" Padding="12,8" VerticalAlignment="Center" Click="OnVolverClick" />
                 </Grid>
 
                 <InfoBar x:Name="StatusBar" IsOpen="False" />

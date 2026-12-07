@@ -1,17 +1,21 @@
 using TakiOneWUI.Modules.Sales.CashClosings;
 using TakiOneWUI.Modules.Sales.CashFlow;
 using TakiOneWUI.Modules.Sales.DTOs;
+using TakiOneWUI.Shared.Constants;
 using TakiOneWUI.Shared.Context;
 using TakiOneWUI.Shared.Results;
 
 namespace TakiOneWUI.Presentation.ViewModels.CashFlow;
 
 /// <summary>
-/// ViewModel enfocado exclusivamente en el registro rápido de movimientos de Flujo de Efectivo.
-/// La consulta/auditoría histórica vive en Reportes y Auditoría (CashFlowReportViewModel).
+/// ViewModel enfocado exclusivamente en el control del efectivo físico dentro de la caja
+/// (entradas de efectivo a caja y retiros/salidas en efectivo).
 /// </summary>
 public sealed class CashFlowViewModel : ViewModelBase
 {
+    public const string ModoSalidaEfectivo = "SALIDA_EFECTIVO";
+    public const string ModoEntradaEfectivo = "ENTRADA_EFECTIVO";
+
     private readonly FlujoEfectivoService _flujoService;
     private readonly CategoriasMovimientoService _categoriasService;
     private readonly AperturaCajonService _aperturaCajonService;
@@ -20,6 +24,8 @@ public sealed class CashFlowViewModel : ViewModelBase
     private string _montoTexto = string.Empty;
     private string _conceptoTexto = string.Empty;
     private bool _abrirCajonAlRegistrar = true;
+    private decimal _efectivoActualEnCaja;
+    private ResumenEfectivoCajaDto? _resumenEfectivoActual;
 
     public CashFlowViewModel(
         FlujoEfectivoService flujoService,
@@ -53,14 +59,72 @@ public sealed class CashFlowViewModel : ViewModelBase
         set => SetProperty(ref _abrirCajonAlRegistrar, value);
     }
 
+    public decimal EfectivoActualEnCaja
+    {
+        get => _efectivoActualEnCaja;
+        private set => SetProperty(ref _efectivoActualEnCaja, value);
+    }
+
+    public ResumenEfectivoCajaDto? ResumenEfectivoActual
+    {
+        get => _resumenEfectivoActual;
+        private set => SetProperty(ref _resumenEfectivoActual, value);
+    }
+
     public void LimpiarFormulario()
     {
         MontoTexto = string.Empty;
         ConceptoTexto = string.Empty;
     }
 
-    public Task<Result<IReadOnlyList<CategoriaMovimientoDto>>> ListarCategoriasAsync(string? naturaleza = null) =>
-        _categoriasService.ListarAsync(_session.NegocioId ?? 0, naturaleza, incluirInactivas: false);
+    public async Task<Result<ResumenEfectivoCajaDto>> ObtenerResumenEfectivoActualAsync()
+    {
+        if (!_session.CajaId.HasValue || _session.CajaId.Value <= 0)
+            return Result.Fail<ResumenEfectivoCajaDto>(ErrorCodes.ValidationError, "No hay una estación de caja activa.");
+
+        var res = await _flujoService.ObtenerResumenEfectivoCajaAsync(_session.CajaId.Value).ConfigureAwait(false);
+        if (res.IsSuccess && res.Value is not null)
+        {
+            ResumenEfectivoActual = res.Value;
+            EfectivoActualEnCaja = res.Value.EfectivoActualEnCaja;
+        }
+
+        return res;
+    }
+
+    public async Task<Result<IReadOnlyList<CategoriaMovimientoDto>>> ListarCategoriasAsync(string? modoONaturaleza = null)
+    {
+        var res = await _categoriasService
+            .ListarAsync(_session.NegocioId ?? 0, null, incluirInactivas: false)
+            .ConfigureAwait(false);
+
+        if (res.IsFailure)
+            return res;
+
+        var soloEfectivo = FlujoEfectivoService.FiltrarCategoriasSoloEfectivoFisico(res.Value!);
+        var filtro = modoONaturaleza?.Trim().ToUpperInvariant();
+
+        IReadOnlyList<CategoriaMovimientoDto> resultado = filtro switch
+        {
+            ModoSalidaEfectivo => soloEfectivo
+                .Where(c =>
+                    c.NaturalezaCodigo == NaturalezasFlujoConstants.RetiroCaja ||
+                    c.NaturalezaCodigo == NaturalezasFlujoConstants.GastoOperativo)
+                .OrderByDescending(c => c.NaturalezaCodigo == NaturalezasFlujoConstants.RetiroCaja)
+                .ThenBy(c => c.Nombre)
+                .ToList(),
+            ModoEntradaEfectivo => soloEfectivo
+                .Where(c => c.NaturalezaCodigo == NaturalezasFlujoConstants.IngresoExtra)
+                .OrderBy(c => c.Nombre)
+                .ToList(),
+            not null and not "" => soloEfectivo
+                .Where(c => string.Equals(c.NaturalezaCodigo, filtro, StringComparison.OrdinalIgnoreCase))
+                .ToList(),
+            _ => soloEfectivo
+        };
+
+        return Result.Ok(resultado);
+    }
 
     public async Task<Result<MovimientoCajaDto>> RegistrarAsync(
         CategoriaMovimientoDto categoria,
@@ -81,24 +145,35 @@ public sealed class CashFlowViewModel : ViewModelBase
             monto,
             concepto,
             PinAutorizacionAdmin: pinAdmin,
-            AbrirCajon: usarCajon)).ConfigureAwait(false);
+            AbrirCajon: usarCajon,
+            MetodoPagoCodigo: MetodosPagoConstants.Efectivo)).ConfigureAwait(false);
 
         if (res.IsSuccess)
+        {
+            EfectivoActualEnCaja = res.Value!.SaldoPosterior;
             LimpiarFormulario();
+        }
 
         return res;
     }
 
     public Task<Result<ResultadoAperturaCajonDto>> AbrirCajonDirectoAsync(
-        string naturalezaActual,
+        string modoONaturalezaActual,
         string? categoriaNombre,
         string? conceptoOpcional)
     {
         if (!_session.CajaId.HasValue || _session.CajaId.Value <= 0)
             return Task.FromResult(Result.Fail<ResultadoAperturaCajonDto>(ErrorCodes.ValidationError, "No hay una estación de caja activa."));
 
+        var naturaleza = modoONaturalezaActual switch
+        {
+            ModoSalidaEfectivo => NaturalezasFlujoConstants.RetiroCaja,
+            ModoEntradaEfectivo => NaturalezasFlujoConstants.IngresoExtra,
+            _ => modoONaturalezaActual
+        };
+
         var (motivoApertura, observacion) = FlujoEfectivoService.ConstruirAuditoriaAperturaCajon(
-            naturalezaActual,
+            naturaleza,
             string.IsNullOrWhiteSpace(categoriaNombre) ? "Apertura directa" : categoriaNombre,
             conceptoOpcional);
 

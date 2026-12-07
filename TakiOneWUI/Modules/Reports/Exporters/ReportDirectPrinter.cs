@@ -1,5 +1,6 @@
 using System.Text;
 using TakiOneWUI.Modules.Reports.DTOs;
+using TakiOneWUI.Modules.Reports.Services;
 using TakiOneWUI.Shared.Abstractions;
 using TakiOneWUI.Shared.Results;
 
@@ -54,10 +55,11 @@ public sealed class ReportDirectPrinter
     {
         var ancho = settings.AnchoPapelMm == 58 ? 32 : 48;
         var sep = new string('-', ancho);
+        var tot = ReporteCorteCajaService.CalcularTotalesConsolidados(corte);
 
-        var titulo = corte.EsPendiente
-            ? $"CORTE PENDIENTE - {corte.NombreCaja}"
-            : $"CORTE DE CAJA #{corte.CorteCajaId}";
+        var titulo = corte.CantidadCortesConsolidados.HasValue
+            ? $"RESUMEN GENERAL ({corte.CantidadCortesConsolidados.Value} CORTES)"
+            : (corte.EsPendiente ? $"CORTE PENDIENTE - {corte.NombreCaja}" : $"CORTE DE CAJA #{corte.CorteCajaId}");
 
         var sb = new StringBuilder();
         sb.AppendLine(titulo);
@@ -67,16 +69,20 @@ public sealed class ReportDirectPrinter
         if (corte.FechaCierreUtc.HasValue)
             sb.AppendLine($"Cierre: {corte.FechaCierreUtc.Value.ToLocalTime():dd/MM/yy HH:mm}");
         sb.AppendLine(sep);
-        sb.AppendLine($"Ventas Efec.:   {corte.TotalVentasEfectivo:C2}");
-        sb.AppendLine($"Tarjeta MP:     {corte.TotalVentasTarjetaMp:C2}");
-        sb.AppendLine($"Transferencia:  {corte.TotalVentasTransf:C2}");
-        sb.AppendLine($"Ingresos Extra: {corte.TotalIngresosExtra:C2}");
-        sb.AppendLine($"Gastos Operat.: -{corte.TotalGastosOperativos:C2}");
-        sb.AppendLine($"Retiros/Sang.:  -{corte.TotalRetirosSangrias:C2}");
-        sb.AppendLine($"Devoluciones:   -{corte.TotalDevolucionesEfectivo:C2}");
-        sb.AppendLine($"Compras Caja:   -{corte.TotalComprasCaja:C2}");
+        sb.AppendLine($"Ingresos Efec.: {tot.IngresosEfectivo:C2}");
+        sb.AppendLine($"  Ventas Efec.: {corte.TotalVentasEfectivo:C2}");
+        sb.AppendLine($"  Entradas Ef.: {corte.TotalIngresosExtra:C2}");
+        sb.AppendLine($"Tarj.+Transf.:  {tot.TarjetaYTransferencia:C2}");
+        sb.AppendLine($"  Tarjeta MP:   {corte.TotalVentasTarjetaMp:C2}");
+        sb.AppendLine($"  Transferencia:{corte.TotalVentasTransf:C2}");
         sb.AppendLine(sep);
-        sb.AppendLine($"Esperado Efec.: {corte.EfectivoEsperado:C2}");
+        sb.AppendLine($"Retiros/Sal.:   -{tot.TotalRetirosYSalidasEfectivo:C2}");
+        sb.AppendLine($"  Gastos Op.:   -{corte.TotalGastosOperativos:C2}");
+        sb.AppendLine($"  Retiros Caja: -{corte.TotalRetirosSangrias:C2}");
+        sb.AppendLine($"  Devoluciones: -{corte.TotalDevolucionesEfectivo:C2}");
+        sb.AppendLine($"  Compras Caja: -{corte.TotalComprasCaja:C2}");
+        sb.AppendLine(sep);
+        sb.AppendLine($"Restante Esp.:  {tot.DineroRestanteEsperado:C2}");
         if (corte.EfectivoContado.HasValue)
             sb.AppendLine($"Contado Efec.:  {corte.EfectivoContado:C2}");
         if (corte.Diferencia.HasValue)

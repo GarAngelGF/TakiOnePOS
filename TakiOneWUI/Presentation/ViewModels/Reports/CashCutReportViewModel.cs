@@ -1,9 +1,7 @@
-using TakiOneWUI.Infrastructure.Hardware.Printing;
-using TakiOneWUI.Modules.Auth.Services;
 using TakiOneWUI.Modules.Reports.DTOs;
-using TakiOneWUI.Modules.Reports.Exporters;
 using TakiOneWUI.Modules.Reports.Services;
-using TakiOneWUI.Shared.Abstractions;
+using TakiOneWUI.Modules.Sales.DTOs;
+using TakiOneWUI.Presentation.Services;
 using TakiOneWUI.Shared.Context;
 using TakiOneWUI.Shared.Results;
 
@@ -12,19 +10,16 @@ namespace TakiOneWUI.Presentation.ViewModels.Reports;
 public sealed class CashCutReportViewModel : ViewModelBase
 {
     private readonly ReporteCorteCajaService _corteService;
-    private readonly ReportDirectPrinter _directPrinter;
-    private readonly CajaConfigService _cajaConfigService;
+    private readonly PosTicketPrintService _ticketPrintService;
     private readonly ISessionContext _session;
 
     public CashCutReportViewModel(
         ReporteCorteCajaService corteService,
-        ReportDirectPrinter directPrinter,
-        CajaConfigService cajaConfigService,
+        PosTicketPrintService ticketPrintService,
         ISessionContext session)
     {
         _corteService = corteService;
-        _directPrinter = directPrinter;
-        _cajaConfigService = cajaConfigService;
+        _ticketPrintService = ticketPrintService;
         _session = session;
     }
 
@@ -39,14 +34,20 @@ public sealed class CashCutReportViewModel : ViewModelBase
     public Task<Result<ReporteCorteCajaDto>> GenerarPendienteActualAsync() =>
         _corteService.GenerarPendienteCajaAsync(_session.CajaId ?? 0);
 
-    public async Task<Result> ImprimirSinCajonAsync(ReporteCorteCajaDto corte)
-    {
-        var cajaRes = await _cajaConfigService.ObtenerCajaLocalAsync(_session.SucursalId ?? 0);
-        if (cajaRes.IsFailure)
-            return Result.Fail(cajaRes.ErrorCode!, cajaRes.ErrorMessage!);
+    public Task<Result<ReporteCorteCajaDto>> GenerarResumenGeneralPeriodoAsync(
+        DateTime? desdeUtc,
+        DateTime? hastaUtc,
+        bool incluirPendienteActual = false) =>
+        _corteService.GenerarResumenAcumuladoAsync(
+            _session.SucursalId ?? 0,
+            desdeUtc,
+            hastaUtc,
+            incluirPendienteCajaActual: incluirPendienteActual,
+            cajaIdFiltro: null);
 
-        var c = cajaRes.Value!;
-        var settings = new PrinterSettings("SPOOLER", c.ImpresoraNombre, null, c.AnchoPapelMm, DrawerTrigger.DefaultPulseHex);
-        return await _directPrinter.ImprimirCorteCajaAsync(corte, settings);
-    }
+    public TotalesConsolidadosCorteDto CalcularTotalesKpi(ReporteCorteCajaDto reporte) =>
+        ReporteCorteCajaService.CalcularTotalesConsolidados(reporte);
+
+    public Task<Result> ImprimirSinCajonAsync(ReporteCorteCajaDto corte) =>
+        _ticketPrintService.ImprimirCorteCajaTermicoAsync(corte);
 }

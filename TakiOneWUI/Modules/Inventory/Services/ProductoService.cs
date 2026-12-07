@@ -383,6 +383,9 @@ public sealed class ProductoService
         string codigoProducto,
         CancellationToken cancellationToken = default)
     {
+        if (negocioId <= 0 || string.IsNullOrWhiteSpace(codigoProducto))
+            return Result.Fail(ErrorCodes.ValidationError, "Negocio o código de producto inválido.");
+
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
 
         var entity = await db.Productos

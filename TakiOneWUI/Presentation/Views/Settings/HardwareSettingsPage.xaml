@@ -12,8 +12,8 @@
     <ScrollViewer Padding="20" VerticalScrollBarVisibility="Auto">
         <StackPanel Spacing="16" MaxWidth="860" HorizontalAlignment="Center">
             <StackPanel Spacing="4">
-                <TextBlock Text="Configuración de Caja, Redondeo y Hardware" Style="{StaticResource PageTitleTextStyle}" TextWrapping="Wrap" />
-                <TextBlock Text="Ajusta impresora térmica, teclado táctil, reglas de redondeo y personalización de tickets." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
+                <TextBlock Text="Caja y Hardware" Style="{StaticResource PageTitleTextStyle}" TextWrapping="Wrap" />
+                <TextBlock Text="Impresora térmica, teclado, redondeo y ticket." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
             </StackPanel>
 
             <InfoBar x:Name="StatusBar" IsOpen="False" />

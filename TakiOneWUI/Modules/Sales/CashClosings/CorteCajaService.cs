@@ -28,6 +28,80 @@ public sealed class CorteCajaService
     public static decimal CalcularDiferenciaCierre(decimal efectivoEsperado, decimal efectivoContado) =>
         Math.Round(efectivoContado - efectivoEsperado, 2, MidpointRounding.AwayFromZero);
 
+    public static TotalesConsolidadosCorteDto CalcularTotalesConsolidados(
+        decimal totalVentasEfectivo,
+        decimal totalIngresosExtra,
+        decimal totalVentasTarjetaMp,
+        decimal totalVentasTransf,
+        decimal totalRetirosCaja,
+        decimal totalGastosOperativos,
+        decimal totalDevolucionesYComprasEf,
+        decimal efectivoEsperado)
+    {
+        var ingresosEfectivo = Math.Round(totalVentasEfectivo + totalIngresosExtra, 2, MidpointRounding.AwayFromZero);
+        var tarjetaYTransf = Math.Round(totalVentasTarjetaMp + totalVentasTransf, 2, MidpointRounding.AwayFromZero);
+        var retirosYSalidas = Math.Round(totalRetirosCaja + totalGastosOperativos + totalDevolucionesYComprasEf, 2, MidpointRounding.AwayFromZero);
+        var restante = Math.Round(Math.Max(0m, efectivoEsperado), 2, MidpointRounding.AwayFromZero);
+        var totalIngresosGeneral = Math.Round(ingresosEfectivo + tarjetaYTransf, 2, MidpointRounding.AwayFromZero);
+
+        return new TotalesConsolidadosCorteDto(
+            IngresosEfectivo: ingresosEfectivo,
+            VentasEfectivo: Math.Round(totalVentasEfectivo, 2, MidpointRounding.AwayFromZero),
+            EntradasEfectivoCaja: Math.Round(totalIngresosExtra, 2, MidpointRounding.AwayFromZero),
+            TarjetaYTransferencia: tarjetaYTransf,
+            VentasTarjetaMp: Math.Round(totalVentasTarjetaMp, 2, MidpointRounding.AwayFromZero),
+            VentasTransferencia: Math.Round(totalVentasTransf, 2, MidpointRounding.AwayFromZero),
+            TotalRetirosYSalidasEfectivo: retirosYSalidas,
+            RetirosCaja: Math.Round(totalRetirosCaja, 2, MidpointRounding.AwayFromZero),
+            GastosOperativos: Math.Round(totalGastosOperativos, 2, MidpointRounding.AwayFromZero),
+            DevolucionesYComprasEfectivo: Math.Round(totalDevolucionesYComprasEf, 2, MidpointRounding.AwayFromZero),
+            DineroRestanteEsperado: restante,
+            TotalIngresosGeneral: totalIngresosGeneral);
+    }
+
+    public static TotalesConsolidadosCorteDto CalcularTotalesConsolidados(PendienteCorteCajaDto pendiente) =>
+        CalcularTotalesConsolidados(
+            pendiente.TotalVentasEfectivo,
+            pendiente.TotalIngresosExtra,
+            pendiente.TotalVentasTarjetaMp,
+            pendiente.TotalVentasTransf,
+            pendiente.TotalRetirosCaja,
+            pendiente.TotalGastosOperativos,
+            pendiente.TotalDevolucionesEf,
+            pendiente.EfectivoEsperado);
+
+    public static TotalesConsolidadosCorteDto CalcularTotalesConsolidados(CorteCajaDto corte) =>
+        CalcularTotalesConsolidados(
+            corte.TotalVentasEfectivo,
+            corte.TotalIngresosExtra,
+            corte.TotalVentasTarjetaMp,
+            corte.TotalVentasTransf,
+            corte.TotalRetirosCaja,
+            corte.TotalGastosOperativos,
+            corte.TotalDevolucionesEf,
+            corte.EfectivoEsperado);
+
+    public static (DateTime InicioDiaUtc, DateTime FinDiaUtc) ObtenerRangoDiaLocalEnUtc(
+        DateTime? referenciaLocal = null,
+        TimeZoneInfo? timeZone = null)
+    {
+        var tz = timeZone ?? TimeZoneInfo.Local;
+        var localNow = referenciaLocal ?? TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, tz);
+        var fecha = localNow.Date;
+        var inicioLocal = DateTime.SpecifyKind(fecha, DateTimeKind.Unspecified);
+        var finLocal = DateTime.SpecifyKind(fecha.AddDays(1).AddTicks(-1), DateTimeKind.Unspecified);
+
+        var inicioUtc = tz.IsInvalidTime(inicioLocal)
+            ? DateTime.SpecifyKind(fecha, DateTimeKind.Local).ToUniversalTime()
+            : TimeZoneInfo.ConvertTimeToUtc(inicioLocal, tz);
+
+        var finUtc = tz.IsInvalidTime(finLocal)
+            ? DateTime.SpecifyKind(fecha.AddDays(1).AddTicks(-1), DateTimeKind.Local).ToUniversalTime()
+            : TimeZoneInfo.ConvertTimeToUtc(finLocal, tz);
+
+        return (inicioUtc, finUtc);
+    }
+
     public static DateOnly ObtenerFechaLocalDesdeUtc(DateTime fechaUtc, TimeZoneInfo? timeZone = null)
     {
         var tz = timeZone ?? TimeZoneInfo.Local;

@@ -69,8 +69,6 @@ public sealed partial class DepartmentEditWindow : Window
 
         NombreBox.Text = _departamento.Nombre;
         DescripcionBox.Text = _departamento.Descripcion ?? string.Empty;
-        ColorBox.Text = _departamento.ColorTarjetaHex;
-        OrdenBox.Text = _departamento.OrdenVisual.ToString();
         _imagenRutaActual = _departamento.ImagenRuta;
 
         var opcionesPadre = new List<PadreOption>
@@ -140,7 +138,6 @@ public sealed partial class DepartmentEditWindow : Window
 
     private async void OnGuardarClick(object sender, RoutedEventArgs e)
     {
-        int.TryParse(OrdenBox.Text, out var orden);
         var padreId = (PadreBox.SelectedItem as PadreOption)?.DepartamentoId;
 
         GuardarBtn.IsEnabled = false;
@@ -152,8 +149,8 @@ public sealed partial class DepartmentEditWindow : Window
                 NombreBox.Text,
                 DescripcionBox.Text,
                 _imagenRutaActual,
-                ColorBox.Text,
-                orden,
+                _departamento.ColorTarjetaHex,
+                _departamento.OrdenVisual,
                 padreId,
                 activo: true);
 

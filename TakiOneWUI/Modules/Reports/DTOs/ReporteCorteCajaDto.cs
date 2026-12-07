@@ -30,7 +30,9 @@ public sealed record ResumenCorteHistorialDto(
     bool EsCorteAutomatico = false,
     bool ConteoPendiente = false,
     string? UsuarioConteoNombre = null,
-    DateTime? FechaConteoRealUtc = null);
+    DateTime? FechaConteoRealUtc = null,
+    decimal TotalIngresosExtra = 0m,
+    decimal TotalDevolucionesEf = 0m);
 
 public sealed record ReporteCorteCajaDto(
     long? CorteCajaId,
@@ -58,4 +60,5 @@ public sealed record ReporteCorteCajaDto(
     bool EsCorteAutomatico = false,
     bool ConteoPendiente = false,
     string? UsuarioConteoNombre = null,
-    DateTime? FechaConteoRealUtc = null);
+    DateTime? FechaConteoRealUtc = null,
+    int? CantidadCortesConsolidados = null);

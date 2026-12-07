@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
+using TakiOneWUI.Modules.Sales.CashFlow;
 using TakiOneWUI.Modules.Sales.DTOs;
 using TakiOneWUI.Presentation.ViewModels.CashFlow;
 
@@ -26,12 +27,13 @@ public sealed partial class CashCategoriesPage : Page
     {
         var res = await _vm.ListarTodasAsync();
         if (res.IsSuccess)
-            CategoriesList.ItemsSource = res.Value;
+            CategoriesList.ItemsSource = FlujoEfectivoService.FiltrarCategoriasSoloEfectivoFisico(res.Value!);
     }
 
     private async void OnCrearClick(object sender, RoutedEventArgs e)
     {
-        var nat = (NaturalezaBox.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "GASTO_OPERATIVO";
+        var item = NaturalezaBox.SelectedItem as ComboBoxItem;
+        var nat = item?.Tag?.ToString() ?? item?.Content?.ToString() ?? "GASTO_OPERATIVO";
         var res = await _vm.GuardarAsync(
             null,
             nat,

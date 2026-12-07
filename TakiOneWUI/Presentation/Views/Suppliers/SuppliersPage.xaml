@@ -17,13 +17,15 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Spacing="4">
-                    <TextBlock Text="Alta de Proveedor" Style="{StaticResource PageTitleTextStyle}" />
-                    <TextBlock Text="Registra un nuevo proveedor y sus datos fiscales o de contacto." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
+                    <TextBlock Text="Nuevo Proveedor" Style="{StaticResource PageTitleTextStyle}" />
+                    <TextBlock Text="Alta de proveedor y datos fiscales." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
                 </StackPanel>
                 <Button
                     Grid.Column="1"
-                    Content="Directorio en Reportes →"
+                    Content="Directorio →"
                     Style="{StaticResource TouchButtonStyle}"
+                    MinHeight="44"
+                    Padding="12,8"
                     VerticalAlignment="Center"
                     Click="OnGoHistoryClick" />
             </Grid>

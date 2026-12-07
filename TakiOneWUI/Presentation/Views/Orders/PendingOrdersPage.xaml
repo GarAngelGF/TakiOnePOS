@@ -24,10 +24,10 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Spacing="4">
-                    <TextBlock Text="Pedidos Pendientes de Entrega / Pago" Style="{StaticResource PageTitleTextStyle}" TextWrapping="Wrap" />
-                    <TextBlock Text="Selecciona un pedido para cobrar abonos, liquidar y entregar usando la ventana unificada de cobro." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
+                    <TextBlock Text="Pedidos Pendientes" Style="{StaticResource PageTitleTextStyle}" TextWrapping="Wrap" />
+                    <TextBlock Text="Toca un pedido para abonar o entregar." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
                 </StackPanel>
-                <Button Grid.Column="1" Content="↻ Recargar" Style="{StaticResource TouchButtonStyle}" VerticalAlignment="Center" Click="OnReloadClick" />
+                <Button Grid.Column="1" Content="↻ Actualizar" Style="{StaticResource TouchButtonStyle}" MinHeight="44" Padding="12,8" VerticalAlignment="Center" Click="OnReloadClick" />
             </Grid>
 
             <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" />

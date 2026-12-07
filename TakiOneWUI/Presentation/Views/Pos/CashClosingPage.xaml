@@ -43,10 +43,39 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Spacing="4">
-                        <TextBlock Text="Cierre / Corte de Caja" Style="{StaticResource PageTitleTextStyle}" />
+                        <TextBlock Text="Corte de Caja" Style="{StaticResource PageTitleTextStyle}" />
                         <TextBlock x:Name="PeriodoText" Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
                     </StackPanel>
-                    <Button Grid.Column="1" Content="↻ Actualizar" Style="{StaticResource TouchButtonStyle}" VerticalAlignment="Center" Click="OnRefreshClick" />
+                    <Grid Grid.Column="1" ColumnSpacing="8" VerticalAlignment="Center">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Button
+                            x:Name="ImprimirCorteActualBtn"
+                            Grid.Column="0"
+                            Content="Imprimir"
+                            Style="{StaticResource TouchButtonStyle}"
+                            MinHeight="44"
+                            Padding="12,8"
+                            Click="OnImprimirCorteActualClick" />
+                        <Button
+                            x:Name="ImprimirAcumuladoDiaBtn"
+                            Grid.Column="1"
+                            Content="Acumulado hoy"
+                            Style="{StaticResource TouchPrimaryButtonStyle}"
+                            MinHeight="44"
+                            Padding="12,8"
+                            Click="OnImprimirAcumuladoDiaClick" />
+                        <Button
+                            Grid.Column="2"
+                            Content="↻ Actualizar"
+                            Style="{StaticResource TouchButtonStyle}"
+                            MinHeight="44"
+                            Padding="12,8"
+                            Click="OnRefreshClick" />
+                    </Grid>
                 </Grid>
 
                 <InfoBar x:Name="StatusBar" IsOpen="False" />
@@ -156,101 +185,76 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <!-- Columna izquierda: Tarjetas KPI del periodo actual -->
+                    <!-- Columna izquierda: Tarjetas KPI consolidadas del corte actual -->
                     <StackPanel Grid.Row="0" Grid.Column="0" Spacing="12">
-                        <Border
-                            Style="{StaticResource TouchCardBorderStyle}"
-                            Background="{StaticResource AccentPrimarySoftBrush}"
-                            BorderBrush="{StaticResource AccentPrimaryBorderBrush}">
-                            <Grid ColumnSpacing="12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Spacing="2">
-                                    <TextBlock Text="EFECTIVO ESPERADO EN CAJÓN (PERIODO ACTUAL)" Style="{StaticResource CaptionMutedTextStyle}" />
-                                    <TextBlock x:Name="EsperadoText" Text="$0.00" Style="{StaticResource TotalGiantTextStyle}" Foreground="{StaticResource AccentPrimaryBrush}" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="2">
-                                    <TextBlock x:Name="OperacionesText" Style="{StaticResource CardTitleTextStyle}" HorizontalAlignment="Right" />
-                                    <TextBlock x:Name="AperturasText" Style="{StaticResource CaptionMutedTextStyle}" HorizontalAlignment="Right" />
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-
-                        <!-- Ventas por método -->
+                        <!-- Bloque 1 y 2: Ingresos en Efectivo vs. Tarjeta y Transferencia -->
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0" Style="{StaticResource TouchCardBorderStyle}">
-                                <StackPanel Spacing="4">
-                                    <TextBlock Text="Ventas Efectivo" Style="{StaticResource CaptionMutedTextStyle}" />
-                                    <TextBlock x:Name="VentasEfText" Text="$0.00" Style="{StaticResource KpiValueTextStyle}" Foreground="{StaticResource AccentPrimaryBrush}" />
+
+                            <Border Grid.Column="0" Style="{StaticResource TouchCardBorderStyle}" Padding="16">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="INGRESOS EFECTIVO" Style="{StaticResource CaptionMutedTextStyle}" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="IngresosEfectivoTotalText" Text="$0.00" FontFamily="Segoe UI" FontSize="28" FontWeight="Bold" Foreground="{StaticResource AccentPrimaryBrush}" />
+                                    <TextBlock x:Name="IngresosEfectivoDetalleText" Text="Ventas ef.: $0.00 · Entradas: $0.00" Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Border>
-                            <Border Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}">
-                                <StackPanel Spacing="4">
-                                    <TextBlock Text="Tarjeta MP Point" Style="{StaticResource CaptionMutedTextStyle}" />
-                                    <TextBlock x:Name="VentasMpText" Text="$0.00" Style="{StaticResource KpiValueTextStyle}" />
-                                </StackPanel>
-                            </Border>
-                            <Border Grid.Column="2" Style="{StaticResource TouchCardBorderStyle}">
-                                <StackPanel Spacing="4">
-                                    <TextBlock Text="Transferencias" Style="{StaticResource CaptionMutedTextStyle}" />
-                                    <TextBlock x:Name="VentasTransfText" Text="$0.00" Style="{StaticResource KpiValueTextStyle}" />
+
+                            <Border Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}" Padding="16">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="TARJETA Y TRANSFERENCIA" Style="{StaticResource CaptionMutedTextStyle}" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="TarjetaTransferenciaTotalText" Text="$0.00" FontFamily="Segoe UI" FontSize="28" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                    <TextBlock x:Name="TarjetaTransferenciaDetalleText" Text="MP Point: $0.00 · Transferencia: $0.00" Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Border>
                         </Grid>
 
-                        <!-- Entradas y salidas de efectivo -->
-                        <Grid ColumnSpacing="12" RowSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
+                        <!-- Bloque 3: Retiros y Efectivo Esperado -->
+                        <Border
+                            Background="{StaticResource SurfaceCardBrush}"
+                            BorderBrush="{StaticResource AccentPrimaryBrush}"
+                            BorderThickness="1"
+                            CornerRadius="10"
+                            Padding="0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
 
-                            <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource TouchCardBorderStyle}">
-                                <StackPanel Spacing="4">
-                                    <TextBlock Text="Ingresos Extra" Style="{StaticResource CaptionMutedTextStyle}" />
-                                    <TextBlock x:Name="IngresosExtraText" Text="$0.00" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" />
+                                <StackPanel Grid.Column="0" Padding="16" Spacing="6" VerticalAlignment="Center">
+                                    <TextBlock Text="RETIROS Y SALIDAS" Style="{StaticResource CaptionMutedTextStyle}" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="RetirosSalidasTotalText" Text="$0.00" FontFamily="Segoe UI" FontSize="26" FontWeight="Bold" Foreground="{StaticResource DangerBrush}" />
+                                    <TextBlock x:Name="RetirosSalidasDetalleText" Text="Retiros: $0.00 · Salidas: $0.00 · Dev./Compras: $0.00" Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
                                 </StackPanel>
-                            </Border>
-                            <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}">
-                                <StackPanel Spacing="4">
-                                    <TextBlock Text="Gastos Operativos" Style="{StaticResource CaptionMutedTextStyle}" />
-                                    <TextBlock x:Name="GastosText" Text="$0.00" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource DangerBrush}" />
-                                </StackPanel>
-                            </Border>
-                            <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource TouchCardBorderStyle}">
-                                <StackPanel Spacing="4">
-                                    <TextBlock Text="Retiros / Sangrías" Style="{StaticResource CaptionMutedTextStyle}" />
-                                    <TextBlock x:Name="RetirosText" Text="$0.00" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource WarningBrush}" />
-                                </StackPanel>
-                            </Border>
-                            <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}">
-                                <StackPanel Spacing="4">
-                                    <TextBlock Text="Devoluciones y Compras Caja" Style="{StaticResource CaptionMutedTextStyle}" />
-                                    <TextBlock x:Name="DevolucionesComprasText" Text="$0.00" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource DangerBrush}" />
-                                </StackPanel>
-                            </Border>
-                        </Grid>
+
+                                <Border
+                                    Grid.Column="1"
+                                    Background="{StaticResource AccentPrimaryBrush}"
+                                    CornerRadius="0,9,9,0"
+                                    Padding="16">
+                                    <StackPanel Spacing="6" VerticalAlignment="Center">
+                                        <TextBlock Text="EFECTIVO ESPERADO" FontFamily="Segoe UI" FontSize="12" FontWeight="SemiBold" Foreground="#CBD8EA" />
+                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                            <TextBlock x:Name="EsperadoText" Text="$0.00" FontFamily="Segoe UI" FontSize="32" FontWeight="Bold" Foreground="#FFFFFF" />
+                                        </Viewbox>
+                                        <TextBlock x:Name="OperacionesYAperturasText" Text="0 operaciones · Aperturas: 0" FontFamily="Segoe UI" FontSize="12" Foreground="#CBD8EA" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </Border>
                     </StackPanel>
 
-                    <!-- Columna derecha: Conteo Físico y Confirmación -->
+                    <!-- Columna derecha: Conteo de Efectivo y Confirmación -->
                     <Border x:Name="ClosingRightCard" Grid.Row="0" Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}">
                         <StackPanel Spacing="12">
-                            <TextBlock Text="Conteo Físico de Efectivo" Style="{StaticResource SectionTitleTextStyle}" />
+                            <TextBlock Text="Conteo de efectivo" Style="{StaticResource SectionTitleTextStyle}" />
 
                             <TextBox
                                 x:Name="EfectivoContadoBox"
-                                Header="Efectivo contado en cajón ($)"
+                                Header="Efectivo contado ($)"
                                 FontSize="26"
                                 FontWeight="Bold"
                                 MinHeight="56"
@@ -263,7 +267,7 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock x:Name="DiferenciaLabel" Text="Diferencia de cierre" Style="{StaticResource CardTitleTextStyle}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="DiferenciaLabel" Text="Diferencia" Style="{StaticResource CardTitleTextStyle}" VerticalAlignment="Center" />
                                     <TextBlock x:Name="DiferenciaValueText" Grid.Column="1" Text="$0.00" FontSize="22" FontWeight="Bold" />
                                 </Grid>
                             </Border>
@@ -280,12 +284,12 @@
 
                             <TextBox
                                 x:Name="ObservacionesBox"
-                                Header="Observaciones de cierre (opcional)"
+                                Header="Notas (opcional)"
                                 MinHeight="48" />
 
                             <Button
                                 x:Name="ConfirmarCorteBtn"
-                                Content="CONFIRMAR CORTE DE CAJA"
+                                Content="Confirmar Corte"
                                 Style="{StaticResource TouchCobrarButtonStyle}"
                                 HorizontalAlignment="Stretch"
                                 Click="OnConfirmarCorteClick" />

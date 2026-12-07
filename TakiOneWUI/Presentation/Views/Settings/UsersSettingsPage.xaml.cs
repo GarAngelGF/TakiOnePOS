@@ -31,7 +31,7 @@ public sealed partial class UsersSettingsPage : Page
     private async void OnCrearClick(object sender, RoutedEventArgs e)
     {
         var rol = (RolBox.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "VENDEDOR";
-        var res = await _vm.CrearAsync(rol, NombreBox.Text, PinBox.Password, CorreoBox.Text, PasswordBox.Password, ColorBox.Text);
+        var res = await _vm.CrearAsync(rol, NombreBox.Text, PinBox.Password, CorreoBox.Text, PasswordBox.Password, "#0F2744");
         if (res.IsFailure)
         {
             ShowStatus($"{res.ErrorCode}: {res.ErrorMessage}", InfoBarSeverity.Error);
@@ -44,7 +44,6 @@ public sealed partial class UsersSettingsPage : Page
         CorreoBox.Text = string.Empty;
         PinBox.Password = string.Empty;
         PasswordBox.Password = string.Empty;
-        ColorBox.Text = "#0F2744";
         _vm.LimpiarFormulario();
         await CargarAsync();
         NombreBox.Focus(FocusState.Programmatic);

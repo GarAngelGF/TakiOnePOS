@@ -22,6 +22,23 @@ public sealed partial class MainWindow : Window
     private readonly SetupInicialService _setupService;
     private readonly AuthService _authService;
     private readonly CajaConfigService _cajaConfigService;
+    private double _lastWindowWidth = 1280;
+    private double _lastWindowHeight = 800;
+
+    public readonly record struct TopBarResponsiveSpec(
+        bool EsCompacto,
+        bool EsUltraCompacto,
+        double ButtonMinHeight,
+        double FontSize,
+        double HorizontalPadding,
+        double VerticalPadding,
+        double ColumnSpacing,
+        bool MostrarSubtitulo,
+        string PosLabel,
+        string MenuLabel,
+        string SwitchUserLabel,
+        string LogoutLabel,
+        string KeyboardLabel);
 
     public MainWindow()
     {
@@ -53,22 +70,111 @@ public sealed partial class MainWindow : Window
 
     private void OnRootGridSizeChanged(object sender, SizeChangedEventArgs e)
     {
-        var compact = e.NewSize.Height < 760 || e.NewSize.Width < 1080;
-        SessionBar.Padding = compact ? new Thickness(10, 6, 10, 6) : new Thickness(16, 10, 16, 10);
-        var btnH = compact ? 40.0 : 48.0;
-        var pad = compact ? new Thickness(10, 4, 10, 4) : new Thickness(14, 8, 14, 8);
+        _lastWindowWidth = e.NewSize.Width;
+        _lastWindowHeight = e.NewSize.Height;
+        AplicarLayoutBarraSuperior();
+    }
 
-        GoToPosBtn.MinHeight = btnH;
-        GoToMenuBtn.MinHeight = btnH;
-        KeyboardModeToggleBtn.MinHeight = btnH;
-        SwitchUserBtn.MinHeight = btnH;
-        LogoutBtn.MinHeight = btnH;
+    public static TopBarResponsiveSpec CalcularLayoutBarraSuperior(double windowWidth, double windowHeight, string tecladoModo)
+    {
+        var ultra = windowWidth > 0 && windowWidth < 800;
+        var compact = ultra || (windowWidth > 0 && windowWidth < 1060) || (windowHeight > 0 && windowHeight < 740);
 
-        GoToPosBtn.Padding = pad;
-        GoToMenuBtn.Padding = pad;
-        KeyboardModeToggleBtn.Padding = pad;
-        SwitchUserBtn.Padding = pad;
-        LogoutBtn.Padding = pad;
+        if (ultra)
+        {
+            return new TopBarResponsiveSpec(
+                EsCompacto: true,
+                EsUltraCompacto: true,
+                ButtonMinHeight: 36,
+                FontSize: 12,
+                HorizontalPadding: 8,
+                VerticalPadding: 4,
+                ColumnSpacing: 4,
+                MostrarSubtitulo: windowWidth >= 640,
+                PosLabel: "← POS",
+                MenuLabel: "☰",
+                SwitchUserLabel: "Usuario",
+                LogoutLabel: "Salir",
+                KeyboardLabel: "⌨");
+        }
+
+        if (compact)
+        {
+            var kbShort = tecladoModo switch
+            {
+                EstadosConstants.TecladoVirtual.Completo => "⌨ Completo",
+                EstadosConstants.TecladoVirtual.SoloNumerico => "⌨ Numérico",
+                _ => "⌨ Off"
+            };
+            return new TopBarResponsiveSpec(
+                EsCompacto: true,
+                EsUltraCompacto: false,
+                ButtonMinHeight: 40,
+                FontSize: 13,
+                HorizontalPadding: 10,
+                VerticalPadding: 5,
+                ColumnSpacing: 6,
+                MostrarSubtitulo: true,
+                PosLabel: "← POS",
+                MenuLabel: "☰ Menú",
+                SwitchUserLabel: "Usuario",
+                LogoutLabel: "Salir",
+                KeyboardLabel: kbShort);
+        }
+
+        var kbFull = tecladoModo switch
+        {
+            EstadosConstants.TecladoVirtual.Completo => "⌨ Teclado: Completo",
+            EstadosConstants.TecladoVirtual.SoloNumerico => "⌨ Teclado: Numérico",
+            _ => "⌨ Teclado: Off"
+        };
+        return new TopBarResponsiveSpec(
+            EsCompacto: false,
+            EsUltraCompacto: false,
+            ButtonMinHeight: 46,
+            FontSize: 14,
+            HorizontalPadding: 14,
+            VerticalPadding: 7,
+            ColumnSpacing: 8,
+            MostrarSubtitulo: true,
+            PosLabel: "← Punto de Venta",
+            MenuLabel: "☰ Menú",
+            SwitchUserLabel: "Cambiar Usuario",
+            LogoutLabel: "Salir",
+            KeyboardLabel: kbFull);
+    }
+
+    private void AplicarLayoutBarraSuperior()
+    {
+        var spec = CalcularLayoutBarraSuperior(_lastWindowWidth, _lastWindowHeight, _sessionContext.TecladoVirtualModo);
+
+        SessionBar.Padding = spec.EsUltraCompacto
+            ? new Thickness(8, 4, 8, 4)
+            : spec.EsCompacto
+                ? new Thickness(10, 6, 10, 6)
+                : new Thickness(14, 8, 14, 8);
+
+        SessionBarMainGrid.ColumnSpacing = spec.EsUltraCompacto ? 6 : spec.EsCompacto ? 8 : 12;
+        LeftNavBarGrid.ColumnSpacing = spec.ColumnSpacing;
+        RightActionsBarGrid.ColumnSpacing = spec.ColumnSpacing;
+
+        var pad = new Thickness(spec.HorizontalPadding, spec.VerticalPadding, spec.HorizontalPadding, spec.VerticalPadding);
+        var minW = spec.EsUltraCompacto ? 34.0 : 40.0;
+
+        foreach (var btn in new[] { GoToPosBtn, GoToMenuBtn, KeyboardModeToggleBtn, SwitchUserBtn, LogoutBtn })
+        {
+            btn.MinHeight = spec.ButtonMinHeight;
+            btn.MinWidth = minW;
+            btn.Padding = pad;
+            btn.FontSize = spec.FontSize;
+        }
+
+        GoToPosBtn.Content = spec.PosLabel;
+        GoToMenuBtn.Content = spec.MenuLabel;
+        KeyboardModeToggleBtn.Content = spec.KeyboardLabel;
+        SwitchUserBtn.Content = spec.SwitchUserLabel;
+        LogoutBtn.Content = spec.LogoutLabel;
+        SessionSubText.Visibility = spec.MostrarSubtitulo ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void ConfigurarBarraTituloEIcono()
@@ -228,13 +334,8 @@ public sealed partial class MainWindow : Window
         if (autenticado)
         {
             SessionStatusText.Text = $"{_sessionContext.NombreNegocio} · {_sessionContext.NombreSucursal} · {_sessionContext.NombreCaja}";
-            SessionSubText.Text = $"Usuario activo: {_sessionContext.NombreUsuario} ({_sessionContext.RolCodigo})";
-            KeyboardModeToggleBtn.Content = _sessionContext.TecladoVirtualModo switch
-            {
-                EstadosConstants.TecladoVirtual.Completo => "⌨ Teclado: Completo",
-                EstadosConstants.TecladoVirtual.SoloNumerico => "⌨ Teclado: Numérico",
-                _ => "⌨ Teclado: Desactivado"
-            };
+            SessionSubText.Text = $"{_sessionContext.NombreUsuario} ({_sessionContext.RolCodigo})";
+            AplicarLayoutBarraSuperior();
         }
 
         ActualizarBotonesNavegacion(RootFrame.CurrentSourcePageType);

@@ -17,13 +17,17 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Spacing="4">
-                    <TextBlock Text="Registro de Nueva Compra" Style="{StaticResource PageTitleTextStyle}" />
-                    <TextBlock Text="Captura una entrada de mercancía multi-producto hacia tu inventario." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
+                    <TextBlock Text="Nueva Compra" Style="{StaticResource PageTitleTextStyle}" />
+                    <TextBlock Text="Entrada de mercancía a inventario." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
                 </StackPanel>
-                <controls:WrapPanel Grid.Column="1" Spacing="10" LineSpacing="8" VerticalAlignment="Center">
-                    <Button Content="↻ Recargar catálogo" Style="{StaticResource TouchButtonStyle}" Click="OnReloadClick" />
-                    <Button Content="Ver Historial en Reportes →" Style="{StaticResource TouchButtonStyle}" Click="OnGoHistoryClick" />
-                </controls:WrapPanel>
+                <Grid Grid.Column="1" ColumnSpacing="8" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0" Content="↻ Actualizar" Style="{StaticResource TouchButtonStyle}" MinHeight="44" Padding="12,8" Click="OnReloadClick" />
+                    <Button Grid.Column="1" Content="Historial →" Style="{StaticResource TouchButtonStyle}" MinHeight="44" Padding="12,8" Click="OnGoHistoryClick" />
+                </Grid>
             </Grid>
 
             <InfoBar x:Name="StatusBar" IsOpen="False" />

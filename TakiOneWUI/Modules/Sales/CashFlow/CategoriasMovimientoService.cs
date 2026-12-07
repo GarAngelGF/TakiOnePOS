@@ -93,6 +93,14 @@ public sealed class CategoriasMovimientoService
         if (string.IsNullOrWhiteSpace(request.Nombre) || request.Nombre.Trim().Length < 2)
             return Result.Fail<CategoriaMovimientoDto>(ErrorCodes.ValidationError, "El nombre de la categoría debe tener al menos 2 caracteres.");
 
+        var soloEfectivoVal = FlujoEfectivoService.ValidarMovimientoSoloEfectivo(
+            MetodosPagoConstants.Efectivo,
+            naturaleza,
+            request.Nombre,
+            request.Descripcion);
+        if (soloEfectivoVal.IsFailure)
+            return Result.Fail<CategoriaMovimientoDto>(soloEfectivoVal.ErrorCode!, soloEfectivoVal.ErrorMessage!);
+
         var nombre = request.Nombre.Trim();
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
 

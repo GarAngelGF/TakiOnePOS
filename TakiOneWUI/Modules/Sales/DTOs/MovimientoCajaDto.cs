@@ -30,4 +30,13 @@ public sealed record RegistrarMovimientoCajaManualRequestDto(
     decimal MontoAbsoluto,
     string? Concepto = null,
     string? PinAutorizacionAdmin = null,
-    bool AbrirCajon = true);
+    bool AbrirCajon = true,
+    string MetodoPagoCodigo = "EFECTIVO");
+
+public sealed record ResumenEfectivoCajaDto(
+    int CajaId,
+    string NombreCaja,
+    decimal EfectivoActualEnCaja,
+    decimal TotalEntradasEfectivoPeriodo,
+    decimal TotalRetirosSalidasEfectivoPeriodo,
+    int CantidadOperacionesPeriodo);

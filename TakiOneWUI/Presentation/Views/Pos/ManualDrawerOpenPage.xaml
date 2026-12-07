@@ -18,7 +18,7 @@
                 Padding="24">
                 <StackPanel Spacing="16">
                     <StackPanel Spacing="4">
-                        <TextBlock Text="Apertura Manual de Cajón (Sin Venta)" Style="{StaticResource PageTitleTextStyle}" TextWrapping="Wrap" />
+                        <TextBlock Text="Abrir Cajón" Style="{StaticResource PageTitleTextStyle}" TextWrapping="Wrap" />
                         <TextBlock x:Name="StationCaptionText" Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
                     </StackPanel>
 

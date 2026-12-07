@@ -113,6 +113,113 @@ public sealed class FlujoEfectivoService
         return Result.Ok((montoNeto, saldoPosterior));
     }
 
+    private static readonly string[] PalabrasClaveNoEfectivo =
+    {
+        "TARJETA",
+        "TRANSFERENCIA",
+        "SPEI",
+        "MERCADO PAGO",
+        "MP POINT",
+        "CHEQUE",
+        "CREDITO",
+        "CRÉDITO",
+        "TERMINAL"
+    };
+
+    private static readonly HashSet<string> NaturalezasManualesEfectivo = new(StringComparer.OrdinalIgnoreCase)
+    {
+        NaturalezasFlujoConstants.GastoOperativo,
+        NaturalezasFlujoConstants.RetiroCaja,
+        NaturalezasFlujoConstants.IngresoExtra
+    };
+
+    public static bool EsTerminoNoEfectivoOIngresoAjeno(string? texto, string? naturalezaCodigo = null)
+    {
+        var t = texto?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(t))
+            return false;
+
+        if (string.Equals(naturalezaCodigo?.Trim(), NaturalezasFlujoConstants.IngresoExtra, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(t, "Ingreso Extraordinario", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return PalabrasClaveNoEfectivo.Any(k => t.Contains(k, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public static Result ValidarMovimientoSoloEfectivo(
+        string? metodoPagoCodigo,
+        string? naturalezaCodigo,
+        string? categoriaNombre,
+        string? concepto)
+    {
+        var metodo = string.IsNullOrWhiteSpace(metodoPagoCodigo)
+            ? MetodosPagoConstants.Efectivo
+            : metodoPagoCodigo.Trim().ToUpperInvariant();
+
+        if (!string.Equals(metodo, MetodosPagoConstants.Efectivo, StringComparison.OrdinalIgnoreCase))
+        {
+            return Result.Fail(
+                ErrorCodes.ValidationError,
+                "Flujo de Efectivo solo permite operaciones con dinero físico en efectivo de caja (no tarjeta ni transferencia).");
+        }
+
+        var nat = naturalezaCodigo?.Trim().ToUpperInvariant() ?? string.Empty;
+        if (!NaturalezasManualesEfectivo.Contains(nat))
+        {
+            return Result.Fail(
+                ErrorCodes.ValidationError,
+                "Naturaleza inválida para movimientos de efectivo físico de caja.");
+        }
+
+        if (EsTerminoNoEfectivoOIngresoAjeno(categoriaNombre, nat) ||
+            EsTerminoNoEfectivoOIngresoAjeno(concepto, null))
+        {
+            return Result.Fail(
+                ErrorCodes.ValidationError,
+                "Este módulo controla únicamente efectivo físico dentro de la caja; no admite tarjeta, transferencia ni ingresos ajenos al cajón.");
+        }
+
+        return Result.Ok();
+    }
+
+    public static IReadOnlyList<CategoriaMovimientoDto> FiltrarCategoriasSoloEfectivoFisico(
+        IEnumerable<CategoriaMovimientoDto> categorias) =>
+        categorias
+            .Where(c =>
+                NaturalezasManualesEfectivo.Contains(c.NaturalezaCodigo) &&
+                !EsTerminoNoEfectivoOIngresoAjeno(c.Nombre, c.NaturalezaCodigo))
+            .ToList();
+
+    public static (decimal EfectivoActual, decimal TotalEntradasEfectivo, decimal TotalSalidasEfectivo) CalcularResumenEfectivoFisico(
+        IEnumerable<(string NaturalezaCodigo, decimal MontoNeto, string? MetodoPagoCodigo)> asientos)
+    {
+        decimal entradas = 0m;
+        decimal salidas = 0m;
+
+        foreach (var item in asientos)
+        {
+            var metodo = string.IsNullOrWhiteSpace(item.MetodoPagoCodigo)
+                ? MetodosPagoConstants.Efectivo
+                : item.MetodoPagoCodigo.Trim();
+
+            if (!string.Equals(metodo, MetodosPagoConstants.Efectivo, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            if (item.MontoNeto >= 0m)
+                entradas += item.MontoNeto;
+            else
+                salidas += Math.Abs(item.MontoNeto);
+        }
+
+        var actual = Math.Max(0m, Math.Round(entradas - salidas, 2, MidpointRounding.AwayFromZero));
+        return (
+            actual,
+            Math.Round(entradas, 2, MidpointRounding.AwayFromZero),
+            Math.Round(salidas, 2, MidpointRounding.AwayFromZero));
+    }
+
     public async Task<Result<MovimientoCajaDto>> RegistrarMovimientoManualAsync(
         RegistrarMovimientoCajaManualRequestDto request,
         CancellationToken cancellationToken = default)
@@ -143,6 +250,10 @@ public sealed class FlujoEfectivoService
             return Result.Fail<MovimientoCajaDto>(ErrorCodes.ValidationError, "La categoría seleccionada no corresponde a la naturaleza contable indicada.");
 
         var conceptoTrim = request.Concepto?.Trim() ?? string.Empty;
+        var soloEfectivoVal = ValidarMovimientoSoloEfectivo(request.MetodoPagoCodigo, naturalezaCodigo, categoria.Nombre, conceptoTrim);
+        if (soloEfectivoVal.IsFailure)
+            return Result.Fail<MovimientoCajaDto>(soloEfectivoVal.ErrorCode!, soloEfectivoVal.ErrorMessage!);
+
         if (categoria.RequiereConcepto && conceptoTrim.Length < 3)
             return Result.Fail<MovimientoCajaDto>(ErrorCodes.ValidationError, $"La categoría '{categoria.Nombre}' exige capturar un concepto explicativo (mín. 3 caracteres).");
 
@@ -315,6 +426,36 @@ public sealed class FlujoEfectivoService
             .ConfigureAwait(false);
 
         return ultimoSaldo ?? 0m;
+    }
+
+    public async Task<Result<ResumenEfectivoCajaDto>> ObtenerResumenEfectivoCajaAsync(
+        int cajaId,
+        CancellationToken cancellationToken = default)
+    {
+        if (cajaId <= 0)
+            return Result.Fail<ResumenEfectivoCajaDto>(ErrorCodes.ValidationError, "Estación de caja inválida.");
+
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+
+        var row = await db.VwPendienteCorteCaja
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.CajaId == cajaId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (row is null)
+            return Result.Fail<ResumenEfectivoCajaDto>(ErrorCodes.NotFound, "Estación de caja no encontrada.");
+
+        var entradasEf = Math.Round(row.TotalVentasEfectivo + row.TotalIngresosExtra, 2, MidpointRounding.AwayFromZero);
+        var salidasEf = Math.Round(row.TotalRetirosCaja + row.TotalGastosOperativos + row.TotalDevolucionesEf, 2, MidpointRounding.AwayFromZero);
+        var efectivoActual = Math.Round(Math.Max(0m, row.EfectivoEsperado), 2, MidpointRounding.AwayFromZero);
+
+        return Result.Ok(new ResumenEfectivoCajaDto(
+            row.CajaId,
+            row.NombreCaja,
+            efectivoActual,
+            entradasEf,
+            salidasEf,
+            row.OperacionesPendientes));
     }
 
     /// <summary>

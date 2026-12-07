@@ -38,15 +38,6 @@
 
                     <TextBox x:Name="DescripcionBox" Header="Descripción (opcional)" />
 
-                    <Grid ColumnSpacing="10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBox x:Name="ColorBox" Grid.Column="0" Header="Color tarjeta (HEX)" />
-                        <TextBox x:Name="OrdenBox" Grid.Column="1" Header="Orden visual" />
-                    </Grid>
-
                     <StackPanel Spacing="8">
                         <TextBlock Text="Imagen local de tarjeta (opcional)" Style="{StaticResource CardTitleTextStyle}" />
                         <Grid ColumnSpacing="12">

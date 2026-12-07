@@ -60,3 +60,17 @@ public sealed record RegistrarAperturaCajonRequestDto(
     long? ReferenciaId = null,
     string? Observacion = null,
     bool EnviarPulsoFisico = true);
+
+public sealed record TotalesConsolidadosCorteDto(
+    decimal IngresosEfectivo,
+    decimal VentasEfectivo,
+    decimal EntradasEfectivoCaja,
+    decimal TarjetaYTransferencia,
+    decimal VentasTarjetaMp,
+    decimal VentasTransferencia,
+    decimal TotalRetirosYSalidasEfectivo,
+    decimal RetirosCaja,
+    decimal GastosOperativos,
+    decimal DevolucionesYComprasEfectivo,
+    decimal DineroRestanteEsperado,
+    decimal TotalIngresosGeneral);

@@ -113,8 +113,7 @@
 
                 <Border Style="{StaticResource TouchCardBorderStyle}">
                     <StackPanel Spacing="12">
-                        <CheckBox x:Name="PermiteMontoLibreCheck" Content="Permitir venta por monto libre en pesos" />
-                        <TextBox x:Name="ColorHexBox" Header="Color de tarjeta (HEX)" MaxWidth="220" HorizontalAlignment="Left" />
+                        <CheckBox x:Name="PermiteMontoLibreCheck" Content="Permitir venta por monto libre ($)" />
 
                         <Grid ColumnSpacing="14">
                             <Grid.ColumnDefinitions>

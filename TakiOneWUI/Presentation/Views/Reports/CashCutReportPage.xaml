@@ -49,13 +49,17 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Spacing="4" VerticalAlignment="Center">
-                    <TextBlock Text="Historial y Auditoría de Cortes de Caja" Style="{StaticResource PageTitleTextStyle}" TextWrapping="Wrap" />
+                    <TextBlock Text="Historial de Cortes" Style="{StaticResource PageTitleTextStyle}" TextWrapping="Wrap" />
                     <TextBlock x:Name="PeriodoResumenText" Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
                 </StackPanel>
-                <controls:WrapPanel Grid.Column="1" Spacing="10" LineSpacing="8" VerticalAlignment="Center">
-                    <Button Content="Ver Corte Pendiente" Style="{StaticResource TouchButtonStyle}" Click="OnVerPendienteClick" />
-                    <Button Content="Imprimir Corte (Sin Cajón)" Style="{StaticResource TouchPrimaryButtonStyle}" Click="OnImprimirClick" />
-                </controls:WrapPanel>
+                <Grid Grid.Column="1" ColumnSpacing="8" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0" Content="Corte actual" Style="{StaticResource TouchButtonStyle}" MinHeight="44" Padding="12,8" Click="OnVerPendienteClick" />
+                    <Button x:Name="ImprimirBtn" Grid.Column="1" Content="Imprimir" Style="{StaticResource TouchPrimaryButtonStyle}" MinHeight="44" Padding="14,8" Click="OnImprimirClick" />
+                </Grid>
             </Grid>
 
             <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" />
@@ -95,10 +99,35 @@
                     <Grid RowSpacing="10">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
                         <TextBlock Text="Cortes ejecutados en el periodo" Style="{StaticResource CardTitleTextStyle}" />
-                        <ListView x:Name="CortesList" Grid.Row="1" SelectionMode="Single" SelectionChanged="OnCorteSelected">
+
+                        <!-- Tarjeta fija superior: Resumen General (Cortes Acumulados) -->
+                        <Button
+                            x:Name="ResumenGeneralBtn"
+                            Grid.Row="1"
+                            Style="{StaticResource TouchButtonStyle}"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch"
+                            MinHeight="62"
+                            Padding="14,10"
+                            Click="OnVerResumenGeneralClick">
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock x:Name="ResumenGeneralBtnTitulo" Text="Resumen General (0 cortes)" FontWeight="Bold" FontSize="15" />
+                                    <TextBlock x:Name="ResumenGeneralBtnSub" Text="Consolidado total del periodo filtrado" FontSize="12" Opacity="0.85" />
+                                </StackPanel>
+                                <TextBlock x:Name="ResumenGeneralBtnTotal" Grid.Column="1" Text="$0.00" FontWeight="Bold" FontSize="17" VerticalAlignment="Center" />
+                            </Grid>
+                        </Button>
+
+                        <ListView x:Name="CortesList" Grid.Row="2" SelectionMode="Single" SelectionChanged="OnCorteSelected">
                             <ListView.ItemContainerStyle>
                                 <Style TargetType="ListViewItem">
                                     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -131,54 +160,161 @@
                 </Border>
 
                 <Border x:Name="CutDetailCard" Grid.Row="0" Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}">
-                    <Grid RowSpacing="10">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" />
-                        </Grid.RowDefinitions>
-                        <Grid Grid.Row="0" ColumnSpacing="10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock x:Name="DetalleTituloText" Text="Detalle del Corte" Style="{StaticResource SectionTitleTextStyle}" VerticalAlignment="Center" />
-                            <Button
-                                x:Name="GoCapturePendingCountBtn"
-                                Grid.Column="1"
-                                Content="Capturar Conteo Pendiente"
-                                Style="{StaticResource TouchPrimaryButtonStyle}"
-                                Visibility="Collapsed"
-                                Click="OnGoCapturePendingCountClick" />
-                        </Grid>
-                        <TextBlock x:Name="DetalleResumenText" Grid.Row="1" Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
-                        <ListView x:Name="DesgloseList" Grid.Row="2" SelectionMode="None">
-                            <ListView.ItemContainerStyle>
-                                <Style TargetType="ListViewItem">
-                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                                    <Setter Property="MinHeight" Value="54" />
-                                    <Setter Property="Padding" Value="0,4" />
-                                </Style>
-                            </ListView.ItemContainerStyle>
-                            <ListView.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="12,10">
-                                        <Grid ColumnSpacing="10">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel Spacing="2">
-                                                <TextBlock Text="{Binding CategoriaNombre}" FontWeight="SemiBold" />
-                                                <TextBlock Text="{Binding NaturalezaNombre}" Style="{StaticResource CaptionMutedTextStyle}" />
-                                            </StackPanel>
-                                            <TextBlock Grid.Column="1" Text="{Binding MontoTotalAbsoluto}" FontWeight="Bold" Foreground="{StaticResource AccentPrimaryBrush}" VerticalAlignment="Center" />
-                                        </Grid>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Spacing="12">
+                            <!-- Encabezado de corte o Resumen General -->
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                                    <TextBlock x:Name="DetalleTituloText" Text="Detalle del Corte" Style="{StaticResource SectionTitleTextStyle}" TextWrapping="Wrap" />
+                                    <TextBlock x:Name="DetalleSubtituloText" Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <Button
+                                    x:Name="GoCapturePendingCountBtn"
+                                    Grid.Column="1"
+                                    Content="Capturar conteo"
+                                    Style="{StaticResource TouchPrimaryButtonStyle}"
+                                    Visibility="Collapsed"
+                                    Click="OnGoCapturePendingCountClick" />
+                            </Grid>
+
+                            <!-- Tarjeta superior destacada en Azul Marino: Esperado / Contado / Diferencia -->
+                            <Border
+                                Background="{StaticResource AccentPrimaryBrush}"
+                                CornerRadius="10"
+                                Padding="16,14">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                                        <TextBlock Text="ESPERADO" FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold" Foreground="#CBD8EA" />
+                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                            <TextBlock x:Name="DetalleEsperadoText" Text="$0.00" FontFamily="Segoe UI" FontSize="24" FontWeight="Bold" Foreground="#FFFFFF" />
+                                        </Viewbox>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                                        <TextBlock Text="CONTADO" FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold" Foreground="#CBD8EA" />
+                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                            <TextBlock x:Name="DetalleContadoText" Text="-" FontFamily="Segoe UI" FontSize="24" FontWeight="Bold" Foreground="#FFFFFF" />
+                                        </Viewbox>
+                                    </StackPanel>
+
+                                    <Border
+                                        x:Name="DetalleDiferenciaPill"
+                                        Grid.Column="2"
+                                        Background="#FFFFFF"
+                                        CornerRadius="8"
+                                        Padding="10,6"
+                                        VerticalAlignment="Center">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="DIFERENCIA" FontFamily="Segoe UI" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                                <TextBlock x:Name="DetalleDiferenciaText" Text="-" FontFamily="Segoe UI" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                            </Viewbox>
+                                        </StackPanel>
                                     </Border>
-                                </DataTemplate>
-                            </ListView.ItemTemplate>
-                        </ListView>
-                    </Grid>
+                                </Grid>
+                            </Border>
+
+                            <!-- Cuadrícula KPI 2x2: Efectivo, Tarjeta/Transferencia, Retiros, Gastos/Devoluciones -->
+                            <Grid ColumnSpacing="10" RowSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource TouchSubtleCardStyle}" Padding="14">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="EFECTIVO" Style="{StaticResource CaptionMutedTextStyle}" FontWeight="SemiBold" />
+                                        <TextBlock x:Name="DetalleEfectivoText" Text="$0.00" FontFamily="Segoe UI" FontSize="22" FontWeight="Bold" Foreground="{StaticResource AccentPrimaryBrush}" />
+                                        <TextBlock x:Name="DetalleEfectivoSubText" Text="Ventas: $0.00 · Entradas: $0.00" Style="{StaticResource CaptionMutedTextStyle}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource TouchSubtleCardStyle}" Padding="14">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="TARJETA Y TRANSFERENCIA" Style="{StaticResource CaptionMutedTextStyle}" FontWeight="SemiBold" />
+                                        <TextBlock x:Name="DetalleTarjetaTransfText" Text="$0.00" FontFamily="Segoe UI" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                        <TextBlock x:Name="DetalleTarjetaTransfSubText" Text="MP Point: $0.00 · Transf.: $0.00" Style="{StaticResource CaptionMutedTextStyle}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource TouchSubtleCardStyle}" Padding="14">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="RETIROS DE CAJA" Style="{StaticResource CaptionMutedTextStyle}" FontWeight="SemiBold" />
+                                        <TextBlock x:Name="DetalleRetirosText" Text="$0.00" FontFamily="Segoe UI" FontSize="22" FontWeight="Bold" Foreground="{StaticResource WarningBrush}" />
+                                        <TextBlock Text="Retiros de efectivo" Style="{StaticResource CaptionMutedTextStyle}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource TouchSubtleCardStyle}" Padding="14">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="GASTOS Y DEVOLUCIONES" Style="{StaticResource CaptionMutedTextStyle}" FontWeight="SemiBold" />
+                                        <TextBlock x:Name="DetalleGastosDevText" Text="$0.00" FontFamily="Segoe UI" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DangerBrush}" />
+                                        <TextBlock x:Name="DetalleGastosDevSubText" Text="Gastos: $0.00 · Dev./Compras: $0.00" Style="{StaticResource CaptionMutedTextStyle}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <!-- Aperturas de cajón y observaciones -->
+                            <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="14,10">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Spacing="2">
+                                        <TextBlock Text="APERTURAS DE CAJÓN" Style="{StaticResource CaptionMutedTextStyle}" FontWeight="SemiBold" />
+                                        <TextBlock x:Name="DetalleAperturasText" Text="0 aperturas (0 manuales)" FontFamily="Segoe UI" FontSize="16" FontWeight="Bold" Foreground="{StaticResource AccentPrimaryBrush}" />
+                                    </StackPanel>
+                                    <TextBlock x:Name="DetalleObservacionesText" Grid.Column="1" Style="{StaticResource BodySecondaryTextStyle}" VerticalAlignment="Center" HorizontalAlignment="Right" TextWrapping="Wrap" />
+                                </Grid>
+                            </Border>
+
+                            <!-- Desglose por categoría (si existe en el periodo) -->
+                            <StackPanel x:Name="DesgloseSection" Spacing="6" Visibility="Collapsed">
+                                <TextBlock Text="Desglose de Flujo de Efectivo" Style="{StaticResource CardTitleTextStyle}" />
+                                <ListView x:Name="DesgloseList" SelectionMode="None">
+                                    <ListView.ItemContainerStyle>
+                                        <Style TargetType="ListViewItem">
+                                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                            <Setter Property="MinHeight" Value="52" />
+                                            <Setter Property="Padding" Value="0,4" />
+                                        </Style>
+                                    </ListView.ItemContainerStyle>
+                                    <ListView.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="12,10">
+                                                <Grid ColumnSpacing="10">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Spacing="2">
+                                                        <TextBlock Text="{Binding CategoriaNombre}" FontWeight="SemiBold" />
+                                                        <TextBlock Text="{Binding NaturalezaNombre}" Style="{StaticResource CaptionMutedTextStyle}" />
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="1" Text="{Binding MontoTotalAbsoluto}" FontWeight="Bold" Foreground="{StaticResource AccentPrimaryBrush}" VerticalAlignment="Center" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListView.ItemTemplate>
+                                </ListView>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
                 </Border>
             </Grid>
         </Grid>

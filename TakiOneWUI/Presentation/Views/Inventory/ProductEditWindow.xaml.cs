@@ -90,7 +90,6 @@ public sealed partial class ProductEditWindow : Window
         StockActualBox.Text = _producto.StockActual.ToString("0.###", CultureInfo.InvariantCulture);
         StockMinimoBox.Text = _producto.StockMinimo.ToString("0.###", CultureInfo.InvariantCulture);
         PermiteMontoLibreCheck.IsChecked = _producto.PermiteVentaPorMonto;
-        ColorHexBox.Text = _producto.ColorTarjetaHex;
         _imagenRutaActual = _producto.ImagenRuta;
 
         SeleccionarComboPorTexto(TipoCodigoBox, _producto.TipoCodigoBarras);
@@ -233,7 +232,7 @@ public sealed partial class ProductEditWindow : Window
                 _producto.StockActual,
                 stockMin,
                 _imagenRutaActual,
-                ColorHexBox.Text,
+                _producto.ColorTarjetaHex,
                 PermiteMontoLibreCheck.IsChecked == true);
 
             if (res.IsFailure)

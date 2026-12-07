@@ -12,6 +12,7 @@ public sealed partial class CashClosingPage : Page
 {
     private readonly CashClosingViewModel _vm;
     private PendienteCorteCajaDto? _pendiente;
+    private CorteCajaDto? _ultimoCorteCerrado;
 
     public CashClosingPage()
     {
@@ -124,24 +125,70 @@ public sealed partial class CashClosingPage : Page
         }
 
         _pendiente = res.Value!;
+        if (_pendiente.OperacionesPendientes > 0)
+            _ultimoCorteCerrado = null;
+
+        var tot = _vm.AplicarResumenPendiente(_pendiente);
         var inicioLocal = _pendiente.FechaInicioPeriodoUtc.Kind == DateTimeKind.Local
             ? _pendiente.FechaInicioPeriodoUtc
             : DateTime.SpecifyKind(_pendiente.FechaInicioPeriodoUtc, DateTimeKind.Utc).ToLocalTime();
 
         PeriodoText.Text = $"{_pendiente.NombreCaja} · Pendiente desde {inicioLocal:dd/MM/yyyy HH:mm}";
-        EsperadoText.Text = _pendiente.EfectivoEsperado.ToString("C2");
-        OperacionesText.Text = $"{_pendiente.OperacionesPendientes} operaciones pendientes";
-        AperturasText.Text = $"Aperturas cajón: {_pendiente.TotalAperturasCajon} (Manuales: {_pendiente.AperturasManualesSinVenta})";
 
-        VentasEfText.Text = _pendiente.TotalVentasEfectivo.ToString("C2");
-        VentasMpText.Text = _pendiente.TotalVentasTarjetaMp.ToString("C2");
-        VentasTransfText.Text = _pendiente.TotalVentasTransf.ToString("C2");
-        IngresosExtraText.Text = _pendiente.TotalIngresosExtra.ToString("C2");
-        GastosText.Text = $"-{_pendiente.TotalGastosOperativos:C2}";
-        RetirosText.Text = $"-{_pendiente.TotalRetirosCaja:C2}";
-        DevolucionesComprasText.Text = $"-{(_pendiente.TotalDevolucionesEf + _pendiente.TotalComprasCaja):C2}";
+        IngresosEfectivoTotalText.Text = tot.IngresosEfectivo.ToString("C2");
+        IngresosEfectivoDetalleText.Text = $"Ventas ef.: {tot.VentasEfectivo:C2} · Entradas caja: {tot.EntradasEfectivoCaja:C2}";
+
+        TarjetaTransferenciaTotalText.Text = tot.TarjetaYTransferencia.ToString("C2");
+        TarjetaTransferenciaDetalleText.Text = $"MP Point: {tot.VentasTarjetaMp:C2} · Transferencia: {tot.VentasTransferencia:C2}";
+
+        RetirosSalidasTotalText.Text = tot.TotalRetirosYSalidasEfectivo > 0m
+            ? $"-{tot.TotalRetirosYSalidasEfectivo:C2}"
+            : "$0.00";
+        RetirosSalidasDetalleText.Text =
+            $"Retiros: {tot.RetirosCaja:C2} · Salidas/Gastos: {tot.GastosOperativos:C2} · Dev./Compras: {tot.DevolucionesYComprasEfectivo:C2}";
+
+        EsperadoText.Text = tot.DineroRestanteEsperado.ToString("C2");
+        OperacionesYAperturasText.Text =
+            $"{_pendiente.OperacionesPendientes} operaciones · Aperturas cajón: {_pendiente.TotalAperturasCajon} (Man: {_pendiente.AperturasManualesSinVenta})";
 
         ActualizarDiferencia();
+    }
+
+    private async void OnImprimirCorteActualClick(object sender, RoutedEventArgs e)
+    {
+        ImprimirCorteActualBtn.IsEnabled = false;
+        try
+        {
+            decimal? contado = TryParseAmount(EfectivoContadoBox.Text, out var val) && val >= 0m ? val : null;
+            var res = await _vm.ImprimirCorteActualAsync(contado, ObservacionesBox.Text, _ultimoCorteCerrado);
+            ShowStatus(
+                res.IsSuccess
+                    ? "Corte actual enviado a la impresora térmica."
+                    : (res.ErrorMessage ?? "No se pudo imprimir el corte actual."),
+                res.IsSuccess ? InfoBarSeverity.Success : InfoBarSeverity.Warning);
+        }
+        finally
+        {
+            ImprimirCorteActualBtn.IsEnabled = true;
+        }
+    }
+
+    private async void OnImprimirAcumuladoDiaClick(object sender, RoutedEventArgs e)
+    {
+        ImprimirAcumuladoDiaBtn.IsEnabled = false;
+        try
+        {
+            var res = await _vm.ImprimirAcumuladoDiaAsync();
+            ShowStatus(
+                res.IsSuccess
+                    ? "Resumen acumulado del día enviado a la impresora térmica."
+                    : (res.ErrorMessage ?? "No se pudo imprimir el acumulado del día."),
+                res.IsSuccess ? InfoBarSeverity.Success : InfoBarSeverity.Warning);
+        }
+        finally
+        {
+            ImprimirAcumuladoDiaBtn.IsEnabled = true;
+        }
     }
 
     private void OnContadoTextChanged(object sender, TextChangedEventArgs e) =>
@@ -214,6 +261,7 @@ public sealed partial class CashClosingPage : Page
             }
 
             var c = res.Value!;
+            _ultimoCorteCerrado = c;
             ShowStatus($"Corte de Caja #{c.CorteCajaId} registrado. Esperado: {c.EfectivoEsperado:C2} | Contado: {c.EfectivoContado:C2} | Diferencia: {c.DiferenciaCierre:C2}", InfoBarSeverity.Success);
             EfectivoContadoBox.Text = string.Empty;
             ObservacionesBox.Text = string.Empty;

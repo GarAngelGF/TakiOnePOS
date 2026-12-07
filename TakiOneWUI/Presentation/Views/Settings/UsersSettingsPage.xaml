@@ -43,8 +43,8 @@
             </Grid.RowDefinitions>
 
             <StackPanel Grid.Row="0" Spacing="4">
-                <TextBlock Text="Gestión de Usuarios y Roles" Style="{StaticResource PageTitleTextStyle}" />
-                <TextBlock Text="Administra cajeros, administradores, PIN táctil de acceso y estado de cuentas." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
+                <TextBlock Text="Usuarios" Style="{StaticResource PageTitleTextStyle}" />
+                <TextBlock Text="Cajeros, administradores y PIN táctil." Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
             </StackPanel>
 
             <InfoBar x:Name="StatusBar" Grid.Row="1" IsOpen="False" />
@@ -71,7 +71,6 @@
                             <PasswordBox x:Name="PinBox" Header="PIN táctil * (4-8 dígitos)" MaxLength="8" />
                             <TextBox x:Name="CorreoBox" Header="Correo (obligatorio para ADMIN)" MinHeight="48" />
                             <PasswordBox x:Name="PasswordBox" Header="Contraseña (obligatoria para ADMIN)" />
-                            <TextBox x:Name="ColorBox" Header="Color Tarjeta (#RRGGBB)" Text="#0F2744" MinHeight="48" />
 
                             <Button Content="Crear Usuario" Style="{StaticResource TouchPrimaryButtonStyle}" HorizontalAlignment="Stretch" MinHeight="52" Click="OnCrearClick" />
 
