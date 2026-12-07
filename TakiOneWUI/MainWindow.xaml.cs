@@ -48,6 +48,27 @@ public sealed partial class MainWindow : Window
         RootFrame.GotFocus += OnRootFrameGotFocus;
         GlobalCheckoutModal.GotFocus += OnRootFrameGotFocus;
         RootGrid.Loaded += OnRootGridLoaded;
+        RootGrid.SizeChanged += OnRootGridSizeChanged;
+    }
+
+    private void OnRootGridSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var compact = e.NewSize.Height < 760 || e.NewSize.Width < 1080;
+        SessionBar.Padding = compact ? new Thickness(10, 6, 10, 6) : new Thickness(16, 10, 16, 10);
+        var btnH = compact ? 40.0 : 48.0;
+        var pad = compact ? new Thickness(10, 4, 10, 4) : new Thickness(14, 8, 14, 8);
+
+        GoToPosBtn.MinHeight = btnH;
+        GoToMenuBtn.MinHeight = btnH;
+        KeyboardModeToggleBtn.MinHeight = btnH;
+        SwitchUserBtn.MinHeight = btnH;
+        LogoutBtn.MinHeight = btnH;
+
+        GoToPosBtn.Padding = pad;
+        GoToMenuBtn.Padding = pad;
+        KeyboardModeToggleBtn.Padding = pad;
+        SwitchUserBtn.Padding = pad;
+        LogoutBtn.Padding = pad;
     }
 
     private void ConfigurarBarraTituloEIcono()

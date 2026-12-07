@@ -9,10 +9,10 @@
 
     <Grid RowSpacing="8" ColumnSpacing="8" MaxWidth="340" HorizontalAlignment="Stretch">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="38" />
+            <RowDefinition Height="*" MinHeight="38" />
+            <RowDefinition Height="*" MinHeight="38" />
+            <RowDefinition Height="*" MinHeight="38" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
@@ -31,6 +31,6 @@
         <Button Grid.Row="2" Grid.Column="2" Content="3" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnKeyClick" />
         <Button Grid.Row="3" Grid.Column="0" Content="." Style="{StaticResource TouchNumPadKeyStyle}" Click="OnKeyClick" />
         <Button Grid.Row="3" Grid.Column="1" Content="0" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnKeyClick" />
-        <Button Grid.Row="3" Grid.Column="2" Content="C" Style="{StaticResource TouchDangerButtonStyle}" MinHeight="52" HorizontalAlignment="Stretch" AllowFocusOnInteraction="False" Click="OnClearClick" />
+        <Button Grid.Row="3" Grid.Column="2" Content="C" Style="{StaticResource TouchNumPadClearKeyStyle}" Click="OnClearClick" />
     </Grid>
 </UserControl>

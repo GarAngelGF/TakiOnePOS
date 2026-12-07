@@ -77,9 +77,25 @@ public sealed partial class PromotionEditorPage : Page
             return;
         }
 
-        _editId = res.Value!.PromocionId;
+        _editId = null;
+        NombreBox.Text = string.Empty;
+        TipoBox.SelectedIndex = 0;
+        AlcanceBox.SelectedIndex = 0;
+        ValorDescBox.Text = "10";
+        MontoMinBox.Text = string.Empty;
+        NCompraBox.Text = string.Empty;
+        MPagaBox.Text = string.Empty;
+        CodigoCondBox.Text = string.Empty;
+        CantCondBox.Text = "1";
+        CodigoBenBox.Text = string.Empty;
+        CantBenBox.Text = "1";
+        InicioPicker.Date = DateTimeOffset.Now;
+        FinPicker.Date = DateTimeOffset.Now.AddDays(30);
+        _vm.LimpiarFormulario();
+
         StatusBar.Severity = InfoBarSeverity.Success;
-        StatusBar.Message = $"Promoción '{res.Value.Nombre}' guardada (ID #{res.Value.PromocionId}).";
+        StatusBar.Message = $"Promoción '{res.Value!.Nombre}' guardada (ID #{res.Value.PromocionId}).";
         StatusBar.IsOpen = true;
+        NombreBox.Focus(FocusState.Programmatic);
     }
 }

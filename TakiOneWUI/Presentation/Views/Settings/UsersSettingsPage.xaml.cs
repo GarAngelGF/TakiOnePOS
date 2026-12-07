@@ -39,9 +39,15 @@ public sealed partial class UsersSettingsPage : Page
         }
 
         ShowStatus($"Usuario '{res.Value!.NombreMostrar}' ({res.Value.RolCodigo}) creado.", InfoBarSeverity.Success);
-        NombreBox.Text = CorreoBox.Text = string.Empty;
-        PinBox.Password = PasswordBox.Password = string.Empty;
+        RolBox.SelectedIndex = 0;
+        NombreBox.Text = string.Empty;
+        CorreoBox.Text = string.Empty;
+        PinBox.Password = string.Empty;
+        PasswordBox.Password = string.Empty;
+        ColorBox.Text = "#0F2744";
+        _vm.LimpiarFormulario();
         await CargarAsync();
+        NombreBox.Focus(FocusState.Programmatic);
     }
 
     private async void OnActivarClick(object sender, RoutedEventArgs e) => await CambiarEstadoAsync(true);

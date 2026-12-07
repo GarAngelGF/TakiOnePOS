@@ -67,5 +67,7 @@ public sealed partial class SuppliersPage : Page
         CorreoBox.Text = string.Empty;
         RfcBox.Text = string.Empty;
         NotasBox.Text = string.Empty;
+        _vm.LimpiarFormulario();
+        NombreBox.Focus(FocusState.Programmatic);
     }
 }

@@ -46,14 +46,69 @@ public sealed partial class PaymentCheckoutModal : UserControl
 
         var mostrarNumPad = _session?.DebeMostrarNumPadPos ?? true;
         CheckoutNumPad.Visibility = mostrarNumPad ? Visibility.Visible : Visibility.Collapsed;
-        NumPadColumn.Width = mostrarNumPad ? new GridLength(320) : new GridLength(0);
 
         AplicarEstiloMetodo();
         RecalcularCambio();
 
         Visibility = Visibility.Visible;
+        ActualizarDisposicionModal(ActualWidth);
         CashInput.Focus(FocusState.Programmatic);
         return _tcs.Task;
+    }
+
+    private void OnModalSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        ActualizarDisposicionModal(e.NewSize.Width);
+    }
+
+    private void ActualizarDisposicionModal(double modalWidth)
+    {
+        if (NumPadColumn is null || LeftCheckoutStack is null || CheckoutNumPad is null || ConfirmBtn is null)
+            return;
+
+        var mostrarNumPad = _session?.DebeMostrarNumPadPos ?? true;
+        if (!mostrarNumPad)
+        {
+            NumPadColumn.Width = new GridLength(0);
+            Grid.SetRow(LeftCheckoutStack, 1);
+            Grid.SetColumn(LeftCheckoutStack, 0);
+            Grid.SetColumnSpan(LeftCheckoutStack, 2);
+            Grid.SetRow(ConfirmBtn, 2);
+            return;
+        }
+
+        var w = modalWidth > 0 ? modalWidth : 880;
+        if (w < 760)
+        {
+            NumPadColumn.Width = new GridLength(0);
+            Grid.SetRow(LeftCheckoutStack, 1);
+            Grid.SetColumn(LeftCheckoutStack, 0);
+            Grid.SetColumnSpan(LeftCheckoutStack, 2);
+
+            Grid.SetRow(CheckoutNumPad, 2);
+            Grid.SetColumn(CheckoutNumPad, 0);
+            Grid.SetColumnSpan(CheckoutNumPad, 2);
+            CheckoutNumPad.MaxHeight = 290;
+
+            Grid.SetRow(ConfirmBtn, 3);
+            ModalCardBorder.Padding = new Thickness(14);
+        }
+        else
+        {
+            var padW = Math.Clamp(Math.Round(w * 0.34), 250, 320);
+            NumPadColumn.Width = new GridLength(padW);
+            Grid.SetRow(LeftCheckoutStack, 1);
+            Grid.SetColumn(LeftCheckoutStack, 0);
+            Grid.SetColumnSpan(LeftCheckoutStack, 1);
+
+            Grid.SetRow(CheckoutNumPad, 1);
+            Grid.SetColumn(CheckoutNumPad, 1);
+            Grid.SetColumnSpan(CheckoutNumPad, 1);
+            CheckoutNumPad.MaxHeight = double.PositiveInfinity;
+
+            Grid.SetRow(ConfirmBtn, 2);
+            ModalCardBorder.Padding = new Thickness(w < 960 ? 18 : 24);
+        }
     }
 
     private void OnCancelClick(object sender, RoutedEventArgs e)

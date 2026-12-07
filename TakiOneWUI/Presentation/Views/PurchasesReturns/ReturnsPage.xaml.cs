@@ -64,11 +64,18 @@ public sealed partial class ReturnsPage : Page
                 return;
             }
 
+            TipoDevBox.SelectedIndex = 0;
             DevDocIdBox.Text = string.Empty;
             DevCodigoBox.Text = string.Empty;
+            DevCantBox.Text = "1";
+            DevMontoBox.Text = "0";
             DevMotivoBox.Text = string.Empty;
+            ReingresaCheck.IsChecked = true;
+            AfectaCajaCheck.IsChecked = true;
+            _vm.LimpiarFormulario();
             ShowStatus($"Devolución #{res.Value!.DevolucionId} registrada por {res.Value.MontoReembolsado:C2}.", InfoBarSeverity.Success);
             await CargarAsync();
+            DevDocIdBox.Focus(FocusState.Programmatic);
         }
         finally
         {

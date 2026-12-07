@@ -81,11 +81,13 @@
                         Click="OnToggleKeyboardModeClick" />
 
                     <Button
+                        x:Name="SwitchUserBtn"
                         Content="Cambiar Usuario"
                         Style="{StaticResource TouchNavyBarButtonStyle}"
                         Click="OnSwitchUserClick" />
 
                     <Button
+                        x:Name="LogoutBtn"
                         Content="Salir"
                         Style="{StaticResource TouchNavyBarDangerButtonStyle}"
                         Click="OnLogoutClick" />

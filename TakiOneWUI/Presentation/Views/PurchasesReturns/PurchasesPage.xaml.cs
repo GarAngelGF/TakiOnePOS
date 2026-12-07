@@ -208,15 +208,22 @@ public sealed partial class PurchasesPage : Page
             }
 
             _partidas.Clear();
+            if (ProveedorBox.Items.Count > 0)
+                ProveedorBox.SelectedIndex = 0;
             CompraFolioBox.Text = string.Empty;
             CompraNotasBox.Text = string.Empty;
             CompraCodigoBox.Text = string.Empty;
             CompraCantBox.Text = "1";
             CompraCostoBox.Text = "0.00";
+            SearchProductBox.Text = string.Empty;
+            ProductSearchResultsList.ItemsSource = null;
+            ProductSearchResultsList.Visibility = Visibility.Collapsed;
             PagadaCajaCheck.IsChecked = false;
             ActualizarResumenPartidas();
+            _vm.LimpiarFormulario();
 
             ShowStatus($"Compra #{res.Value!.CompraId} registrada por {res.Value.TotalCompra:C2}.", InfoBarSeverity.Success);
+            CompraFolioBox.Focus(FocusState.Programmatic);
         }
         finally
         {

@@ -35,16 +35,28 @@ public sealed class CalculatorEngine
 
     public void InputDigit(string digit)
     {
-        if (string.IsNullOrEmpty(digit) || digit.Length != 1 || !char.IsDigit(digit[0]))
+        if (string.IsNullOrEmpty(digit))
+            return;
+
+        var isDoubleZero = digit == "00";
+        if (!isDoubleZero && (digit.Length != 1 || !char.IsDigit(digit[0])))
             return;
 
         if (_errorMessage is not null || _justEvaluated)
             Clear();
 
         if (_currentEntry == "0")
-            _currentEntry = digit;
-        else if (_currentEntry.Length < 14)
+        {
+            _currentEntry = isDoubleZero ? "0" : digit;
+        }
+        else if (_currentEntry.Length + digit.Length <= 14)
+        {
             _currentEntry += digit;
+        }
+        else if (isDoubleZero && _currentEntry.Length < 14)
+        {
+            _currentEntry += "0";
+        }
 
         ActualizarExpresionEnCurso();
     }

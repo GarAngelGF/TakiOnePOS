@@ -18,7 +18,9 @@ public sealed record MovimientoCajaDto(
     decimal SaldoPosterior,
     string? ReferenciaTipo,
     long? ReferenciaId,
-    DateTime FechaHoraUtc);
+    DateTime FechaHoraUtc,
+    bool CajonAbierto = false,
+    string? AvisoCajon = null);
 
 public sealed record RegistrarMovimientoCajaManualRequestDto(
     int CajaId,

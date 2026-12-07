@@ -20,15 +20,70 @@ public sealed class FlujoEfectivoService
     private readonly IDbContextFactory<TakiOneDbContext> _dbFactory;
     private readonly AdminPinVerifier _adminPinVerifier;
     private readonly IEventBus _eventBus;
+    private readonly IPrinterService? _printerService;
 
     public FlujoEfectivoService(
         IDbContextFactory<TakiOneDbContext> dbFactory,
         AdminPinVerifier adminPinVerifier,
-        IEventBus eventBus)
+        IEventBus eventBus,
+        IPrinterService? printerService = null)
     {
         _dbFactory = dbFactory;
         _adminPinVerifier = adminPinVerifier;
         _eventBus = eventBus;
+        _printerService = printerService;
+    }
+
+    public static (string MotivoApertura, string Observacion) ConstruirAuditoriaAperturaCajon(
+        string naturalezaCodigo,
+        string categoriaNombre,
+        string? conceptoCapturado)
+    {
+        var nat = naturalezaCodigo?.Trim().ToUpperInvariant() ?? string.Empty;
+        var (motivoApertura, etiqueta) = nat switch
+        {
+            NaturalezasFlujoConstants.GastoOperativo => ("GASTO_OPERATIVO", "Gasto"),
+            NaturalezasFlujoConstants.RetiroCaja => ("RETIRO_CAJA", "Retiro"),
+            _ => ("INGRESO_EXTRA", "Ingreso")
+        };
+
+        var catClean = string.IsNullOrWhiteSpace(categoriaNombre) ? "General" : categoriaNombre.Trim();
+        var conceptoClean = conceptoCapturado?.Trim() ?? string.Empty;
+        var detalle = (string.IsNullOrWhiteSpace(conceptoClean) || string.Equals(conceptoClean, catClean, StringComparison.OrdinalIgnoreCase))
+            ? catClean
+            : $"{catClean} - {conceptoClean}";
+
+        var obs = $"Flujo de efectivo - {etiqueta}: {detalle}";
+        if (obs.Length > 200)
+            obs = obs[..200];
+
+        return (motivoApertura, obs);
+    }
+
+    public static async Task<(bool CajonAbierto, string? AvisoCajon)> IntentarAbrirCajonFisicoAsync(
+        IPrinterService? printerService,
+        PrinterSettings settings,
+        bool abrirCajonSolicitado,
+        CancellationToken cancellationToken = default)
+    {
+        if (!abrirCajonSolicitado)
+            return (false, null);
+
+        if (printerService is null)
+            return (false, "El movimiento se guardó, pero no hay servicio de impresora disponible para abrir el cajón.");
+
+        try
+        {
+            var res = await printerService.AbrirCajonAsync(settings, cancellationToken).ConfigureAwait(false);
+            if (res.IsSuccess)
+                return (true, null);
+
+            return (false, $"Movimiento guardado. Aviso de cajón: {res.ErrorMessage}");
+        }
+        catch (Exception ex)
+        {
+            return (false, $"Movimiento guardado. No se pudo abrir el cajón físico: {ex.Message}");
+        }
     }
 
     public static Result<(decimal MontoNeto, decimal SaldoPosterior)> CalcularAsientoContable(
@@ -130,12 +185,10 @@ public sealed class FlujoEfectivoService
 
             if (request.AbrirCajon)
             {
-                var motivoApertura = naturalezaCodigo switch
-                {
-                    NaturalezasFlujoConstants.GastoOperativo => "GASTO_OPERATIVO",
-                    NaturalezasFlujoConstants.RetiroCaja => "RETIRO_CAJA",
-                    _ => "INGRESO_EXTRA"
-                };
+                var (motivoApertura, observacionApertura) = ConstruirAuditoriaAperturaCajon(
+                    naturalezaCodigo,
+                    categoria.Nombre,
+                    conceptoTrim);
 
                 AperturaCajonService.AgregarRegistroEnContexto(
                     db,
@@ -144,11 +197,24 @@ public sealed class FlujoEfectivoService
                     motivoApertura,
                     "MOVIMIENTO_CAJA",
                     asiento.Value!.MovimientoCajaId,
-                    conceptoFinal);
+                    observacionApertura);
             }
 
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
+
+            var printerSettings = new PrinterSettings(
+                caja.ImpresoraModo,
+                caja.ImpresoraNombre,
+                caja.ImpresoraPuertoOIp,
+                caja.AnchoPapelMm,
+                caja.ComandoAbrirCajonHex);
+
+            var (cajonAbierto, avisoCajon) = await IntentarAbrirCajonFisicoAsync(
+                _printerService,
+                printerSettings,
+                request.AbrirCajon,
+                cancellationToken).ConfigureAwait(false);
 
             var mov = asiento.Value!;
             await _eventBus.PublishAsync(
@@ -186,7 +252,9 @@ public sealed class FlujoEfectivoService
                 mov.SaldoPosterior,
                 mov.ReferenciaTipo,
                 mov.ReferenciaId,
-                mov.FechaHoraUtc));
+                mov.FechaHoraUtc,
+                CajonAbierto: cajonAbierto,
+                AvisoCajon: avisoCajon));
         }
         catch (Exception ex)
         {

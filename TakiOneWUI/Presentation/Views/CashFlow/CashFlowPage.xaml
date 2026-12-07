@@ -14,10 +14,10 @@
             <VisualStateGroup x:Name="LayoutStates">
                 <VisualState x:Name="WideState">
                     <VisualState.StateTriggers>
-                        <AdaptiveTrigger MinWindowWidth="960" />
+                        <AdaptiveTrigger MinWindowWidth="900" />
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
-                        <Setter Target="FlowRightColDef.Width" Value="370" />
+                        <Setter Target="FlowRightColDef.Width" Value="330" />
                         <Setter Target="FlowCaptureCard.(Grid.Row)" Value="0" />
                         <Setter Target="FlowCaptureCard.(Grid.Column)" Value="1" />
                     </VisualState.Setters>
@@ -35,7 +35,7 @@
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
 
-        <ScrollViewer Padding="20" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer Padding="14" VerticalScrollBarVisibility="Auto">
             <StackPanel MaxWidth="1280" HorizontalAlignment="Center" Spacing="14">
                 <Grid ColumnSpacing="12">
                     <Grid.ColumnDefinitions>
@@ -54,7 +54,7 @@
                 <Grid ColumnSpacing="16" RowSpacing="16">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition x:Name="FlowRightColDef" Width="370" />
+                        <ColumnDefinition x:Name="FlowRightColDef" Width="330" />
                     </Grid.ColumnDefinitions>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -110,6 +110,30 @@
                                 MinHeight="48"
                                 Visibility="Collapsed"
                                 PlaceholderText="Describe brevemente el movimiento..." />
+
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <CheckBox
+                                    x:Name="AbrirCajonCheck"
+                                    Grid.Column="0"
+                                    Content="Abrir cajón al registrar"
+                                    IsChecked="True"
+                                    MinHeight="48"
+                                    FontSize="14"
+                                    FontWeight="SemiBold"
+                                    VerticalAlignment="Center" />
+                                <Button
+                                    x:Name="AbrirCajonDirectoBtn"
+                                    Grid.Column="1"
+                                    Content="🗄 Abrir cajón"
+                                    Style="{StaticResource TouchButtonStyle}"
+                                    MinHeight="48"
+                                    Padding="12,8"
+                                    Click="OnAbrirCajonDirectoClick" />
+                            </Grid>
 
                             <controls:NumPadControl
                                 x:Name="CashFlowNumPad"

@@ -7,22 +7,25 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     Visibility="Collapsed"
+    SizeChanged="OnModalSizeChanged"
     mc:Ignorable="d">
 
-    <Grid Background="{StaticResource ModalScrimBrush}" IsHitTestVisible="True" Padding="16">
+    <Grid Background="{StaticResource ModalScrimBrush}" IsHitTestVisible="True" Padding="12">
         <ScrollViewer
             VerticalScrollBarVisibility="Auto"
             HorizontalScrollBarVisibility="Disabled"
             HorizontalAlignment="Stretch"
             VerticalAlignment="Center">
             <Border
+                x:Name="ModalCardBorder"
                 Style="{StaticResource TouchCardBorderStyle}"
                 MaxWidth="880"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
-                Padding="24">
-                <Grid ColumnSpacing="20" RowSpacing="16">
+                Padding="20">
+                <Grid x:Name="ModalContentGrid" ColumnSpacing="16" RowSpacing="12">
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
@@ -52,7 +55,7 @@
                     </Grid>
 
                     <!-- Panel izquierdo: resumen, métodos y captura -->
-                    <StackPanel Grid.Row="1" Grid.Column="0" Spacing="14">
+                    <StackPanel x:Name="LeftCheckoutStack" Grid.Row="1" Grid.Column="0" Spacing="12">
                         <Border Style="{StaticResource TouchSubtleCardStyle}" Padding="16">
                             <Grid ColumnSpacing="12">
                                 <Grid.ColumnDefinitions>

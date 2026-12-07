@@ -1,11 +1,17 @@
 using Microsoft.EntityFrameworkCore;
 using TakiOneWUI.Data.Generated.Context;
 using TakiOneWUI.Data.Generated.Entities;
+using TakiOneWUI.Modules.Sales.CashFlow;
 using TakiOneWUI.Modules.Sales.DTOs;
 using TakiOneWUI.Shared.Abstractions;
 using TakiOneWUI.Shared.Results;
 
 namespace TakiOneWUI.Modules.Sales.CashClosings;
+
+public sealed record ResultadoAperturaCajonDto(
+    long AperturaCajonId,
+    bool CajonAbierto,
+    string? AvisoCajon);
 
 /// <summary>
 /// Bitácora auditable de aperturas físicas del cajón (pulso ESC/POS 0x1B 0x70) por estación de caja y corte.
@@ -47,12 +53,22 @@ public sealed class AperturaCajonService
         RegistrarAperturaCajonRequestDto request,
         CancellationToken cancellationToken = default)
     {
+        var res = await RegistrarYAbrirCajonConEstadoAsync(request, cancellationToken).ConfigureAwait(false);
+        return res.IsSuccess
+            ? Result.Ok(res.Value!.AperturaCajonId)
+            : Result.Fail<long>(res.ErrorCode!, res.ErrorMessage!);
+    }
+
+    public async Task<Result<ResultadoAperturaCajonDto>> RegistrarYAbrirCajonConEstadoAsync(
+        RegistrarAperturaCajonRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
         var motivo = request.MotivoApertura?.Trim().ToUpperInvariant() ?? string.Empty;
         if (!MotivosValidos.Contains(motivo))
-            return Result.Fail<long>(ErrorCodes.ValidationError, $"Motivo de apertura de cajón inválido: '{request.MotivoApertura}'.");
+            return Result.Fail<ResultadoAperturaCajonDto>(ErrorCodes.ValidationError, $"Motivo de apertura de cajón inválido: '{request.MotivoApertura}'.");
 
         if (motivo == "MANUAL_SIN_VENTA" && (string.IsNullOrWhiteSpace(request.Observacion) || request.Observacion.Trim().Length < 3))
-            return Result.Fail<long>(ErrorCodes.ValidationError, "La apertura manual sin venta requiere una observación explicativa (mín. 3 caracteres).");
+            return Result.Fail<ResultadoAperturaCajonDto>(ErrorCodes.ValidationError, "La apertura manual sin venta requiere una observación explicativa (mín. 3 caracteres).");
 
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
 
@@ -64,11 +80,15 @@ public sealed class AperturaCajonService
             .ConfigureAwait(false);
 
         if (caja is null)
-            return Result.Fail<long>(ErrorCodes.NotFound, "Estación de caja no encontrada o inactiva.");
+            return Result.Fail<ResultadoAperturaCajonDto>(ErrorCodes.NotFound, "Estación de caja no encontrada o inactiva.");
 
         var reglaManual = ValidarAperturaManualPermitida(motivo, caja.Sucursal.Negocio.PermitirAperturaCajonSinVenta);
         if (reglaManual.IsFailure)
-            return Result.Fail<long>(reglaManual.ErrorCode!, reglaManual.ErrorMessage!);
+            return Result.Fail<ResultadoAperturaCajonDto>(reglaManual.ErrorCode!, reglaManual.ErrorMessage!);
+
+        var observacion = string.IsNullOrWhiteSpace(request.Observacion) ? null : request.Observacion.Trim();
+        if (observacion is { Length: > 200 })
+            observacion = observacion[..200];
 
         var entity = new AperturasCajon
         {
@@ -78,26 +98,27 @@ public sealed class AperturaCajonService
             MotivoApertura = motivo,
             ReferenciaTipo = string.IsNullOrWhiteSpace(request.ReferenciaTipo) ? null : request.ReferenciaTipo.Trim().ToUpperInvariant(),
             ReferenciaId = request.ReferenciaId,
-            Observacion = string.IsNullOrWhiteSpace(request.Observacion) ? null : request.Observacion.Trim(),
+            Observacion = observacion,
             FechaHoraUtc = DateTime.UtcNow
         };
 
         db.AperturasCajon.Add(entity);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        if (request.EnviarPulsoFisico)
-        {
-            var settings = new PrinterSettings(
-                caja.ImpresoraModo,
-                caja.ImpresoraNombre,
-                caja.ImpresoraPuertoOIp,
-                caja.AnchoPapelMm,
-                caja.ComandoAbrirCajonHex);
+        var settings = new PrinterSettings(
+            caja.ImpresoraModo,
+            caja.ImpresoraNombre,
+            caja.ImpresoraPuertoOIp,
+            caja.AnchoPapelMm,
+            caja.ComandoAbrirCajonHex);
 
-            _ = await _printerService.AbrirCajonAsync(settings, cancellationToken).ConfigureAwait(false);
-        }
+        var (cajonAbierto, avisoCajon) = await FlujoEfectivoService.IntentarAbrirCajonFisicoAsync(
+            _printerService,
+            settings,
+            request.EnviarPulsoFisico,
+            cancellationToken).ConfigureAwait(false);
 
-        return Result.Ok(entity.AperturaCajonId);
+        return Result.Ok(new ResultadoAperturaCajonDto(entity.AperturaCajonId, cajonAbierto, avisoCajon));
     }
 
     public static void AgregarRegistroEnContexto(

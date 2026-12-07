@@ -48,10 +48,14 @@ public sealed partial class CashCategoriesPage : Page
         }
 
         ShowStatus($"Categoría '{res.Value!.Nombre}' guardada.", InfoBarSeverity.Success);
+        NaturalezaBox.SelectedIndex = 0;
         NombreBox.Text = string.Empty;
         DescBox.Text = string.Empty;
+        SoloAdminCheck.IsChecked = false;
         RequiereConceptoCheck.IsChecked = false;
+        _vm.LimpiarFormulario();
         await CargarAsync();
+        NombreBox.Focus(FocusState.Programmatic);
     }
 
     private async void OnDesactivarClick(object sender, RoutedEventArgs e)

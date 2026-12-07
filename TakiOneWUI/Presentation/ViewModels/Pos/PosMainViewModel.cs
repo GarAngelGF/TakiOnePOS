@@ -12,6 +12,13 @@ using TakiOneWUI.Shared.Results;
 
 namespace TakiOneWUI.Presentation.ViewModels.Pos;
 
+public sealed record PosResponsiveLayoutMetrics(
+    double RightColumnWidth,
+    double RightContentTargetHeight,
+    bool IsCompactHeight,
+    bool IsCompactWidth,
+    bool CollapseSecondaryActionsInCalcMode);
+
 public sealed record CobroPosResultadoDto(
     VentaMostradorDto Venta,
     bool TicketImpreso,
@@ -58,29 +65,180 @@ public sealed class PosMainViewModel : ViewModelBase
     public PosCartState Cart => _cart;
     public ISessionContext Session => _session;
 
+    public Func<string, Task<Result<ProductoDto>>>? ObtenerProductoPorCodigoOverride { get; set; }
+    public Func<string?, Task<Result<IReadOnlyList<ProductoDto>>>>? BuscarProductosOverride { get; set; }
+
     public string? ResolverRutaImagen(string? storedPath) =>
         _imageStorage.ResolverRutaAbsolutaExistente(storedPath);
 
     public Task<Result<IReadOnlyList<ProductoDto>>> BuscarProductosAsync(
         string? termino,
         int? departamentoId = null,
-        bool incluirSubdepartamentos = true) =>
-        _productoService.BuscarAsync(
+        bool incluirSubdepartamentos = true)
+    {
+        if (departamentoId is null && BuscarProductosOverride is not null)
+            return BuscarProductosOverride(termino);
+
+        return _productoService.BuscarAsync(
             _session.NegocioId ?? 0,
             _session.SucursalId ?? 0,
             termino,
             departamentoId,
             incluirInactivos: false,
             incluirSubdepartamentos: incluirSubdepartamentos);
+    }
 
     public Task<Result<ProductoDto>> ObtenerProductoPorCodigoAsync(string codigo) =>
-        _productoService.ObtenerPorCodigoAsync(_session.SucursalId ?? 0, codigo);
+        ObtenerProductoPorCodigoOverride is not null
+            ? ObtenerProductoPorCodigoOverride(codigo)
+            : _productoService.ObtenerPorCodigoAsync(_session.SucursalId ?? 0, codigo);
+
+    public static (string CodigoLimpio, decimal Cantidad) ExtraerMultiplicadorYCodigo(
+        string? entradaRaw,
+        decimal multiplicadorExterno = 1m)
+    {
+        var baseMult = multiplicadorExterno > 0m ? multiplicadorExterno : 1m;
+        var texto = entradaRaw?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(texto))
+            return (string.Empty, baseMult);
+
+        var sepIdx = texto.IndexOfAny(new[] { '*', '+' });
+        if (sepIdx > 0 && sepIdx < texto.Length - 1)
+        {
+            var prefijo = texto[..sepIdx].Trim();
+            var resto = texto[(sepIdx + 1)..].Trim();
+            if (decimal.TryParse(prefijo, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var multPrefijo) &&
+                multPrefijo > 0m &&
+                !string.IsNullOrWhiteSpace(resto))
+            {
+                return (resto, Math.Round(multPrefijo * baseMult, 3, MidpointRounding.AwayFromZero));
+            }
+        }
+
+        return (texto, baseMult);
+    }
+
+    public void AgregarLineaProductoAlCarrito(
+        ProductoDto prod,
+        decimal cantidad = 1m,
+        string? descripcionPersonalizada = null)
+    {
+        var precio = prod.PrecioVentaSucursal ?? prod.PrecioVenta;
+        var cantRedondeada = Math.Round(cantidad > 0m ? cantidad : 1m, 3, MidpointRounding.AwayFromZero);
+        var esGeneral = string.Equals(prod.CodigoProducto, ProductoSistemaConstants.CodigoGeneral, StringComparison.OrdinalIgnoreCase);
+
+        CartLineModel? existente = null;
+        if (!esGeneral && string.IsNullOrWhiteSpace(descripcionPersonalizada))
+        {
+            existente = _cart.Items.FirstOrDefault(i =>
+                !i.EsCargoGeneral &&
+                string.IsNullOrWhiteSpace(i.DescripcionPersonalizada) &&
+                string.Equals(i.CodigoProducto, prod.CodigoProducto, StringComparison.OrdinalIgnoreCase) &&
+                i.DescuentoRapidoItem == 0m &&
+                i.PrecioUnitario == precio);
+        }
+
+        if (existente is not null)
+        {
+            existente.Cantidad = Math.Round(existente.Cantidad + cantRedondeada, 3, MidpointRounding.AwayFromZero);
+        }
+        else
+        {
+            _cart.Items.Add(new CartLineModel
+            {
+                CodigoProducto = prod.CodigoProducto,
+                NombreProducto = prod.Nombre,
+                DescripcionPersonalizada = descripcionPersonalizada,
+                Cantidad = cantRedondeada,
+                PrecioUnitario = precio,
+                DescuentoRapidoItem = 0m
+            });
+        }
+    }
+
+    public async Task<Result<(ProductoDto Producto, decimal Cantidad)>> EscanearYAgregarPorCodigoAsync(
+        string? entradaCodigo,
+        decimal multiplicador = 1m,
+        bool agregarAlCarritoSiMontoLibre = false)
+    {
+        var (codigo, cantidad) = ExtraerMultiplicadorYCodigo(entradaCodigo, multiplicador);
+        if (string.IsNullOrWhiteSpace(codigo))
+            return Result.Fail<(ProductoDto, decimal)>(ErrorCodes.ValidationError, "Escanea o escribe un código válido.");
+
+        var prodRes = await ObtenerProductoPorCodigoAsync(codigo).ConfigureAwait(false);
+        if (prodRes.IsFailure ||
+            prodRes.Value is null ||
+            !prodRes.Value.Activo ||
+            string.Equals(prodRes.Value.CodigoProducto, ProductoSistemaConstants.CodigoGeneral, StringComparison.OrdinalIgnoreCase))
+        {
+            return Result.Fail<(ProductoDto, decimal)>(ErrorCodes.NotFound, $"El código '{codigo}' no está registrado en el catálogo.");
+        }
+
+        var prod = prodRes.Value;
+        if (agregarAlCarritoSiMontoLibre || !prod.PermiteVentaPorMonto || cantidad != 1m)
+            AgregarLineaProductoAlCarrito(prod, cantidad);
+
+        return Result.Ok((prod, cantidad));
+    }
+
+    public async Task<Result<IReadOnlyList<ProductoDto>>> BuscarProductosPorNombreAsync(string? termino)
+    {
+        var t = termino?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(t))
+            return Result.Ok<IReadOnlyList<ProductoDto>>(Array.Empty<ProductoDto>());
+
+        var res = await BuscarProductosAsync(t, null).ConfigureAwait(false);
+        if (res.IsFailure)
+            return res;
+
+        var filtrados = res.Value!
+            .Where(p =>
+                p.Activo &&
+                !string.Equals(p.CodigoProducto, ProductoSistemaConstants.CodigoGeneral, StringComparison.OrdinalIgnoreCase) &&
+                (p.Nombre.Contains(t, StringComparison.OrdinalIgnoreCase) ||
+                 (!string.IsNullOrWhiteSpace(p.Descripcion) && p.Descripcion.Contains(t, StringComparison.OrdinalIgnoreCase))))
+            .OrderByDescending(p => p.Nombre.StartsWith(t, StringComparison.OrdinalIgnoreCase))
+            .ThenBy(p => p.Nombre, StringComparer.CurrentCultureIgnoreCase)
+            .Take(30)
+            .ToList();
+
+        return Result.Ok<IReadOnlyList<ProductoDto>>(filtrados);
+    }
 
     public Task<Result<IReadOnlyList<DepartamentoDto>>> ListarDepartamentosAsync() =>
         _departamentoService.ListarAsync(_session.NegocioId ?? 0, incluirInactivos: false);
 
     public Task<Result<IReadOnlyList<AccesoRapidoPosDto>>> ListarAccesosRapidosAsync() =>
         _accesoRapidoService.ListarPorSucursalAsync(_session.SucursalId ?? 0, incluirInactivos: false);
+
+    public static PosResponsiveLayoutMetrics CalcularLayoutResponsivoPos(
+        double pageWidth,
+        double pageHeight,
+        bool mostrarNumPad,
+        bool isCalculatorMode)
+    {
+        var w = pageWidth > 0 ? pageWidth : 1280;
+        var h = pageHeight > 0 ? pageHeight : 800;
+
+        var isCompactHeight = h < 740;
+        var isCompactWidth = w < 1080;
+        var rightColW = !mostrarNumPad ? 0 : Math.Clamp(Math.Round(w * 0.32), 244, 356);
+
+        var chromeVertical = isCompactHeight ? 36.0 : 56.0;
+        var innerHeight = Math.Max(0.0, h - chromeVertical);
+        var collapseSecondary = mostrarNumPad && isCalculatorMode && innerHeight < 520.0;
+        var minRequiredHeight = isCalculatorMode
+            ? (collapseSecondary ? 410.0 : 520.0)
+            : (isCompactHeight ? 350.0 : 420.0);
+        var targetHeight = Math.Max(innerHeight, minRequiredHeight);
+
+        return new PosResponsiveLayoutMetrics(
+            rightColW,
+            targetHeight,
+            isCompactHeight,
+            isCompactWidth,
+            collapseSecondary);
+    }
 
     public static IReadOnlyList<DepartamentoDto> ObtenerDepartamentosRaizOrdenados(
         IEnumerable<DepartamentoDto> departamentos) =>

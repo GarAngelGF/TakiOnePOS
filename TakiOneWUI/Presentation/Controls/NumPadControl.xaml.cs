@@ -4,6 +4,18 @@ using Microsoft.UI.Xaml.Media;
 
 namespace TakiOneWUI.Presentation.Controls;
 
+public sealed record NumPadResponsiveMetrics(
+    double KeyMinHeight,
+    double KeyMinWidth,
+    double KeyFontSize,
+    double OperatorFontSize,
+    double Spacing,
+    double ToggleHeight,
+    double DisplayFontSize,
+    double ConceptHeight,
+    double ActionHeight,
+    bool IsCompact);
+
 public sealed class GeneralChargeRequestedEventArgs : EventArgs
 {
     public GeneralChargeRequestedEventArgs(decimal amount, string? customDescription)
@@ -105,7 +117,129 @@ public sealed partial class NumPadControl : UserControl
 
         _isCalculatorMode = enabled;
         AplicarModoVisual();
+        AplicarEscalaResponsiva(ActualWidth, ActualHeight);
         CalculatorModeChanged?.Invoke(this, _isCalculatorMode);
+    }
+
+    public static NumPadResponsiveMetrics CalcularMetricasResponsivas(
+        double availableWidth,
+        double availableHeight,
+        bool isCalculatorMode,
+        bool allowCalculatorMode)
+    {
+        var w = availableWidth > 0 ? availableWidth : 300;
+        var h = availableHeight > 0 ? availableHeight : 480;
+
+        var isUltraCompact = (isCalculatorMode && h < 395) || (!isCalculatorMode && h < 225) || w < 245;
+        var isCompact = isUltraCompact || (isCalculatorMode && h < 475) || (!isCalculatorMode && h < 275) || w < 285;
+
+        var spacing = isUltraCompact ? 4.0 : (isCompact ? 5.0 : 8.0);
+        var toggleH = isUltraCompact ? 34.0 : (isCompact ? 38.0 : 46.0);
+        var displayFont = isUltraCompact ? 18.0 : (isCompact ? 20.0 : 24.0);
+        var conceptH = isUltraCompact ? 34.0 : (isCompact ? 38.0 : 46.0);
+        var actionH = isUltraCompact ? 36.0 : (isCompact ? 40.0 : 48.0);
+
+        double rowBudget;
+        if (isCalculatorMode)
+        {
+            var overhead = (allowCalculatorMode ? toggleH + spacing : 0.0)
+                + (displayFont + 24.0)
+                + conceptH
+                + actionH
+                + (3.0 * spacing);
+            rowBudget = (h - overhead - (4.0 * spacing)) / 5.0;
+        }
+        else
+        {
+            var overhead = allowCalculatorMode ? (toggleH + spacing) : 0.0;
+            rowBudget = (h - overhead - (3.0 * spacing)) / 4.0;
+        }
+
+        var keyMinH = Math.Clamp(Math.Floor(rowBudget), 32.0, 52.0);
+        var keyMinW = Math.Clamp(Math.Floor((w - (3.0 * spacing)) / 4.0), 34.0, 52.0);
+        var keyFont = keyMinH < 38.0 ? 16.0 : (keyMinH < 44.0 ? 18.0 : 20.0);
+        var opFont = keyMinH < 38.0 ? 18.0 : (keyMinH < 44.0 ? 20.0 : 22.0);
+
+        return new NumPadResponsiveMetrics(
+            keyMinH,
+            keyMinW,
+            keyFont,
+            opFont,
+            spacing,
+            toggleH,
+            displayFont,
+            conceptH,
+            actionH,
+            isCompact);
+    }
+
+    private void OnNumPadSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        AplicarEscalaResponsiva(e.NewSize.Width, e.NewSize.Height);
+    }
+
+    private void AplicarEscalaResponsiva(double availableWidth, double availableHeight)
+    {
+        if (RootNumPadGrid is null || PosPadGrid is null || CalcKeyGrid is null)
+            return;
+
+        var m = CalcularMetricasResponsivas(availableWidth, availableHeight, _isCalculatorMode, AllowCalculatorMode);
+
+        RootNumPadGrid.RowSpacing = m.Spacing;
+        ModeToggleBar.ColumnSpacing = m.Spacing;
+        PosPadGrid.RowSpacing = m.Spacing;
+        PosPadGrid.ColumnSpacing = m.Spacing;
+        CalculatorPanel.RowSpacing = m.Spacing;
+        CalcKeyGrid.RowSpacing = m.Spacing;
+        CalcKeyGrid.ColumnSpacing = m.Spacing;
+
+        PosModeBtn.MinHeight = m.ToggleHeight;
+        CalcModeBtn.MinHeight = m.ToggleHeight;
+        PosModeBtn.FontSize = m.IsCompact ? 13 : 14;
+        CalcModeBtn.FontSize = m.IsCompact ? 13 : 14;
+
+        CalcDisplayBorder.Padding = m.IsCompact ? new Thickness(8, 4, 8, 4) : new Thickness(12, 8, 12, 8);
+        CalcExpressionText.FontSize = m.IsCompact ? 11 : 13;
+        CalcDisplayText.FontSize = m.DisplayFontSize;
+
+        CalcConceptBox.MinHeight = m.ConceptHeight;
+        CalcConceptBox.FontSize = m.IsCompact ? 13 : 14;
+
+        AddGeneralBtn.MinHeight = m.ActionHeight;
+        AddGeneralBtn.FontSize = m.IsCompact ? 13 : 15;
+        AddGeneralBtn.Padding = m.IsCompact ? new Thickness(6, 2, 6, 2) : new Thickness(10, 6, 10, 6);
+
+        foreach (var child in PosPadGrid.Children)
+        {
+            if (child is Button btn)
+            {
+                btn.MinHeight = m.KeyMinHeight;
+                btn.MinWidth = m.KeyMinWidth;
+                if (ReferenceEquals(btn, EnterBtn))
+                {
+                    var isSingleCol = Grid.GetColumnSpan(EnterBtn) == 1;
+                    EnterBtn.FontSize = isSingleCol ? (m.IsCompact ? 13 : 15) : (m.IsCompact ? 14 : 16);
+                    EnterBtn.Padding = new Thickness(4, 2, 4, 2);
+                }
+                else
+                {
+                    btn.FontSize = m.KeyFontSize;
+                }
+            }
+        }
+
+        foreach (var child in CalcKeyGrid.Children)
+        {
+            if (child is Button btn)
+            {
+                btn.MinHeight = m.KeyMinHeight;
+                btn.MinWidth = m.KeyMinWidth;
+                var label = btn.Content as string;
+                btn.FontSize = label is "÷" or "×" or "-" or "+" or "=" or "."
+                    ? m.OperatorFontSize
+                    : m.KeyFontSize;
+            }
+        }
     }
 
     private static void OnLayoutPropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -172,6 +306,8 @@ public sealed partial class NumPadControl : UserControl
                 Grid.SetColumnSpan(EnterBtn, 2);
             }
         }
+
+        AplicarEscalaResponsiva(ActualWidth, ActualHeight);
     }
 
     private void AplicarModoVisual()

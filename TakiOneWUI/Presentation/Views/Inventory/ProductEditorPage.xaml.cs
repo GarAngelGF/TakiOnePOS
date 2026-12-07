@@ -17,6 +17,7 @@ public sealed partial class ProductEditorPage : Page
 
     private IReadOnlyList<DepartamentoDto> _todosDepartamentos = Array.Empty<DepartamentoDto>();
     private string? _imagenRutaActual;
+    private decimal _margenDefaultNegocio = 30m;
 
     public ProductEditorPage()
     {
@@ -46,7 +47,8 @@ public sealed partial class ProductEditorPage : Page
         var cfgPrecio = await _vm.ObtenerConfigPrecioAsync();
         if (cfgPrecio.IsSuccess)
         {
-            MargenBox.Text = cfgPrecio.Value.MargenDefault.ToString("0.##");
+            _margenDefaultNegocio = cfgPrecio.Value.MargenDefault;
+            MargenBox.Text = _margenDefaultNegocio.ToString("0.##");
             MargenInfoText.Text = $"Regla de redondeo activa: {CalculadoraMargenService.ObtenerDescripcionModoRedondeo(cfgPrecio.Value.ModoRedondeoPrecio)}";
         }
 
@@ -227,8 +229,30 @@ public sealed partial class ProductEditorPage : Page
         }
 
         ShowStatus($"Producto '{res.Value!.Nombre}' guardado con código {res.Value.CodigoProducto} (Precio final: {res.Value.PrecioVenta:C2}).", InfoBarSeverity.Success);
-        CodigoBox.Text = res.Value.CodigoProducto;
-        PrecioVentaBox.Text = res.Value.PrecioVenta.ToString("0.00");
+        LimpiarFormularioCaptura();
+    }
+
+    private void LimpiarFormularioCaptura()
+    {
+        CodigoBox.Text = string.Empty;
+        TipoCodigoBox.SelectedIndex = 0;
+        if (DepartamentoBox.Items.Count > 0)
+            DepartamentoBox.SelectedIndex = 0;
+        NombreBox.Text = string.Empty;
+        DescripcionBox.Text = string.Empty;
+        EsServicioCheck.IsChecked = false;
+        UnidadBox.SelectedIndex = 0;
+        CostoBox.Text = "0";
+        MargenBox.Text = _margenDefaultNegocio.ToString("0.##");
+        PrecioVentaBox.Text = "0";
+        StockInicialBox.Text = "10";
+        StockMinimoBox.Text = "3";
+        PermiteMontoLibreCheck.IsChecked = false;
+        ColorHexBox.Text = "#F5F7FA";
+        _imagenRutaActual = null;
+        ActualizarPreviewImagen();
+        _vm.LimpiarFormulario();
+        CodigoBox.Focus(FocusState.Programmatic);
     }
 
     private void OnVolverClick(object sender, RoutedEventArgs e) =>

@@ -9,10 +9,10 @@
 
     <Grid RowSpacing="8" ColumnSpacing="8" MaxWidth="340" HorizontalAlignment="Stretch">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="38" />
+            <RowDefinition Height="*" MinHeight="38" />
+            <RowDefinition Height="*" MinHeight="38" />
+            <RowDefinition Height="*" MinHeight="38" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
@@ -32,8 +32,8 @@
         <Button Grid.Row="2" Grid.Column="1" Content="8" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
         <Button Grid.Row="2" Grid.Column="2" Content="9" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
 
-        <Button Grid.Row="3" Grid.Column="0" Content="Limpiar" FontSize="14" Style="{StaticResource TouchDangerButtonStyle}" MinHeight="52" Padding="4" HorizontalAlignment="Stretch" AllowFocusOnInteraction="False" Click="OnClearClick" />
+        <Button Grid.Row="3" Grid.Column="0" Content="Limpiar" FontSize="15" Style="{StaticResource TouchNumPadClearKeyStyle}" Click="OnClearClick" />
         <Button Grid.Row="3" Grid.Column="1" Content="0" Style="{StaticResource TouchNumPadKeyStyle}" Click="OnDigitClick" />
-        <Button Grid.Row="3" Grid.Column="2" Content="⌫" FontSize="18" Style="{StaticResource TouchNumPadKeyStyle}" Background="{StaticResource SurfaceSubtleBrush}" Click="OnBackspaceClick" />
+        <Button Grid.Row="3" Grid.Column="2" Content="⌫" FontSize="20" Style="{StaticResource TouchNumPadKeyStyle}" Background="{StaticResource SurfaceSubtleBrush}" Click="OnBackspaceClick" />
     </Grid>
 </UserControl>

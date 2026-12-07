@@ -17,6 +17,20 @@ public sealed class ProductEditorViewModel : ViewModelBase
     private readonly ILocalImageStorageService _imageStorage;
     private readonly ISessionContext _session;
 
+    private string _codigo = string.Empty;
+    private string _nombre = string.Empty;
+    private string _descripcion = string.Empty;
+    private int? _departamentoIdSeleccionado;
+    private string _unidadMedida = "PZA";
+    private string _costoTexto = "0";
+    private string _precioVentaTexto = "0";
+    private string _stockInicialTexto = "10";
+    private string _stockMinimoTexto = "3";
+    private bool _esServicio;
+    private bool _permiteVentaPorMonto;
+    private string _colorTarjetaHex = "#F5F7FA";
+    private string? _imagenRutaTemporal;
+
     public ProductEditorViewModel(
         ProductoService productoService,
         DepartamentoService departamentoService,
@@ -31,6 +45,101 @@ public sealed class ProductEditorViewModel : ViewModelBase
         _barcodeGenerator = barcodeGenerator;
         _imageStorage = imageStorage;
         _session = session;
+    }
+
+    public string Codigo
+    {
+        get => _codigo;
+        set => SetProperty(ref _codigo, value);
+    }
+
+    public string Nombre
+    {
+        get => _nombre;
+        set => SetProperty(ref _nombre, value);
+    }
+
+    public string Descripcion
+    {
+        get => _descripcion;
+        set => SetProperty(ref _descripcion, value);
+    }
+
+    public int? DepartamentoIdSeleccionado
+    {
+        get => _departamentoIdSeleccionado;
+        set => SetProperty(ref _departamentoIdSeleccionado, value);
+    }
+
+    public string UnidadMedida
+    {
+        get => _unidadMedida;
+        set => SetProperty(ref _unidadMedida, value);
+    }
+
+    public string CostoTexto
+    {
+        get => _costoTexto;
+        set => SetProperty(ref _costoTexto, value);
+    }
+
+    public string PrecioVentaTexto
+    {
+        get => _precioVentaTexto;
+        set => SetProperty(ref _precioVentaTexto, value);
+    }
+
+    public string StockInicialTexto
+    {
+        get => _stockInicialTexto;
+        set => SetProperty(ref _stockInicialTexto, value);
+    }
+
+    public string StockMinimoTexto
+    {
+        get => _stockMinimoTexto;
+        set => SetProperty(ref _stockMinimoTexto, value);
+    }
+
+    public bool EsServicio
+    {
+        get => _esServicio;
+        set => SetProperty(ref _esServicio, value);
+    }
+
+    public bool PermiteVentaPorMonto
+    {
+        get => _permiteVentaPorMonto;
+        set => SetProperty(ref _permiteVentaPorMonto, value);
+    }
+
+    public string ColorTarjetaHex
+    {
+        get => _colorTarjetaHex;
+        set => SetProperty(ref _colorTarjetaHex, value);
+    }
+
+    public string? ImagenRutaTemporal
+    {
+        get => _imagenRutaTemporal;
+        set => SetProperty(ref _imagenRutaTemporal, value);
+    }
+
+    public void LimpiarFormulario()
+    {
+        Codigo = string.Empty;
+        Nombre = string.Empty;
+        Descripcion = string.Empty;
+        DepartamentoIdSeleccionado = null;
+        UnidadMedida = "PZA";
+        CostoTexto = "0";
+        PrecioVentaTexto = "0";
+        StockInicialTexto = "10";
+        StockMinimoTexto = "3";
+        EsServicio = false;
+        PermiteVentaPorMonto = false;
+        ColorTarjetaHex = "#F5F7FA";
+        ImagenRutaTemporal = null;
     }
 
     public string ModoRedondeoActual => _session.ModoRedondeoPrecio;
@@ -67,7 +176,7 @@ public sealed class ProductEditorViewModel : ViewModelBase
     public string GenerarCodigo(string formato) =>
         formato == "CODE128" ? _barcodeGenerator.GenerarCodigoCode128() : _barcodeGenerator.GenerarCodigoEan13();
 
-    public Task<Result<ProductoDto>> GuardarAsync(
+    public async Task<Result<ProductoDto>> GuardarAsync(
         string? codigo,
         int departamentoId,
         string nombre,
@@ -85,7 +194,7 @@ public sealed class ProductEditorViewModel : ViewModelBase
     {
         var precioFinal = AplicarRedondeo(precioVenta);
 
-        return _productoService.GuardarAsync(new GuardarProductoRequestDto(
+        var res = await _productoService.GuardarAsync(new GuardarProductoRequestDto(
             string.IsNullOrWhiteSpace(codigo) ? null : codigo.Trim(),
             _session.NegocioId ?? 0,
             _session.SucursalId ?? 0,
@@ -104,7 +213,12 @@ public sealed class ProductEditorViewModel : ViewModelBase
             UsuarioId: _session.UsuarioId,
             ImagenRuta: imagenRuta,
             ColorTarjetaHex: colorTarjetaHex,
-            PermiteVentaPorMonto: permiteVentaPorMonto));
+            PermiteVentaPorMonto: permiteVentaPorMonto)).ConfigureAwait(false);
+
+        if (res.IsSuccess)
+            LimpiarFormulario();
+
+        return res;
     }
 
     public Task<Result> DesactivarAsync(string codigoProducto) =>

@@ -167,6 +167,34 @@ public sealed partial class CashFlowPage : Page
     private async void OnRegistrarClick(object sender, RoutedEventArgs e) =>
         await RegistrarMovimientoAsync();
 
+    private async void OnAbrirCajonDirectoClick(object sender, RoutedEventArgs e)
+    {
+        AbrirCajonDirectoBtn.IsEnabled = false;
+        try
+        {
+            var res = await _vm.AbrirCajonDirectoAsync(
+                _naturalezaActual,
+                _categoriaSeleccionada?.Nombre,
+                ConceptoBox.Text);
+
+            if (res.IsFailure)
+            {
+                ShowStatus($"{res.ErrorCode}: {res.ErrorMessage}", InfoBarSeverity.Error);
+                return;
+            }
+
+            if (res.Value!.CajonAbierto)
+                ShowStatus($"Cajón abierto y auditado (#{res.Value.AperturaCajonId}).", InfoBarSeverity.Success);
+            else
+                ShowStatus(res.Value.AvisoCajon ?? "Apertura registrada, pero la impresora no respondió al pulso físico.", InfoBarSeverity.Warning);
+        }
+        finally
+        {
+            AbrirCajonDirectoBtn.IsEnabled = true;
+            MontoBox.Focus(FocusState.Programmatic);
+        }
+    }
+
     private async Task RegistrarMovimientoAsync()
     {
         if (_categoriaSeleccionada is null)
@@ -194,21 +222,42 @@ public sealed partial class CashFlowPage : Page
         try
         {
             var concepto = _categoriaSeleccionada.RequiereConcepto ? ConceptoBox.Text : null;
-            var res = await _vm.RegistrarAsync(_categoriaSeleccionada, monto, concepto, pinAdmin);
+            var abrirCajon = AbrirCajonCheck.IsChecked == true;
+            var res = await _vm.RegistrarAsync(_categoriaSeleccionada, monto, concepto, pinAdmin, abrirCajon);
             if (res.IsFailure)
             {
                 ShowStatus($"{res.ErrorCode}: {res.ErrorMessage}", InfoBarSeverity.Error);
                 return;
             }
 
-            ShowStatus($"Movimiento #{res.Value!.MovimientoCajaId} ({_categoriaSeleccionada.Nombre}) registrado correctamente.", InfoBarSeverity.Success);
-            MontoBox.Text = string.Empty;
-            ConceptoBox.Text = string.Empty;
+            var mov = res.Value!;
+            if (!string.IsNullOrWhiteSpace(mov.AvisoCajon))
+            {
+                ShowStatus($"Movimiento #{mov.MovimientoCajaId} ({_categoriaSeleccionada.Nombre}) guardado. {mov.AvisoCajon}", InfoBarSeverity.Warning);
+            }
+            else if (mov.CajonAbierto)
+            {
+                ShowStatus($"Movimiento #{mov.MovimientoCajaId} ({_categoriaSeleccionada.Nombre}) registrado y cajón abierto.", InfoBarSeverity.Success);
+            }
+            else
+            {
+                ShowStatus($"Movimiento #{mov.MovimientoCajaId} ({_categoriaSeleccionada.Nombre}) registrado correctamente.", InfoBarSeverity.Success);
+            }
+
+            LimpiarFormularioCaptura();
         }
         finally
         {
             RegistrarBtn.IsEnabled = true;
         }
+    }
+
+    private void LimpiarFormularioCaptura()
+    {
+        MontoBox.Text = string.Empty;
+        ConceptoBox.Text = string.Empty;
+        _vm.LimpiarFormulario();
+        MontoBox.Focus(FocusState.Programmatic);
     }
 
     private void ShowStatus(string message, InfoBarSeverity severity)

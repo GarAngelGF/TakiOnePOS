@@ -97,6 +97,9 @@ public sealed partial class InventoryPage : Page
         }
 
         ShowStatus($"Stock de '{prod.Nombre}' ajustado en Kardex.", InfoBarSeverity.Success);
+        AjusteCantBox.Text = "1";
+        AjusteMotivoBox.Text = string.Empty;
+        AjusteCantBox.Focus(FocusState.Programmatic);
         await CargarProductosYAlertasAsync();
     }
 
@@ -350,7 +353,26 @@ public sealed partial class InventoryPage : Page
                 : $"Departamento '{guardado.Nombre}' guardado correctamente.",
             InfoBarSeverity.Success);
 
+        LimpiarEditorDepartamento();
         await CargarDepartamentosAsync();
+    }
+
+    private void LimpiarEditorDepartamento()
+    {
+        SubdepartmentsList.SelectedItem = null;
+        _editandoDeptoId = null;
+        _editandoPadreId = null;
+        _editandoEsSubdepto = false;
+        _editandoImagenRuta = null;
+
+        DeptEditorTitleText.Text = "Nuevo Departamento Raíz";
+        SubdeptDepthNotice.IsOpen = false;
+        DeptNombreBox.Text = string.Empty;
+        DeptDescBox.Text = string.Empty;
+        DeptColorBox.Text = "#EAF0F8";
+        DeptOrdenBox.Text = "0";
+        ActualizarPreviewImagenDepto();
+        DeptNombreBox.Focus(FocusState.Programmatic);
     }
 
     private async void OnDesactivarRootDeptoClick(object sender, RoutedEventArgs e)

@@ -205,13 +205,21 @@ public sealed partial class PurchaseOrdersPage : Page
             }
 
             _partidas.Clear();
+            if (ProveedorBox.Items.Count > 0)
+                ProveedorBox.SelectedIndex = 0;
+            FechaEntregaPicker.Date = DateTimeOffset.Now.AddDays(5);
             ObsBox.Text = string.Empty;
             CodigoBox.Text = string.Empty;
             CantidadBox.Text = "10";
             CostoBox.Text = "0.00";
+            SearchProductBox.Text = string.Empty;
+            ProductSearchResultsList.ItemsSource = null;
+            ProductSearchResultsList.Visibility = Visibility.Collapsed;
             ActualizarResumen();
+            _vm.LimpiarFormulario();
 
             ShowStatus($"Orden de compra {res.Value!.FolioOrden} registrada por {res.Value.TotalEstimado:C2}.", InfoBarSeverity.Success);
+            ObsBox.Focus(FocusState.Programmatic);
         }
         finally
         {

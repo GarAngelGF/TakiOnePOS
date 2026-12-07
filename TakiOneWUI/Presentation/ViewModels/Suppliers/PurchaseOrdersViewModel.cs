@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using TakiOneWUI.Modules.Inventory.DTOs;
 using TakiOneWUI.Modules.Inventory.Services;
 using TakiOneWUI.Modules.Suppliers.DTOs;
@@ -14,6 +15,12 @@ public sealed class PurchaseOrdersViewModel : ViewModelBase
     private readonly ProductoService _productoService;
     private readonly ISessionContext _session;
 
+    private int? _proveedorIdSeleccionado;
+    private string _notas = string.Empty;
+    private string _codigoCaptura = string.Empty;
+    private string _cantidadCapturaTexto = "10";
+    private string _costoCapturaTexto = "0.00";
+
     public PurchaseOrdersViewModel(
         OrdenCompraService ordenService,
         ProveedorService proveedorService,
@@ -24,6 +31,48 @@ public sealed class PurchaseOrdersViewModel : ViewModelBase
         _proveedorService = proveedorService;
         _productoService = productoService;
         _session = session;
+    }
+
+    public ObservableCollection<ItemOrdenCompraRequestDto> LineasBorrador { get; } = new();
+
+    public int? ProveedorIdSeleccionado
+    {
+        get => _proveedorIdSeleccionado;
+        set => SetProperty(ref _proveedorIdSeleccionado, value);
+    }
+
+    public string Notas
+    {
+        get => _notas;
+        set => SetProperty(ref _notas, value);
+    }
+
+    public string CodigoCaptura
+    {
+        get => _codigoCaptura;
+        set => SetProperty(ref _codigoCaptura, value);
+    }
+
+    public string CantidadCapturaTexto
+    {
+        get => _cantidadCapturaTexto;
+        set => SetProperty(ref _cantidadCapturaTexto, value);
+    }
+
+    public string CostoCapturaTexto
+    {
+        get => _costoCapturaTexto;
+        set => SetProperty(ref _costoCapturaTexto, value);
+    }
+
+    public void LimpiarFormulario()
+    {
+        ProveedorIdSeleccionado = null;
+        Notas = string.Empty;
+        CodigoCaptura = string.Empty;
+        CantidadCapturaTexto = "10";
+        CostoCapturaTexto = "0.00";
+        LineasBorrador.Clear();
     }
 
     public Task<Result<IReadOnlyList<ProveedorDto>>> ListarProveedoresAsync() =>
@@ -48,18 +97,25 @@ public sealed class PurchaseOrdersViewModel : ViewModelBase
             obs,
             new[] { new ItemOrdenCompraRequestDto(codigoProducto, cantidad, costoEstimado) });
 
-    public Task<Result<OrdenCompraDto>> CrearOrdenMultipleAsync(
+    public async Task<Result<OrdenCompraDto>> CrearOrdenMultipleAsync(
         int proveedorId,
         DateOnly? fechaEntrega,
         string? obs,
-        IReadOnlyList<ItemOrdenCompraRequestDto> items) =>
-        _ordenService.CrearOrdenAsync(new CrearOrdenCompraRequestDto(
+        IReadOnlyList<ItemOrdenCompraRequestDto> items)
+    {
+        var res = await _ordenService.CrearOrdenAsync(new CrearOrdenCompraRequestDto(
             _session.SucursalId ?? 0,
             proveedorId,
             _session.UsuarioId ?? 0,
             fechaEntrega,
             obs,
-            items));
+            items)).ConfigureAwait(false);
+
+        if (res.IsSuccess)
+            LimpiarFormulario();
+
+        return res;
+    }
 
     public Task<Result> CambiarEstadoAsync(long ordenId, string nuevoEstado) =>
         _ordenService.ActualizarEstadoAsync(ordenId, nuevoEstado);

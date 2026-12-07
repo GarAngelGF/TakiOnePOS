@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using TakiOneWUI.Modules.Inventory.DTOs;
 using TakiOneWUI.Modules.Inventory.Services;
 using TakiOneWUI.Modules.Sales.DTOs;
@@ -16,6 +17,14 @@ public sealed class PurchasesViewModel : ViewModelBase
     private readonly ProductoService _productoService;
     private readonly ISessionContext _session;
 
+    private int? _proveedorIdSeleccionado;
+    private string _folioFactura = string.Empty;
+    private string _observaciones = string.Empty;
+    private bool _pagadaDesdeCaja;
+    private string _codigoCaptura = string.Empty;
+    private string _cantidadCapturaTexto = "1";
+    private string _costoCapturaTexto = "0.00";
+
     public PurchasesViewModel(
         CompraService compraService,
         ProveedorService proveedorService,
@@ -26,6 +35,62 @@ public sealed class PurchasesViewModel : ViewModelBase
         _proveedorService = proveedorService;
         _productoService = productoService;
         _session = session;
+    }
+
+    public ObservableCollection<ItemCompraRequestDto> LineasBorrador { get; } = new();
+
+    public int? ProveedorIdSeleccionado
+    {
+        get => _proveedorIdSeleccionado;
+        set => SetProperty(ref _proveedorIdSeleccionado, value);
+    }
+
+    public string FolioFactura
+    {
+        get => _folioFactura;
+        set => SetProperty(ref _folioFactura, value);
+    }
+
+    public string Observaciones
+    {
+        get => _observaciones;
+        set => SetProperty(ref _observaciones, value);
+    }
+
+    public bool PagadaDesdeCaja
+    {
+        get => _pagadaDesdeCaja;
+        set => SetProperty(ref _pagadaDesdeCaja, value);
+    }
+
+    public string CodigoCaptura
+    {
+        get => _codigoCaptura;
+        set => SetProperty(ref _codigoCaptura, value);
+    }
+
+    public string CantidadCapturaTexto
+    {
+        get => _cantidadCapturaTexto;
+        set => SetProperty(ref _cantidadCapturaTexto, value);
+    }
+
+    public string CostoCapturaTexto
+    {
+        get => _costoCapturaTexto;
+        set => SetProperty(ref _costoCapturaTexto, value);
+    }
+
+    public void LimpiarFormulario()
+    {
+        ProveedorIdSeleccionado = null;
+        FolioFactura = string.Empty;
+        Observaciones = string.Empty;
+        PagadaDesdeCaja = false;
+        CodigoCaptura = string.Empty;
+        CantidadCapturaTexto = "1";
+        CostoCapturaTexto = "0.00";
+        LineasBorrador.Clear();
     }
 
     public Task<Result<IReadOnlyList<ProveedorDto>>> ListarProveedoresAsync() =>
@@ -51,13 +116,14 @@ public sealed class PurchasesViewModel : ViewModelBase
             folioDocumento,
             notas: null);
 
-    public Task<Result<CompraDto>> RegistrarCompraMultipleAsync(
+    public async Task<Result<CompraDto>> RegistrarCompraMultipleAsync(
         int proveedorId,
         IReadOnlyList<ItemCompraRequestDto> items,
         bool pagadaDesdeCaja,
         string? folioDocumento,
-        string? notas) =>
-        _compraService.RegistrarCompraAsync(new RegistrarCompraRequestDto(
+        string? notas)
+    {
+        var res = await _compraService.RegistrarCompraAsync(new RegistrarCompraRequestDto(
             _session.SucursalId ?? 0,
             proveedorId,
             _session.UsuarioId ?? 0,
@@ -66,5 +132,11 @@ public sealed class PurchasesViewModel : ViewModelBase
             CajaId: pagadaDesdeCaja ? _session.CajaId : null,
             PagadaDesdeCaja: pagadaDesdeCaja,
             FolioDocumento: folioDocumento,
-            Notas: notas));
+            Notas: notas)).ConfigureAwait(false);
+
+        if (res.IsSuccess)
+            LimpiarFormulario();
+
+        return res;
+    }
 }

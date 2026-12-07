@@ -22,9 +22,11 @@ public sealed partial class PosMainPage : Page
     private readonly INavigationService _navigation;
     private readonly IDialogService _dialogService;
     private readonly IPosCheckoutModalService _checkoutModal;
+    private readonly IToastNotificationService _toastService;
 
     private IReadOnlyList<ProductoDto> _catalogoActual = Array.Empty<ProductoDto>();
     private IReadOnlyList<DepartamentoDto> _departamentos = Array.Empty<DepartamentoDto>();
+    private IReadOnlyList<BusquedaNombreItemRow> _resultadosNombreActuales = Array.Empty<BusquedaNombreItemRow>();
 
     private decimal _promoDiscountPreview;
     private decimal _totalActual;
@@ -43,9 +45,11 @@ public sealed partial class PosMainPage : Page
         _navigation = App.GetRequiredService<INavigationService>();
         _dialogService = App.GetRequiredService<IDialogService>();
         _checkoutModal = App.GetRequiredService<IPosCheckoutModalService>();
+        _toastService = App.GetRequiredService<IToastNotificationService>();
 
         ConstruirBarraAlfabetica();
         _vm.Session.SessionChanged += OnSessionChanged;
+        Loaded += (_, _) => EnfocarCampoCodigo();
         Unloaded += (_, _) => _vm.Session.SessionChanged -= OnSessionChanged;
     }
 
@@ -55,6 +59,26 @@ public sealed partial class PosMainPage : Page
         AplicarReflowTactil();
         await CargarDatosInicialesAsync();
         RefrescarCarritoUi();
+        EnfocarCampoCodigo();
+    }
+
+    private void EnfocarCampoCodigo(bool seleccionarTexto = false)
+    {
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (CodigoBarrasTextBox is null || CodigoBarrasTextBox.Visibility != Visibility.Visible)
+                return;
+
+            if (AmountSaleOverlay.Visibility == Visibility.Visible)
+                return;
+
+            if (PosNumPad is not null && PosNumPad.IsCalculatorMode)
+                return;
+
+            CodigoBarrasTextBox.Focus(FocusState.Programmatic);
+            if (seleccionarTexto && !string.IsNullOrEmpty(CodigoBarrasTextBox.Text))
+                CodigoBarrasTextBox.SelectAll();
+        });
     }
 
     private void OnSessionChanged(object? sender, EventArgs e)
@@ -68,14 +92,14 @@ public sealed partial class PosMainPage : Page
 
     private void OnPageSizeChanged(object sender, SizeChangedEventArgs e)
     {
-        ActualizarAnchoPanelDerecho(e.NewSize.Width);
+        ActualizarLayoutResponsivo(e.NewSize.Width, e.NewSize.Height);
     }
 
     private void AplicarReflowTactil()
     {
         var mostrarNumPad = _vm.Session.DebeMostrarNumPadPos;
         RightPanelBorder.Visibility = mostrarNumPad ? Visibility.Visible : Visibility.Collapsed;
-        ActualizarAnchoPanelDerecho(ActualWidth > 0 ? ActualWidth : 1280);
+        ActualizarLayoutResponsivo(ActualWidth > 0 ? ActualWidth : 1280, ActualHeight > 0 ? ActualHeight : 800);
         CompactActionBar.Visibility = mostrarNumPad ? Visibility.Collapsed : Visibility.Visible;
 
         AmountSaleNumPad.Visibility = mostrarNumPad ? Visibility.Visible : Visibility.Collapsed;
@@ -87,15 +111,53 @@ public sealed partial class PosMainPage : Page
         ActiveUserText.Text = $"{_vm.Session.NombreUsuario} ({_vm.Session.RolCodigo}) · {_vm.Session.NombreCaja}";
     }
 
-    private void ActualizarAnchoPanelDerecho(double pageWidth)
+    private void ActualizarLayoutResponsivo(double pageWidth, double pageHeight)
     {
-        if (!_vm.Session.DebeMostrarNumPadPos)
+        var isCalc = PosNumPad is not null && PosNumPad.IsCalculatorMode;
+        var m = PosMainViewModel.CalcularLayoutResponsivoPos(
+            pageWidth,
+            pageHeight,
+            _vm.Session.DebeMostrarNumPadPos,
+            isCalc);
+
+        RightPanelColumn.Width = new GridLength(m.RightColumnWidth);
+
+        if (RightPanelContentGrid is not null)
         {
-            RightPanelColumn.Width = new GridLength(0);
-            return;
+            RightPanelContentGrid.Height = m.RightContentTargetHeight;
+            RightPanelContentGrid.RowSpacing = m.IsCompactHeight ? 6 : 8;
         }
 
-        RightPanelColumn.Width = new GridLength(pageWidth < 1140 ? 316 : 356);
+        if (SecondaryActionsGrid is not null)
+        {
+            SecondaryActionsGrid.Visibility = m.CollapseSecondaryActionsInCalcMode
+                ? Visibility.Collapsed
+                : Visibility.Visible;
+            SecondaryActionsGrid.RowSpacing = m.IsCompactHeight ? 6 : 8;
+            SecondaryActionsGrid.ColumnSpacing = m.IsCompactWidth ? 6 : 8;
+            foreach (var child in SecondaryActionsGrid.Children)
+            {
+                if (child is Button btn)
+                    btn.MinHeight = m.IsCompactHeight ? 40 : 48;
+            }
+        }
+
+        PageRoot.Padding = new Thickness(m.IsCompactHeight || m.IsCompactWidth ? 8 : 14);
+        MainPosGrid.ColumnSpacing = m.IsCompactWidth ? 8 : 14;
+        RightPanelBorder.Padding = new Thickness(m.IsCompactHeight ? 10 : 14);
+        TopSearchCard.Padding = m.IsCompactHeight ? new Thickness(10, 6, 10, 6) : new Thickness(12, 10, 12, 10);
+        QuickZoneBorder.Padding = new Thickness(m.IsCompactHeight ? 10 : 14);
+        TicketCardBorder.Padding = new Thickness(m.IsCompactHeight ? 10 : 14);
+
+        CodigoBarrasTextBox.MinHeight = m.IsCompactHeight ? 40 : 48;
+        BuscarProductoTextBox.MinHeight = m.IsCompactHeight ? 40 : 48;
+
+        OpenCheckoutBtn.MinHeight = m.IsCompactHeight ? 46 : 60;
+        OpenCheckoutBtn.FontSize = m.IsCompactHeight ? 18 : 20;
+
+        MenuHubBtn.MinHeight = m.IsCompactHeight ? 44 : 54;
+        TotalCardBorder.MinWidth = m.IsCompactWidth ? 165 : 220;
+        TotalCardBorder.Padding = m.IsCompactHeight ? new Thickness(12, 6, 12, 6) : new Thickness(18, 10, 18, 10);
     }
 
     private async Task CargarDatosInicialesAsync()
@@ -432,49 +494,23 @@ public sealed partial class PosMainPage : Page
 
         await AgregarProductoAlTicketAsync(prod, _multiplicadorPendiente);
         _multiplicadorPendiente = 1m;
+        EnfocarCampoCodigo();
     }
 
     private async Task AgregarProductoAlTicketAsync(ProductoDto prod, decimal cantidad, string? descripcionPersonalizada = null)
     {
-        var precio = prod.PrecioVentaSucursal ?? prod.PrecioVenta;
-        var esGeneral = string.Equals(prod.CodigoProducto, ProductoSistemaConstants.CodigoGeneral, StringComparison.OrdinalIgnoreCase);
-
-        CartLineModel? existente = null;
-        if (!esGeneral && string.IsNullOrWhiteSpace(descripcionPersonalizada))
-        {
-            existente = _vm.Cart.Items.FirstOrDefault(i =>
-                !i.EsCargoGeneral &&
-                string.IsNullOrWhiteSpace(i.DescripcionPersonalizada) &&
-                string.Equals(i.CodigoProducto, prod.CodigoProducto, StringComparison.OrdinalIgnoreCase) &&
-                i.DescuentoRapidoItem == 0m &&
-                i.PrecioUnitario == precio);
-        }
-
-        if (existente is not null)
-        {
-            existente.Cantidad = Math.Round(existente.Cantidad + cantidad, 3, MidpointRounding.AwayFromZero);
-        }
-        else
-        {
-            _vm.Cart.Items.Add(new CartLineModel
-            {
-                CodigoProducto = prod.CodigoProducto,
-                NombreProducto = prod.Nombre,
-                DescripcionPersonalizada = descripcionPersonalizada,
-                Cantidad = Math.Round(cantidad, 3, MidpointRounding.AwayFromZero),
-                PrecioUnitario = precio,
-                DescuentoRapidoItem = 0m
-            });
-        }
-
+        _vm.AgregarLineaProductoAlCarrito(prod, cantidad, descripcionPersonalizada);
         await EvaluarPromosYActualizarAsync();
+        EnfocarCampoCodigo();
     }
 
     // ---------- CARGO RÁPIDO "GENERAL" Y MODO CALCULADORA ----------
 
     private void OnNumPadCalculatorModeChanged(object? sender, bool isCalculatorMode)
     {
-        CodeBufferPanel.Visibility = isCalculatorMode ? Visibility.Collapsed : Visibility.Visible;
+        ActualizarLayoutResponsivo(ActualWidth > 0 ? ActualWidth : 1280, ActualHeight > 0 ? ActualHeight : 800);
+        if (!isCalculatorMode)
+            EnfocarCampoCodigo();
     }
 
     private async void OnAddGeneralChargeRequested(object? sender, GeneralChargeRequestedEventArgs e)
@@ -490,12 +526,16 @@ public sealed partial class PosMainPage : Page
             string.Empty);
 
         if (montoTexto is null)
+        {
+            EnfocarCampoCodigo();
             return;
+        }
 
         if (!decimal.TryParse(montoTexto.Trim(), NumberStyles.Any, CultureInfo.InvariantCulture, out var monto) &&
             !decimal.TryParse(montoTexto.Trim(), NumberStyles.Any, CultureInfo.CurrentCulture, out monto))
         {
             ShowStatus("Monto inválido para cargo General.", InfoBarSeverity.Warning);
+            EnfocarCampoCodigo();
             return;
         }
 
@@ -505,7 +545,10 @@ public sealed partial class PosMainPage : Page
             ProductoSistemaConstants.EtiquetaCargoGeneralDefault);
 
         if (concepto is null)
+        {
+            EnfocarCampoCodigo();
             return;
+        }
 
         await AgregarCargoGeneralAlTicketAsync(monto, concepto);
     }
@@ -516,6 +559,7 @@ public sealed partial class PosMainPage : Page
         if (lineaRes.IsFailure)
         {
             ShowStatus(lineaRes.ErrorMessage ?? "Monto inválido.", InfoBarSeverity.Warning);
+            EnfocarCampoCodigo();
             return;
         }
 
@@ -523,16 +567,17 @@ public sealed partial class PosMainPage : Page
         _vm.Cart.Items.Add(lineaRes.Value!);
         await EvaluarPromosYActualizarAsync();
         ShowStatus($"Agregado al ticket: {lineaRes.Value!.NombreMostrar} por {lineaRes.Value.PrecioUnitario:C2}", InfoBarSeverity.Success);
+        EnfocarCampoCodigo();
     }
 
-    // ---------- EVENTOS DE NAVEGACIÓN DE CATÁLOGO Y BÚSQUEDA ----------
+    // ---------- EVENTOS DE NAVEGACIÓN DE CATÁLOGO Y BÚSQUEDA DUAL ----------
 
     private void OnBackToQuickGridClick(object sender, RoutedEventArgs e)
     {
         _deptoActivo = null;
         _deptoPadreActual = null;
         _letraFiltro = "TODOS";
-        SearchBox.Text = string.Empty;
+        LimpiarResultadosBusquedaNombre();
         CatalogHeaderText.Text = "Departamentos";
         BackToQuickGridBtn.Visibility = Visibility.Collapsed;
         BackToParentDeptBtn.Visibility = Visibility.Collapsed;
@@ -540,6 +585,7 @@ public sealed partial class PosMainPage : Page
         VisualCatalogPanel.Visibility = Visibility.Collapsed;
         QuickAccessScroll.Visibility = Visibility.Visible;
         RenderizarCuadriculaRapida();
+        EnfocarCampoCodigo();
     }
 
     private async void OnBackToParentDeptClick(object sender, RoutedEventArgs e)
@@ -550,94 +596,160 @@ public sealed partial class PosMainPage : Page
             OnBackToQuickGridClick(sender, e);
     }
 
-    private async void OnOpenAllCatalogClick(object sender, RoutedEventArgs e) =>
-        await AbrirCatalogoCompletoAsync(string.IsNullOrWhiteSpace(SearchBox.Text) ? null : SearchBox.Text.Trim());
-
-    private async void OnSearchTextChanged(object sender, TextChangedEventArgs e)
+    private async void OnOpenAllCatalogClick(object sender, RoutedEventArgs e)
     {
-        var term = SearchBox.Text?.Trim();
-        if (string.IsNullOrEmpty(term))
-        {
-            if (VisualCatalogPanel.Visibility == Visibility.Visible && _deptoActivo is null)
-                await AbrirCatalogoCompletoAsync(null);
-            return;
-        }
-
+        var term = string.IsNullOrWhiteSpace(BuscarProductoTextBox.Text) ? null : BuscarProductoTextBox.Text.Trim();
         await AbrirCatalogoCompletoAsync(term);
+        EnfocarCampoCodigo();
     }
 
-    private async void OnSearchBoxKeyDown(object sender, KeyRoutedEventArgs e)
+    private async void OnBuscarProductoNombreTextChanged(object sender, TextChangedEventArgs e)
     {
-        if (e.Key != VirtualKey.Enter)
-            return;
-
-        var term = SearchBox.Text?.Trim();
+        var term = BuscarProductoTextBox.Text?.Trim() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(term))
-            return;
-
-        var exacto = await _vm.ObtenerProductoPorCodigoAsync(term);
-        if (exacto.IsSuccess)
         {
-            await SeleccionarProductoParaTicketAsync(exacto.Value!);
-            SearchBox.Text = string.Empty;
+            LimpiarResultadosBusquedaNombre();
+            return;
+        }
+
+        var res = await _vm.BuscarProductosPorNombreAsync(term);
+        if (res.IsFailure)
+        {
+            LimpiarResultadosBusquedaNombre();
+            return;
+        }
+
+        var rows = res.Value!
+            .Select(p =>
+            {
+                var precio = p.PrecioVentaSucursal ?? p.PrecioVenta;
+                return new BusquedaNombreItemRow(
+                    p,
+                    p.Nombre,
+                    $"Código: {p.CodigoProducto} · Disp: {p.StockDisponible:0.###} {p.UnidadMedida}",
+                    precio.ToString("C2"));
+            })
+            .ToList();
+
+        _resultadosNombreActuales = rows;
+        NameSearchResultsList.ItemsSource = rows;
+        NameSearchResultsPanel.Visibility = rows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async void OnBuscarProductoNombreKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == VirtualKey.Escape)
+        {
+            LimpiarResultadosBusquedaNombre();
+            EnfocarCampoCodigo();
             e.Handled = true;
+            return;
+        }
+
+        if (e.Key == VirtualKey.Enter && _resultadosNombreActuales.Count > 0)
+        {
+            e.Handled = true;
+            await SeleccionarResultadoBusquedaNombreAsync(_resultadosNombreActuales[0].Producto);
         }
     }
 
-    // ---------- EVENTOS DEL NUMPAD Y CAPTURA DE CÓDIGOS CORTOS ----------
+    private async void OnNameSearchItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is BusquedaNombreItemRow row)
+            await SeleccionarResultadoBusquedaNombreAsync(row.Producto);
+    }
 
-    private void OnNumPadKeyPressed(object? sender, string key) =>
-        CodeBufferBox.Text = (CodeBufferBox.Text ?? string.Empty) + key;
+    private async Task SeleccionarResultadoBusquedaNombreAsync(ProductoDto prod)
+    {
+        LimpiarResultadosBusquedaNombre();
+        await SeleccionarProductoParaTicketAsync(prod);
+        EnfocarCampoCodigo();
+    }
+
+    private void LimpiarResultadosBusquedaNombre()
+    {
+        BuscarProductoTextBox.Text = string.Empty;
+        _resultadosNombreActuales = Array.Empty<BusquedaNombreItemRow>();
+        NameSearchResultsList.ItemsSource = null;
+        NameSearchResultsPanel.Visibility = Visibility.Collapsed;
+    }
+
+    // ---------- EVENTOS DEL NUMPAD Y ESCÁNER DE CÓDIGOS ----------
+
+    private void OnNumPadKeyPressed(object? sender, string key)
+    {
+        CodigoBarrasTextBox.Text = (CodigoBarrasTextBox.Text ?? string.Empty) + key;
+        CodigoBarrasTextBox.SelectionStart = CodigoBarrasTextBox.Text.Length;
+    }
 
     private void OnNumPadBackspace(object? sender, EventArgs e)
     {
-        if (!string.IsNullOrEmpty(CodeBufferBox.Text))
-            CodeBufferBox.Text = CodeBufferBox.Text[..^1];
+        if (!string.IsNullOrEmpty(CodigoBarrasTextBox.Text))
+        {
+            CodigoBarrasTextBox.Text = CodigoBarrasTextBox.Text[..^1];
+            CodigoBarrasTextBox.SelectionStart = CodigoBarrasTextBox.Text.Length;
+        }
     }
 
     private void OnNumPadClear(object? sender, EventArgs e)
     {
-        CodeBufferBox.Text = string.Empty;
+        CodigoBarrasTextBox.Text = string.Empty;
         _multiplicadorPendiente = 1m;
+        EnfocarCampoCodigo();
     }
 
     private void OnNumPadPlus(object? sender, EventArgs e)
     {
-        if (decimal.TryParse(CodeBufferBox.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out var qty) && qty > 0m)
+        if (decimal.TryParse(CodigoBarrasTextBox.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out var qty) && qty > 0m)
         {
             _multiplicadorPendiente = qty;
-            CodeBufferBox.Text = string.Empty;
-            ShowStatus($"Multiplicador activo: x{qty:0.###}. Ahora captura el código o toca un producto.", InfoBarSeverity.Informational);
+            CodigoBarrasTextBox.Text = string.Empty;
+            ShowStatus($"Multiplicador activo: x{qty:0.###}. Ahora escanea el código o toca un producto.", InfoBarSeverity.Informational);
+            EnfocarCampoCodigo();
         }
     }
 
     private async void OnNumPadEnter(object? sender, EventArgs e) =>
-        await ProcesarCodigoBufferAsync(CodeBufferBox);
+        await ProcesarCodigoEscaneadoAsync();
 
-    private async void OnCodeInputKeyDown(object sender, KeyRoutedEventArgs e)
+    private async void OnCodigoBarrasKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key == VirtualKey.Enter && sender is TextBox tb)
+        if (e.Key == VirtualKey.Enter)
         {
-            await ProcesarCodigoBufferAsync(tb);
             e.Handled = true;
+            await ProcesarCodigoEscaneadoAsync();
         }
     }
 
-    private async Task ProcesarCodigoBufferAsync(TextBox sourceBox)
+    private async Task ProcesarCodigoEscaneadoAsync()
     {
-        var codigo = sourceBox.Text?.Trim();
-        if (string.IsNullOrWhiteSpace(codigo))
-            return;
-
-        var prodRes = await _vm.ObtenerProductoPorCodigoAsync(codigo);
-        if (prodRes.IsFailure)
+        var entrada = CodigoBarrasTextBox.Text?.Trim();
+        if (string.IsNullOrWhiteSpace(entrada))
         {
-            ShowStatus(prodRes.ErrorMessage ?? $"Producto '{codigo}' no encontrado.", InfoBarSeverity.Warning);
+            EnfocarCampoCodigo();
             return;
         }
 
-        sourceBox.Text = string.Empty;
-        await SeleccionarProductoParaTicketAsync(prodRes.Value!);
+        var (codigoLimpio, cantidad) = PosMainViewModel.ExtraerMultiplicadorYCodigo(entrada, _multiplicadorPendiente);
+        var prodRes = await _vm.ObtenerProductoPorCodigoAsync(codigoLimpio);
+
+        if (prodRes.IsFailure ||
+            prodRes.Value is null ||
+            !prodRes.Value.Activo ||
+            string.Equals(prodRes.Value.CodigoProducto, ProductoSistemaConstants.CodigoGeneral, StringComparison.OrdinalIgnoreCase))
+        {
+            var aviso = $"El código '{codigoLimpio}' no existe en el catálogo.";
+            ShowStatus(aviso, InfoBarSeverity.Warning);
+            _toastService.Show("Código no encontrado", aviso, ToastSeverity.Warning);
+            CodigoBarrasTextBox.Text = string.Empty;
+            _multiplicadorPendiente = 1m;
+            EnfocarCampoCodigo();
+            return;
+        }
+
+        CodigoBarrasTextBox.Text = string.Empty;
+        _multiplicadorPendiente = cantidad;
+        await SeleccionarProductoParaTicketAsync(prodRes.Value);
     }
 
     // ---------- EVENTOS DEL TICKET ----------
@@ -648,6 +760,7 @@ public sealed partial class PosMainPage : Page
         {
             line.Cantidad += 1m;
             await EvaluarPromosYActualizarAsync();
+            EnfocarCampoCodigo();
         }
     }
 
@@ -659,6 +772,7 @@ public sealed partial class PosMainPage : Page
             if (line.Cantidad <= 0m)
                 _vm.Cart.Items.Remove(line);
             await EvaluarPromosYActualizarAsync();
+            EnfocarCampoCodigo();
         }
     }
 
@@ -668,6 +782,7 @@ public sealed partial class PosMainPage : Page
         {
             _vm.Cart.Items.Remove(line);
             await EvaluarPromosYActualizarAsync();
+            EnfocarCampoCodigo();
         }
     }
 
@@ -678,6 +793,7 @@ public sealed partial class PosMainPage : Page
             _vm.Cart.Items.Remove(line);
             await EvaluarPromosYActualizarAsync();
         }
+        EnfocarCampoCodigo();
     }
 
     private void OnClearCartClick(object sender, RoutedEventArgs e)
@@ -685,8 +801,10 @@ public sealed partial class PosMainPage : Page
         _vm.Cart.Clear();
         _promoDiscountPreview = 0m;
         _multiplicadorPendiente = 1m;
-        CodeBufferBox.Text = string.Empty;
+        CodigoBarrasTextBox.Text = string.Empty;
+        LimpiarResultadosBusquedaNombre();
         RefrescarCarritoUi();
+        EnfocarCampoCodigo();
     }
 
     private async void OnQuickDiscountClick(object sender, RoutedEventArgs e)
@@ -697,16 +815,21 @@ public sealed partial class PosMainPage : Page
             _vm.Cart.DescuentoRapidoGlobal.ToString("0.00"));
 
         if (input is null)
+        {
+            EnfocarCampoCodigo();
             return;
+        }
 
         if (!decimal.TryParse(input, out var desc) || desc < 0m)
         {
             ShowStatus("Monto de descuento inválido.", InfoBarSeverity.Warning);
+            EnfocarCampoCodigo();
             return;
         }
 
         _vm.Cart.DescuentoRapidoGlobal = desc;
         ActualizarResumenTotales();
+        EnfocarCampoCodigo();
     }
 
     private async Task EvaluarPromosYActualizarAsync()
@@ -757,7 +880,10 @@ public sealed partial class PosMainPage : Page
             MostrarReferenciaExterna: true));
 
         if (pago is null)
+        {
+            EnfocarCampoCodigo();
             return;
+        }
 
         OpenCheckoutBtn.IsEnabled = false;
         try
@@ -807,6 +933,7 @@ public sealed partial class PosMainPage : Page
         finally
         {
             OpenCheckoutBtn.IsEnabled = true;
+            EnfocarCampoCodigo();
         }
     }
 
@@ -829,6 +956,7 @@ public sealed partial class PosMainPage : Page
     {
         _productoMontoLibre = null;
         AmountSaleOverlay.Visibility = Visibility.Collapsed;
+        EnfocarCampoCodigo();
     }
 
     private void OnAmountModeClick(object sender, RoutedEventArgs e)
@@ -967,4 +1095,10 @@ public sealed partial class PosMainPage : Page
 
         return new SolidColorBrush(fallback);
     }
+
+    private sealed record BusquedaNombreItemRow(
+        ProductoDto Producto,
+        string Nombre,
+        string Subtitulo,
+        string PrecioTexto);
 }
