@@ -136,7 +136,7 @@ public sealed partial class CashClosingPage : Page
         PeriodoText.Text = $"{_pendiente.NombreCaja} · Pendiente desde {inicioLocal:dd/MM/yyyy HH:mm}";
 
         IngresosEfectivoTotalText.Text = tot.IngresosEfectivo.ToString("C2");
-        IngresosEfectivoDetalleText.Text = $"Ventas ef.: {tot.VentasEfectivo:C2} · Entradas caja: {tot.EntradasEfectivoCaja:C2}";
+        IngresosEfectivoDetalleText.Text = $"Ventas: {tot.VentasEfectivo:C2} · Entradas: {tot.EntradasEfectivoCaja:C2}";
 
         TarjetaTransferenciaTotalText.Text = tot.TarjetaYTransferencia.ToString("C2");
         TarjetaTransferenciaDetalleText.Text = $"MP Point: {tot.VentasTarjetaMp:C2} · Transferencia: {tot.VentasTransferencia:C2}";
@@ -145,11 +145,19 @@ public sealed partial class CashClosingPage : Page
             ? $"-{tot.TotalRetirosYSalidasEfectivo:C2}"
             : "$0.00";
         RetirosSalidasDetalleText.Text =
-            $"Retiros: {tot.RetirosCaja:C2} · Salidas/Gastos: {tot.GastosOperativos:C2} · Dev./Compras: {tot.DevolucionesYComprasEfectivo:C2}";
+            $"Retiros: {tot.RetirosCaja:C2} · Gastos: {tot.GastosOperativos:C2} · Dev./Compras: {tot.DevolucionesYComprasEfectivo:C2}";
 
         EsperadoText.Text = tot.DineroRestanteEsperado.ToString("C2");
         OperacionesYAperturasText.Text =
-            $"{_pendiente.OperacionesPendientes} operaciones · Aperturas cajón: {_pendiente.TotalAperturasCajon} (Man: {_pendiente.AperturasManualesSinVenta})";
+            $"{_pendiente.OperacionesPendientes} operaciones · Aperturas: {_pendiente.TotalAperturasCajon} (Man: {_pendiente.AperturasManualesSinVenta})";
+
+        DesgloseVentasEfectivoText.Text = tot.VentasEfectivo.ToString("C2");
+        DesgloseTarjetaMpText.Text = tot.VentasTarjetaMp.ToString("C2");
+        DesgloseTransferenciasText.Text = tot.VentasTransferencia.ToString("C2");
+        DesgloseIngresosCajaText.Text = tot.EntradasEfectivoCaja.ToString("C2");
+        DesgloseGastosText.Text = $"-{Math.Abs(tot.GastosOperativos):C2}";
+        DesgloseRetirosText.Text = $"-{Math.Abs(tot.RetirosCaja):C2}";
+        DesgloseDevComprasText.Text = $"-{Math.Abs(tot.DevolucionesYComprasEfectivo):C2}";
 
         ActualizarDiferencia();
     }

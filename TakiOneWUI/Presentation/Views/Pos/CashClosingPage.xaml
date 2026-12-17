@@ -185,67 +185,166 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <!-- Columna izquierda: Tarjetas KPI consolidadas del corte actual -->
-                    <StackPanel Grid.Row="0" Grid.Column="0" Spacing="12">
-                        <!-- Bloque 1 y 2: Ingresos en Efectivo vs. Tarjeta y Transferencia -->
-                        <Grid ColumnSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-
-                            <Border Grid.Column="0" Style="{StaticResource TouchCardBorderStyle}" Padding="16">
-                                <StackPanel Spacing="6">
-                                    <TextBlock Text="INGRESOS EFECTIVO" Style="{StaticResource CaptionMutedTextStyle}" FontWeight="SemiBold" />
-                                    <TextBlock x:Name="IngresosEfectivoTotalText" Text="$0.00" FontFamily="Segoe UI" FontSize="28" FontWeight="Bold" Foreground="{StaticResource AccentPrimaryBrush}" />
-                                    <TextBlock x:Name="IngresosEfectivoDetalleText" Text="Ventas ef.: $0.00 · Entradas: $0.00" Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </Border>
-
-                            <Border Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}" Padding="16">
-                                <StackPanel Spacing="6">
-                                    <TextBlock Text="TARJETA Y TRANSFERENCIA" Style="{StaticResource CaptionMutedTextStyle}" FontWeight="SemiBold" />
-                                    <TextBlock x:Name="TarjetaTransferenciaTotalText" Text="$0.00" FontFamily="Segoe UI" FontSize="28" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
-                                    <TextBlock x:Name="TarjetaTransferenciaDetalleText" Text="MP Point: $0.00 · Transferencia: $0.00" Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </Border>
-                        </Grid>
-
-                        <!-- Bloque 3: Retiros y Efectivo Esperado -->
-                        <Border
-                            Background="{StaticResource SurfaceCardBrush}"
-                            BorderBrush="{StaticResource AccentPrimaryBrush}"
-                            BorderThickness="1"
-                            CornerRadius="10"
-                            Padding="0">
-                            <Grid>
+                    <!-- Columna izquierda: Bloque 1 (Resumen Consolidado) + Bloque 2 (Desglose Detallado) -->
+                    <ScrollViewer Grid.Row="0" Grid.Column="0" VerticalScrollBarVisibility="Auto" VerticalScrollMode="Auto">
+                        <StackPanel Spacing="10">
+                            <!-- Bloque 1: Resumen Consolidado -->
+                            <Grid ColumnSpacing="12">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
 
-                                <StackPanel Grid.Column="0" Padding="16" Spacing="6" VerticalAlignment="Center">
-                                    <TextBlock Text="RETIROS Y SALIDAS" Style="{StaticResource CaptionMutedTextStyle}" FontWeight="SemiBold" />
-                                    <TextBlock x:Name="RetirosSalidasTotalText" Text="$0.00" FontFamily="Segoe UI" FontSize="26" FontWeight="Bold" Foreground="{StaticResource DangerBrush}" />
-                                    <TextBlock x:Name="RetirosSalidasDetalleText" Text="Retiros: $0.00 · Salidas: $0.00 · Dev./Compras: $0.00" Style="{StaticResource BodySecondaryTextStyle}" TextWrapping="Wrap" />
-                                </StackPanel>
-
-                                <Border
-                                    Grid.Column="1"
-                                    Background="{StaticResource AccentPrimaryBrush}"
-                                    CornerRadius="0,9,9,0"
-                                    Padding="16">
-                                    <StackPanel Spacing="6" VerticalAlignment="Center">
-                                        <TextBlock Text="EFECTIVO ESPERADO" FontFamily="Segoe UI" FontSize="12" FontWeight="SemiBold" Foreground="#CBD8EA" />
+                                <Border Grid.Column="0" Style="{StaticResource TouchCardBorderStyle}" Padding="14,12">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="INGRESOS EFECTIVO" Style="{StaticResource CaptionMutedTextStyle}" FontWeight="SemiBold" />
                                         <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
-                                            <TextBlock x:Name="EsperadoText" Text="$0.00" FontFamily="Segoe UI" FontSize="32" FontWeight="Bold" Foreground="#FFFFFF" />
+                                            <TextBlock x:Name="IngresosEfectivoTotalText" Text="$0.00" FontFamily="Segoe UI" FontSize="26" FontWeight="Bold" Foreground="{StaticResource AccentPrimaryBrush}" />
                                         </Viewbox>
-                                        <TextBlock x:Name="OperacionesYAperturasText" Text="0 operaciones · Aperturas: 0" FontFamily="Segoe UI" FontSize="12" Foreground="#CBD8EA" TextWrapping="Wrap" />
+                                        <TextBlock x:Name="IngresosEfectivoDetalleText" Text="Ventas: $0.00 · Entradas: $0.00" Style="{StaticResource CaptionMutedTextStyle}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}" Padding="14,12">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="TARJETA Y TRANSFERENCIA" Style="{StaticResource CaptionMutedTextStyle}" FontWeight="SemiBold" />
+                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                            <TextBlock x:Name="TarjetaTransferenciaTotalText" Text="$0.00" FontFamily="Segoe UI" FontSize="26" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                        </Viewbox>
+                                        <TextBlock x:Name="TarjetaTransferenciaDetalleText" Text="MP Point: $0.00 · Transferencia: $0.00" Style="{StaticResource CaptionMutedTextStyle}" TextWrapping="Wrap" />
                                     </StackPanel>
                                 </Border>
                             </Grid>
-                        </Border>
-                    </StackPanel>
+
+                            <!-- Fila 2: Tarjeta dividida Retiros y Salidas / Efectivo Esperado -->
+                            <Border
+                                Background="{StaticResource SurfaceCardBrush}"
+                                BorderBrush="{StaticResource AccentPrimaryBrush}"
+                                BorderThickness="1"
+                                CornerRadius="10"
+                                Padding="0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0" Padding="14,12" Spacing="4" VerticalAlignment="Center">
+                                        <TextBlock Text="RETIROS Y SALIDAS" Style="{StaticResource CaptionMutedTextStyle}" FontWeight="SemiBold" />
+                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                            <TextBlock x:Name="RetirosSalidasTotalText" Text="$0.00" FontFamily="Segoe UI" FontSize="25" FontWeight="Bold" Foreground="{StaticResource DangerBrush}" />
+                                        </Viewbox>
+                                        <TextBlock x:Name="RetirosSalidasDetalleText" Text="Retiros: $0.00 · Gastos: $0.00 · Dev./Compras: $0.00" Style="{StaticResource CaptionMutedTextStyle}" TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                    <Border
+                                        Grid.Column="1"
+                                        Background="{StaticResource AccentPrimaryBrush}"
+                                        CornerRadius="0,9,9,0"
+                                        Padding="14,12">
+                                        <StackPanel Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock Text="EFECTIVO ESPERADO" FontFamily="Segoe UI" FontSize="12" FontWeight="SemiBold" Foreground="#CBD8EA" />
+                                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                                <TextBlock x:Name="EsperadoText" Text="$0.00" FontFamily="Segoe UI" FontSize="30" FontWeight="Bold" Foreground="#FFFFFF" />
+                                            </Viewbox>
+                                            <TextBlock x:Name="OperacionesYAperturasText" Text="0 operaciones · Aperturas: 0" FontFamily="Segoe UI" FontSize="12" Foreground="#CBD8EA" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </Border>
+
+                            <!-- Bloque 2: Desglose Detallado (7 tarjetas individuales) -->
+                            <TextBlock Text="Desglose" FontFamily="Segoe UI" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="2,2,0,0" />
+
+                            <!-- Fila A: 3 columnas (Ventas Efectivo, Tarjeta MP Point, Transferencias) -->
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <Border Grid.Column="0" Style="{StaticResource TouchCardBorderStyle}" Padding="12,10">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="Ventas Efectivo" Style="{StaticResource CaptionMutedTextStyle}" TextTrimming="CharacterEllipsis" />
+                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                            <TextBlock x:Name="DesgloseVentasEfectivoText" Text="$0.00" FontFamily="Segoe UI" FontSize="20" FontWeight="Bold" Foreground="{StaticResource AccentPrimaryBrush}" />
+                                        </Viewbox>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}" Padding="12,10">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="Tarjeta MP Point" Style="{StaticResource CaptionMutedTextStyle}" TextTrimming="CharacterEllipsis" />
+                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                            <TextBlock x:Name="DesgloseTarjetaMpText" Text="$0.00" FontFamily="Segoe UI" FontSize="20" FontWeight="Bold" Foreground="{StaticResource AccentPrimaryBrush}" />
+                                        </Viewbox>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Grid.Column="2" Style="{StaticResource TouchCardBorderStyle}" Padding="12,10">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="Transferencias" Style="{StaticResource CaptionMutedTextStyle}" TextTrimming="CharacterEllipsis" />
+                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                            <TextBlock x:Name="DesgloseTransferenciasText" Text="$0.00" FontFamily="Segoe UI" FontSize="20" FontWeight="Bold" Foreground="{StaticResource AccentPrimaryBrush}" />
+                                        </Viewbox>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <!-- Fila B: 2 columnas (Ingresos Caja, Gastos) -->
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <Border Grid.Column="0" Style="{StaticResource TouchCardBorderStyle}" Padding="12,10">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="Ingresos Caja" Style="{StaticResource CaptionMutedTextStyle}" TextTrimming="CharacterEllipsis" />
+                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                            <TextBlock x:Name="DesgloseIngresosCajaText" Text="$0.00" FontFamily="Segoe UI" FontSize="20" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}" />
+                                        </Viewbox>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}" Padding="12,10">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="Gastos" Style="{StaticResource CaptionMutedTextStyle}" TextTrimming="CharacterEllipsis" />
+                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                            <TextBlock x:Name="DesgloseGastosText" Text="-$0.00" FontFamily="Segoe UI" FontSize="20" FontWeight="Bold" Foreground="{StaticResource DangerBrush}" />
+                                        </Viewbox>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <!-- Fila C: 2 columnas (Retiros, Devoluciones y Compras) -->
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <Border Grid.Column="0" Style="{StaticResource TouchCardBorderStyle}" Padding="12,10">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="Retiros" Style="{StaticResource CaptionMutedTextStyle}" TextTrimming="CharacterEllipsis" />
+                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                            <TextBlock x:Name="DesgloseRetirosText" Text="-$0.00" FontFamily="Segoe UI" FontSize="20" FontWeight="Bold" Foreground="{StaticResource WarningBrush}" />
+                                        </Viewbox>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}" Padding="12,10">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="Devoluciones y Compras" Style="{StaticResource CaptionMutedTextStyle}" TextTrimming="CharacterEllipsis" />
+                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                            <TextBlock x:Name="DesgloseDevComprasText" Text="-$0.00" FontFamily="Segoe UI" FontSize="20" FontWeight="Bold" Foreground="{StaticResource DangerBrush}" />
+                                        </Viewbox>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </StackPanel>
+                    </ScrollViewer>
 
                     <!-- Columna derecha: Conteo de Efectivo y Confirmación -->
                     <Border x:Name="ClosingRightCard" Grid.Row="0" Grid.Column="1" Style="{StaticResource TouchCardBorderStyle}">
